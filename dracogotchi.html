@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17152e">
+<meta name="description" content="Cría a Ignis, tu dragón de bolsillo. Cuídalo, entrena su llamarada y descubre cómo crece con el paso de los días.">
+<link rel="canonical" href="https://kokiplay.site/dracogotchi.html">
+<title>DracoGotchi · Koki Play</title>
+<style>
+*{box-sizing:border-box}
+:root{--shell:#7c3aed;--dark:#5b21b6;--light:#a78bfa;--ink:#0f380f}
+body{margin:0;padding:20px 12px;min-height:100svh;display:grid;align-content:safe center;justify-items:center;gap:18px;background:radial-gradient(ellipse at center,#292357,#090d16);color:#eeeaf7;font:15px/1.45 system-ui,sans-serif}
+button,a{touch-action:manipulation}button{cursor:pointer;font:inherit}button:focus-visible,a:focus-visible{outline:3px solid #f97316;outline-offset:3px}
+nav,.toolbar{width:min(400px,100%);display:flex;align-items:center;justify-content:space-between;gap:6px}nav a{color:#e0d8fb;font-weight:bold}.toolbar{margin-bottom:8px}.colors{display:flex;align-items:center;gap:3px}.color{border:2px solid white;width:25px;height:25px;border-radius:100%}.pill{background:#24253a;color:white;border:1px solid #64617e;padding:6px 10px;border-radius:20px}
+main{isolation:isolate;position:relative;width:min(390px,100%);background:linear-gradient(145deg,var(--light),var(--shell) 35%,var(--dark));border:4px solid var(--dark);border-radius:50% 50% 45% 45% / 58% 58% 42% 42%;box-shadow:inset 0 7px 12px #ffffff66,inset 0 -12px 22px #0007,0 20px 40px #0008;padding:28px clamp(20px,7vw,33px) 32px;text-align:center}
+main:before{content:"";position:absolute;top:-24px;left:calc(50% - 18px);width:26px;height:19px;border:5px solid #bac5ce;border-radius:50%;z-index:-1}
+h1{font:900 clamp(17px,5vw,24px)/1.2 ui-monospace,monospace;letter-spacing:.12em;color:#ffdf5b;text-shadow:1px 3px #382052;margin:6px 0 12px}
+.bezel{padding:12px;background:#222b39;border:3px solid #354053;border-radius:22px;box-shadow:inset 0 3px 8px #0009}
+.lcd{display:grid;grid-template-rows:auto minmax(110px,1fr) auto;aspect-ratio:1.15;min-height:185px;padding:7px;color:var(--ink);background-color:#9bbc0f;background-image:linear-gradient(#10381012 1px,transparent 1px),linear-gradient(90deg,#10381012 1px,transparent 1px);background-size:4px 4px;box-shadow:inset 0 4px 10px #19360d66;border-radius:10px;font:bold 12px/1.4 ui-monospace,monospace}
+.lcd.night{background-color:#273c28;color:#c0cf8c}.icons{display:grid;grid-template-columns:repeat(6,1fr);border-bottom:2px solid #183c163d}.icons button{background:none;border:0;opacity:.45;padding:2px}.icons .active{background:#15320f24;opacity:1;border-radius:4px}
+#scene{display:grid;place-content:center;position:relative;white-space:pre-line}
+#scene p{margin:3px}#scene progress{display:block;width:100%;accent-color:#214b22;height:12px}#ticker{border-top:2px solid #183c163d;text-align:left;padding-top:4px;font-size:11px}
+.controls{display:flex;justify-content:space-around;margin-top:12px}.controls div{display:grid;justify-items:center;gap:6px;font-size:11px;font-weight:bold}.controls div:nth-child(2){transform:translateY(9px)}
+.key{height:50px;width:50px;border-radius:50%;background:linear-gradient(145deg,#ffe775,#eab308);border:3px solid #854d0e;color:#65370c;box-shadow:0 5px #854d0e,inset 0 2px 4px #fffa;font:bold 18px monospace}.key:active{transform:translateY(4px);box-shadow:0 1px #854d0e}
+.hint{font-size:13px;color:#c7c1d6;text-align:center;margin:0}.pet{animation:bob 1.4s ease-in-out infinite}.egg{animation:wobble 1.8s ease-in-out infinite;transform-origin:50% 85%}.overlay{position:absolute;bottom:6px;right:4px}
+@keyframes bob{50%{transform:translateY(-5px)}}@keyframes wobble{30%{transform:rotate(-7deg)}70%{transform:rotate(7deg)}}@media(prefers-reduced-motion:reduce){.pet,.egg{animation:none}}
+dialog{background:#232036;color:#f6f3fb;max-width:min(395px,92vw);border:2px solid #a78bfa;border-radius:16px;padding:20px}dialog::backdrop{background:#000b}dialog h2{margin:0}dialog li{margin:6px 0}
+</style></head>
+<body>
+<nav><a href="./#juegos">← Koki Play</a><button class="pill" id="help">? Guía</button></nav>
+<div class="toolbar"><div class="colors">Carcasa <span id="colors"></span></div><button class="pill" id="sound">🔊 Audio</button></div>
+<main><h1>DRACOGOTCHI</h1><div class="bezel"><div class="lcd" id="lcd"><div class="icons" id="icons"></div><div id="scene"></div><div id="ticker"></div></div></div>
+<div class="controls"><div><button class="key" id="A" aria-label="A, elegir">A</button>Elegir</div><div><button class="key" id="B" aria-label="B, aceptar">B</button>OK</div><div><button class="key" id="C" aria-label="C, atrás">C</button>Atrás</div></div></main>
+<p class="hint">Teclado: ← para elegir · Enter para aceptar · Esc para volver</p>
+<dialog id="guide"><h2>Guía de crianza</h2><p>Ignis sale del huevo a los 5 minutos, se convierte en joven al día y en anciano a los 3 días. Tu partida se guarda en este navegador.</p><ul><li>🍖 Dale carne para saciarlo o una baya para alegrarlo.</li><li>🔥 Adivina hacia dónde lanzará fuego en tres rondas.</li><li>🧹 Limpia los desechos y usa 🧪 si enferma.</li><li>💡 Apaga la luz para que descanse. Consulta sus niveles en 📊.</li></ul><button class="pill" id="reset">Reiniciar huevo</button> <button class="pill" id="close">¡Entendido!</button></dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const storageKey = 'dracogotchi_save_v1';
+const fresh = () => ({name:'IGNIS',stage:'egg',ageSeconds:0,hunger:80,happiness:80,energy:90,health:100,poopCount:0,isSick:false,isSleeping:false,lightsOn:true,weight:5,lastTick:Date.now()});
+let pet = fresh();
+try { Object.assign(pet, JSON.parse(localStorage.getItem(storageKey))); } catch {}
+const save = () => { try { localStorage.setItem(storageKey,JSON.stringify(pet)); } catch {} };
+const names = ['Alimentar','Entrenar','Limpiar','Curar','Luz','Estado'];
+const symbols = ['🍖','🔥','🧹','🧪','💡','📊'];
+const stages = {egg:'Huevo',baby:'Cría',teen:'Joven',adult:'Anciano',dead:'Caído'};
+let mode='home', selected=-1, page=0, notice='', round=1, wins=0, timer, sound=true, audio;
+function beep(freq=520,delay=0){
+  if(!sound)return;
+  try{
+    audio ||= new AudioContext();
+    if(audio.state==='suspended') audio.resume().catch(()=>{});
+    const osc=audio.createOscillator(), gain=audio.createGain(), t=audio.currentTime+delay;
+    osc.type='square'; osc.frequency.value=freq; gain.gain.setValueAtTime(.035,t);
+    gain.gain.exponentialRampToValueAtTime(.001,t+.1); osc.connect(gain);gain.connect(audio.destination);
+    osc.start(t);osc.stop(t+.11);
+  }catch{}
+}
+function home(){clearTimeout(timer);mode='home';selected=-1;render()}
+function message(text){clearTimeout(timer);mode='notice';notice=text;render();timer=setTimeout(home,1600)}
+const clamp = n => Math.min(100,Math.max(0,n));
+function advance(now=Date.now(),offline=false){
+  const seconds=Math.floor((now-pet.lastTick)/1000);
+  if(seconds<=0 || pet.stage==='dead')return;
+  const old=pet.ageSeconds, end=old+seconds, was=pet.stage;
+  pet.lastTick+=seconds*1000;
+  pet.ageSeconds=end;
+  pet.stage=end>=259200?'adult':end>=86400?'teen':end>=300?'baby':'egg';
+  // Iterate only care boundaries. Time away is capped at twelve hours of care.
+  const away=offline || seconds>60, start=Math.max(old,299,away?end-43200:old);
+  for(let age=(Math.floor(start/300)+1)*300; age<=end;age+=300){
+    if(age%900===0){
+      const floor=away?10:0, decay=(n,by)=>Math.min(n,Math.max(floor,n-by));
+      pet.hunger=decay(pet.hunger,pet.isSleeping?2:3);
+      if(pet.isSleeping){
+        pet.energy=clamp(pet.energy+10);
+        if(pet.energy===100){pet.isSleeping=false;pet.lightsOn=true}
+      } else {
+        pet.happiness=decay(pet.happiness,3);pet.energy=decay(pet.energy,2);
+        if(pet.energy<=5)pet.isSleeping=true;
+      }
+    }
+    if(age%7200===0 && !pet.isSleeping)pet.poopCount=Math.min(3,pet.poopCount+1);
+    if(!away && age%1200===0){
+      if((pet.poopCount>=2 || !pet.hunger) && Math.random()<.3)pet.isSick=true;
+      if(pet.isSick || !pet.hunger || !pet.happiness)pet.health=clamp(pet.health-5);
+      else if(pet.hunger>50 && pet.happiness>50 && !pet.poopCount)pet.health=clamp(pet.health+3);
+      if(!pet.health){pet.stage='dead';pet.isSleeping=false;pet.lightsOn=true;break}
+    }
+  }
+  if(was!==pet.stage && !offline){
+    [440,554,659,880].forEach((n,i)=>beep(n,i*.12));
+    message(pet.stage==='baby'?'🐣 ¡Nació Ignis!':pet.stage==='dead'?'Ignis ha caído.':'✨ ¡Evolucionó!');
+  }
+}
+// Each rectangle is x, y, width, height in the sprite's native pixel grid.
+const art={
+ egg:[16,68,[[6,2,4,1],[5,3,6,1],[4,4,8,2],[3,6,10,6],[4,12,8,2],[6,14,4,1]],[[6,3,4,1],[5,4,6,2],[4,6,8,6],[5,12,6,1]],[[5,6,2,2],[9,8,2,3],[6,10,2,2]]],
+ baby:[16,74,[[5,2,1,2],[10,2,1,2],[4,4,8,5],[4,9,8,4],[2,8,2,2],[12,8,2,2],[12,11,2,2],[5,13,2,2],[9,13,2,2]],[[6,10,4,2]],[[5,5,6,3]],[[5,6,1,1],[10,6,1,1]]],
+ teen:[20,82,[[6,1,1,3],[11,1,1,3],[5,4,8,5],[4,6,2,3],[13,4,4,2],[7,9,6,6],[4,10,3,2],[13,13,4,2],[7,15,2,3],[11,15,2,3]],[[7,10,3,4]],[[14,6,4,3],[17,11,2,3]],[[7,5,2,2]]],
+ adult:[24,90,[[7,1,1,4],[6,2,1,2],[12,1,1,4],[13,2,1,2],[5,5,9,5],[3,7,3,3],[14,3,6,2],[16,9,5,2],[7,10,8,8],[4,12,3,2],[15,16,6,2],[20,13,3,4],[7,18,3,4],[12,18,3,4]],[[7,11,4,6]],[[15,5,7,4]],[[8,6,2,2]]],
+ dead:[16,72,[[5,2,6,1],[4,3,8,1],[3,4,10,8],[2,12,12,2]],[[5,6,2,2],[9,6,2,2],[7,8,2,2]],[]]
+};
+function dragon(){
+  if(pet.isSleeping&&!pet.lightsOn)return '🌙<br>Zzz…';
+  const [grid,size,...layers]=art[pet.stage];
+  const palette=['#0f380f','#9bbc0f','#306230',pet.isSleeping?'#306230':'#9bbc0f'];
+  const rectangles=layers.map((layer,i)=>layer.map(([x,y,w,h])=>
+    '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+palette[i]+'"/>').join('')).join('');
+  return '<svg class="'+(pet.stage==='egg'?'egg':pet.isSleeping||pet.stage==='dead'?'':'pet')+'" role="img" aria-label="Ignis · '+stages[pet.stage]+'" width="'+size+'" height="'+size+'" viewBox="0 0 '+grid+' '+grid+'" shape-rendering="crispEdges">'+rectangles+'</svg>';
+}
+function render(){
+  $('lcd').classList.toggle('night',!pet.lightsOn);
+  Array.from($('icons').children).forEach((b,i)=>b.classList.toggle('active',i===selected));
+  const scene=$('scene');let label='';
+  switch(mode){
+    case 'notice': scene.textContent=notice;label='IGNIS';break;
+    case 'feed':scene.textContent='¿QUÉ DARLE?\n'+(page?'　':'▶')+' 🍖 Carne\n'+(page?'▶':'　')+' 🍒 Baya';label='A: elegir · B: dar';break;
+    case 'stats':{
+      const values=page?[['Energía',pet.energy],['Salud',pet.health]]:[['Saciedad',pet.hunger],['Felicidad',pet.happiness]];
+      scene.innerHTML='<p>'+(page?pet.weight+' kg':stages[pet.stage]+' · '+Math.floor(pet.ageSeconds/86400)+' d')+'</p>'+values.map(([name,n])=>'<label>'+name+' '+n+'%<progress max="100" value="'+n+'"></progress></label>').join('');
+      label='A: página · C: salir';break;
+    }
+    case 'guess':scene.textContent='RONDA '+round+'/3\n🐉🔥\n¿Hacia dónde lanza fuego?\nA: izquierda · B: derecha';label='Entrenamiento';break;
+    case 'result':scene.textContent=notice+'\nAciertos: '+wins+'/3';label='Entrenamiento';break;
+    default:{
+      const sprite=dragon()+'<span class="overlay">'+(pet.lightsOn?'💩'.repeat(pet.poopCount)+(pet.isSick?'💀':''):'')+'</span>';
+      if(scene.dataset.sprite!==sprite || scene.dataset.mode!=='home')scene.innerHTML=sprite;
+      scene.dataset.sprite=sprite;
+      const left=Math.max(0,300-pet.ageSeconds);
+      label=selected>=0?'▶ '+names[selected]:pet.stage==='egg'?'Eclosión '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):pet.stage==='dead'?'Pulsa B para renacer':pet.isSick?'⚠ Ignis necesita una poción':pet.isSleeping?'Ignis está durmiendo':pet.hunger<30?'⚠ Ignis tiene hambre':pet.happiness<30?'⚠ Ignis quiere jugar':pet.poopCount?'⚠ Hora de limpiar':'Ignis · '+stages[pet.stage];
+    }
+  }
+  scene.dataset.mode=mode;$('ticker').textContent=label;
+}
+function restart(){pet=fresh();save();home();beep(660)}
+function action(i){
+  page=0;
+  if(i===5){mode='stats';render();return}
+  if(pet.stage==='dead'){message('Pulsa B para renacer');return}
+  if(pet.stage==='egg'){message('🥚 Ignis sigue en el huevo');return}
+  if(i===4){pet.isSleeping=!pet.isSleeping;pet.lightsOn=!pet.isSleeping;message(pet.isSleeping?'🌙 Buenas noches':'☀ ¡Buenos días!')}
+  else if(i===2){pet.poopCount=0;message('🧹 Todo limpio')}
+  else if(i===3){if(pet.isSick){pet.isSick=false;pet.health=clamp(pet.health+20);message('🧪 ¡Ignis se siente mejor!')}else message('Ignis está sano')}
+  else if(pet.isSleeping)message('🌙 Ignis está descansando');
+  else if(i===0){mode='feed';render()}
+  else{mode='guess';round=1;wins=0;render()}
+  save();
+}
+function guess(direction){
+  const fire=Math.random()<.5?'izquierda':'derecha',hit=direction===fire;
+  wins+=Number(hit);notice=(hit?'¡Acertaste! ':'¡Fallaste! ')+'🔥 '+fire;
+  mode='result';render();
+  if(round===3){pet.happiness=clamp(pet.happiness+5*wins);pet.energy=clamp(pet.energy-3);save()}
+  timer=setTimeout(()=>{if(round===3)message('🐉 '+wins+'/3 · Felicidad +'+5*wins);else{round++;mode='guess';render()}},1100);
+}
+function press(key){
+  if($('guide').open)return;
+  advance();beep();
+  if(key==='C'){home();return}
+  if(mode==='guess'){guess(key==='A'?'izquierda':'derecha');return}
+  if(mode==='result'||mode==='notice')return;
+  if(mode==='stats'){if(key==='A')page=1-page;render();return}
+  if(mode==='feed'){
+    if(key==='A'){page=1-page;render();return}
+    if(page){pet.happiness=clamp(pet.happiness+15);message('🍒 ¡Qué rico!')}
+    else{pet.hunger=clamp(pet.hunger+20);pet.weight++;message('🍖 ¡Buen provecho!')}
+    save();return;
+  }
+  if(key==='A'){selected=(selected+1)%6;render();return}
+  if(pet.stage==='dead'&&selected<0){restart();return}
+  if(selected<0){action(5);return}
+  action(selected);
+}
+names.forEach((name,i)=>{
+  const b=document.createElement('button');b.textContent=symbols[i];b.title=name;b.setAttribute('aria-label',name);
+  b.onclick=()=>{advance();if(mode==='home'){selected=i;beep();action(i)}};$('icons').append(b);
+});
+for(const key of ['A','B','C'])$(key).onclick=()=>press(key);
+document.addEventListener('keydown',e=>{
+  if($('guide').open||e.altKey||e.metaKey||e.ctrlKey)return;
+  if((e.key==='Enter'||e.key===' ')&&e.target.closest('button,a'))return;
+  const key={arrowleft:'A',a:'A',enter:'B',' ':'B',b:'B',escape:'C',backspace:'C',c:'C'}[e.key.toLowerCase()];
+  if(key){e.preventDefault();if(!e.repeat)press(key)}
+});
+for(const [name,base,dark,light] of [['Púrpura','#7c3aed','#5b21b6','#a78bfa'],['Rojo','#e11d48','#9f1239','#fb7185'],['Verde','#059669','#065f46','#34d399'],['Azul','#0284c7','#075985','#38bdf8']]){
+  const b=document.createElement('button');b.className='color';b.style.background=base;b.setAttribute('aria-label',name);b.title=name;
+  b.onclick=()=>{const s=document.documentElement.style;s.setProperty('--shell',base);s.setProperty('--dark',dark);s.setProperty('--light',light);beep()};$('colors').append(b);
+}
+$('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'🔊 Audio':'🔇 Mudo';beep()};
+$('help').onclick=()=>$('guide').showModal();
+$('close').onclick=()=>$('guide').close();
+$('reset').onclick=()=>{if(confirm('¿Empezar con otro huevo y borrar esta partida?')){restart();$('guide').close()}};
+function tick(away=false){advance(Date.now(),away);save();render()}
+tick(true);
+setInterval(()=>tick(document.hidden),1000);
+document.addEventListener('visibilitychange',()=>tick(true));
+window.addEventListener('pagehide',()=>tick(true));
+</script></body></html>
