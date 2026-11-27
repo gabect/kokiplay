@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#17152e">
-<meta name="description" content="Cría a Ignis, tu dragón de bolsillo. Cuídalo, entrena su llamarada y descubre cómo crece con el paso de los días.">
+<meta name="description" content="Raise Ignis, your pocket dragon. Care for Ignis, practice breathing fire, and watch your dragon grow.">
 <link rel="canonical" href="https://kokiplay.site/dracogotchi.html">
 <title>DracoGotchi · Koki Play</title>
 <style>
@@ -28,12 +28,12 @@ h1{font:900 clamp(17px,5vw,24px)/1.2 ui-monospace,monospace;letter-spacing:.12em
 dialog{background:#232036;color:#f6f3fb;max-width:min(395px,92vw);border:2px solid #a78bfa;border-radius:16px;padding:20px}dialog::backdrop{background:#000b}dialog h2{margin:0}dialog li{margin:6px 0}
 </style></head>
 <body>
-<nav><a href="./#juegos">← Koki Play</a><button class="pill" id="help">? Guía</button></nav>
-<div class="toolbar"><div class="colors">Carcasa <span id="colors"></span></div><button class="pill" id="sound">🔊 Audio</button></div>
+<nav><a href="./#juegos">← Koki Play</a><button class="pill" id="help">? Guide</button></nav>
+<div class="toolbar"><div class="colors">Shell <span id="colors"></span></div><button class="pill" id="sound">🔊 Audio</button></div>
 <main><h1>DRACOGOTCHI</h1><div class="bezel"><div class="lcd" id="lcd"><div class="icons" id="icons"></div><div id="scene"></div><div id="ticker"></div></div></div>
-<div class="controls"><div><button class="key" id="A" aria-label="A, elegir">A</button>Elegir</div><div><button class="key" id="B" aria-label="B, aceptar">B</button>OK</div><div><button class="key" id="C" aria-label="C, atrás">C</button>Atrás</div></div></main>
-<p class="hint">Teclado: ← para elegir · Enter para aceptar · Esc para volver</p>
-<dialog id="guide"><h2>Guía de crianza</h2><p>Ignis sale del huevo a los 5 minutos, se convierte en joven al día y en anciano a los 3 días. Tu partida se guarda en este navegador.</p><ul><li>🍖 Dale carne para saciarlo o una baya para alegrarlo.</li><li>🔥 Adivina hacia dónde lanzará fuego en tres rondas.</li><li>🧹 Limpia los desechos y usa 🧪 si enferma.</li><li>💡 Apaga la luz para que descanse. Consulta sus niveles en 📊.</li></ul><button class="pill" id="reset">Reiniciar huevo</button> <button class="pill" id="close">¡Entendido!</button></dialog>
+<div class="controls"><div><button class="key" id="A" aria-label="A, select">A</button>Select</div><div><button class="key" id="B" aria-label="B, confirm">B</button>OK</div><div><button class="key" id="C" aria-label="C, back">C</button>Back</div></div></main>
+<p class="hint">Keyboard: ← to select · Enter to confirm · Esc to go back</p>
+<dialog id="guide"><h2>Dragon Care Guide</h2><p>Ignis hatches after 5 minutes, becomes a young dragon after 1 day, and grows into an elder after 3 days. Your game is saved in this browser.</p><ul><li>🍖 Feed Ignis meat to fill its belly or a berry to boost its happiness.</li><li>🔥 Guess which way Ignis will breathe fire. You get three rounds.</li><li>🧹 Clean up droppings and use 🧪 if Ignis gets sick.</li><li>💡 Turn off the light so Ignis can rest. Select 📊 to check its stats.</li></ul><button class="pill" id="reset">Start a new egg</button> <button class="pill" id="close">Got it!</button></dialog>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -42,9 +42,9 @@ const fresh = () => ({name:'IGNIS',stage:'egg',ageSeconds:0,hunger:80,happiness:
 let pet = fresh();
 try { Object.assign(pet, JSON.parse(localStorage.getItem(storageKey))); } catch {}
 const save = () => { try { localStorage.setItem(storageKey,JSON.stringify(pet)); } catch {} };
-const names = ['Alimentar','Entrenar','Limpiar','Curar','Luz','Estado'];
+const names = ['Feed','Train','Clean','Heal','Light','Stats'];
 const symbols = ['🍖','🔥','🧹','🧪','💡','📊'];
-const stages = {egg:'Huevo',baby:'Cría',teen:'Joven',adult:'Anciano',dead:'Caído'};
+const stages = {egg:'Egg',baby:'Hatchling',teen:'Young dragon',adult:'Elder dragon',dead:'Fallen'};
 let mode='home', selected=-1, page=0, notice='', round=1, wins=0, timer, sound=true, audio;
 function beep(freq=520,delay=0){
   if(!sound)return;
@@ -91,7 +91,7 @@ function advance(now=Date.now(),offline=false){
   }
   if(was!==pet.stage && !offline){
     [440,554,659,880].forEach((n,i)=>beep(n,i*.12));
-    message(pet.stage==='baby'?'🐣 ¡Nació Ignis!':pet.stage==='dead'?'Ignis ha caído.':'✨ ¡Evolucionó!');
+    message(pet.stage==='baby'?'🐣 Ignis hatched!':pet.stage==='dead'?'Ignis has passed away.':'✨ Ignis evolved!');
   }
 }
 // Each rectangle is x, y, width, height in the sprite's native pixel grid.
@@ -116,20 +116,20 @@ function render(){
   const scene=$('scene');let label='';
   switch(mode){
     case 'notice': scene.textContent=notice;label='IGNIS';break;
-    case 'feed':scene.textContent='¿QUÉ DARLE?\n'+(page?'　':'▶')+' 🍖 Carne\n'+(page?'▶':'　')+' 🍒 Baya';label='A: elegir · B: dar';break;
+    case 'feed':scene.textContent='CHOOSE A FOOD\n'+(page?'　':'▶')+' 🍖 Meat\n'+(page?'▶':'　')+' 🍒 Berry';label='A: select · B: feed';break;
     case 'stats':{
-      const values=page?[['Energía',pet.energy],['Salud',pet.health]]:[['Saciedad',pet.hunger],['Felicidad',pet.happiness]];
+      const values=page?[['Energy',pet.energy],['Health',pet.health]]:[['Fullness',pet.hunger],['Happiness',pet.happiness]];
       scene.innerHTML='<p>'+(page?pet.weight+' kg':stages[pet.stage]+' · '+Math.floor(pet.ageSeconds/86400)+' d')+'</p>'+values.map(([name,n])=>'<label>'+name+' '+n+'%<progress max="100" value="'+n+'"></progress></label>').join('');
-      label='A: página · C: salir';break;
+      label='A: next page · C: back';break;
     }
-    case 'guess':scene.textContent='RONDA '+round+'/3\n🐉🔥\n¿Hacia dónde lanza fuego?\nA: izquierda · B: derecha';label='Entrenamiento';break;
-    case 'result':scene.textContent=notice+'\nAciertos: '+wins+'/3';label='Entrenamiento';break;
+    case 'guess':scene.textContent='ROUND '+round+'/3\n🐉🔥\nWhich way will Ignis breathe fire?\nA: left · B: right';label='Fire training';break;
+    case 'result':scene.textContent=notice+'\nScore: '+wins+'/3';label='Fire training';break;
     default:{
       const sprite=dragon()+'<span class="overlay">'+(pet.lightsOn?'💩'.repeat(pet.poopCount)+(pet.isSick?'💀':''):'')+'</span>';
       if(scene.dataset.sprite!==sprite || scene.dataset.mode!=='home')scene.innerHTML=sprite;
       scene.dataset.sprite=sprite;
       const left=Math.max(0,300-pet.ageSeconds);
-      label=selected>=0?'▶ '+names[selected]:pet.stage==='egg'?'Eclosión '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):pet.stage==='dead'?'Pulsa B para renacer':pet.isSick?'⚠ Ignis necesita una poción':pet.isSleeping?'Ignis está durmiendo':pet.hunger<30?'⚠ Ignis tiene hambre':pet.happiness<30?'⚠ Ignis quiere jugar':pet.poopCount?'⚠ Hora de limpiar':'Ignis · '+stages[pet.stage];
+      label=selected>=0?'▶ '+names[selected]:pet.stage==='egg'?'Hatching in '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):pet.stage==='dead'?'Press B for a new egg':pet.isSick?'⚠ Ignis needs a potion':pet.isSleeping?'Ignis is sleeping':pet.hunger<30?'⚠ Ignis is hungry':pet.happiness<30?'⚠ Ignis wants to play':pet.poopCount?'⚠ Time to clean up':'Ignis · '+stages[pet.stage];
     }
   }
   scene.dataset.mode=mode;$('ticker').textContent=label;
@@ -138,34 +138,34 @@ function restart(){pet=fresh();save();home();beep(660)}
 function action(i){
   page=0;
   if(i===5){mode='stats';render();return}
-  if(pet.stage==='dead'){message('Pulsa B para renacer');return}
-  if(pet.stage==='egg'){message('🥚 Ignis sigue en el huevo');return}
-  if(i===4){pet.isSleeping=!pet.isSleeping;pet.lightsOn=!pet.isSleeping;message(pet.isSleeping?'🌙 Buenas noches':'☀ ¡Buenos días!')}
-  else if(i===2){pet.poopCount=0;message('🧹 Todo limpio')}
-  else if(i===3){if(pet.isSick){pet.isSick=false;pet.health=clamp(pet.health+20);message('🧪 ¡Ignis se siente mejor!')}else message('Ignis está sano')}
-  else if(pet.isSleeping)message('🌙 Ignis está descansando');
+  if(pet.stage==='dead'){message('Press B for a new egg');return}
+  if(pet.stage==='egg'){message('🥚 Ignis is still in the egg');return}
+  if(i===4){pet.isSleeping=!pet.isSleeping;pet.lightsOn=!pet.isSleeping;message(pet.isSleeping?'🌙 Good night':'☀ Good morning!')}
+  else if(i===2){pet.poopCount=0;message('🧹 All clean!')}
+  else if(i===3){if(pet.isSick){pet.isSick=false;pet.health=clamp(pet.health+20);message('🧪 Ignis feels better!')}else message('Ignis is healthy')}
+  else if(pet.isSleeping)message('🌙 Ignis is resting');
   else if(i===0){mode='feed';render()}
   else{mode='guess';round=1;wins=0;render()}
   save();
 }
 function guess(direction){
-  const fire=Math.random()<.5?'izquierda':'derecha',hit=direction===fire;
-  wins+=Number(hit);notice=(hit?'¡Acertaste! ':'¡Fallaste! ')+'🔥 '+fire;
+  const fire=Math.random()<.5?'left':'right',hit=direction===fire;
+  wins+=Number(hit);notice=(hit?'Correct! ':'Missed! ')+'🔥 '+fire;
   mode='result';render();
   if(round===3){pet.happiness=clamp(pet.happiness+5*wins);pet.energy=clamp(pet.energy-3);save()}
-  timer=setTimeout(()=>{if(round===3)message('🐉 '+wins+'/3 · Felicidad +'+5*wins);else{round++;mode='guess';render()}},1100);
+  timer=setTimeout(()=>{if(round===3)message('🐉 '+wins+'/3 · Happiness +'+5*wins);else{round++;mode='guess';render()}},1100);
 }
 function press(key){
   if($('guide').open)return;
   advance();beep();
   if(key==='C'){home();return}
-  if(mode==='guess'){guess(key==='A'?'izquierda':'derecha');return}
+  if(mode==='guess'){guess(key==='A'?'left':'right');return}
   if(mode==='result'||mode==='notice')return;
   if(mode==='stats'){if(key==='A')page=1-page;render();return}
   if(mode==='feed'){
     if(key==='A'){page=1-page;render();return}
-    if(page){pet.happiness=clamp(pet.happiness+15);message('🍒 ¡Qué rico!')}
-    else{pet.hunger=clamp(pet.hunger+20);pet.weight++;message('🍖 ¡Buen provecho!')}
+    if(page){pet.happiness=clamp(pet.happiness+15);message('🍒 Yum!')}
+    else{pet.hunger=clamp(pet.hunger+20);pet.weight++;message('🍖 Meal enjoyed!')}
     save();return;
   }
   if(key==='A'){selected=(selected+1)%6;render();return}
@@ -184,14 +184,14 @@ document.addEventListener('keydown',e=>{
   const key={arrowleft:'A',a:'A',enter:'B',' ':'B',b:'B',escape:'C',backspace:'C',c:'C'}[e.key.toLowerCase()];
   if(key){e.preventDefault();if(!e.repeat)press(key)}
 });
-for(const [name,base,dark,light] of [['Púrpura','#7c3aed','#5b21b6','#a78bfa'],['Rojo','#e11d48','#9f1239','#fb7185'],['Verde','#059669','#065f46','#34d399'],['Azul','#0284c7','#075985','#38bdf8']]){
+for(const [name,base,dark,light] of [['Purple','#7c3aed','#5b21b6','#a78bfa'],['Red','#e11d48','#9f1239','#fb7185'],['Green','#059669','#065f46','#34d399'],['Blue','#0284c7','#075985','#38bdf8']]){
   const b=document.createElement('button');b.className='color';b.style.background=base;b.setAttribute('aria-label',name);b.title=name;
   b.onclick=()=>{const s=document.documentElement.style;s.setProperty('--shell',base);s.setProperty('--dark',dark);s.setProperty('--light',light);beep()};$('colors').append(b);
 }
-$('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'🔊 Audio':'🔇 Mudo';beep()};
+$('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'🔊 Audio':'🔇 Muted';beep()};
 $('help').onclick=()=>$('guide').showModal();
 $('close').onclick=()=>$('guide').close();
-$('reset').onclick=()=>{if(confirm('¿Empezar con otro huevo y borrar esta partida?')){restart();$('guide').close()}};
+$('reset').onclick=()=>{if(confirm('Start a new egg and erase this saved game?')){restart();$('guide').close()}};
 function tick(away=false){advance(Date.now(),away);save();render()}
 tick(true);
 setInterval(()=>tick(document.hidden),1000);
