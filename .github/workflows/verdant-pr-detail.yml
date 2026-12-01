@@ -1,0 +1,31 @@
+name: Build VERDANT Mameyes detailed terrain
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verdant-pr-detail.yml']
+permissions:
+  contents: write
+concurrency:
+  group: verdant-pr-detail
+  cancel-in-progress: false
+jobs:
+  detail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy==1.26.4 rasterio==1.4.3 shapely==2.1.1
+      - run: python verdant-pr-atlas/build_detail.py
+      - name: Publish fixed CUDEM patch
+        run: |
+          git config user.name "verdant-atlas-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add verdant-pr-atlas/data/detail
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Build NOAA CUDEM Mameyes detail pilot"
+          git pull --rebase origin main
+          git push origin HEAD:main
