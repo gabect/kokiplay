@@ -1,6 +1,6 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="robots" content="noindex,nofollow"><title>VERDANT Puerto Rico — Rocky Tropical Channel 0.10.2.4</title>
 <style>*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#172922;color:#e9eee0;font:14px system-ui}header{height:62px;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#1b3026;border-bottom:1px solid #566e58}h1{font-size:16px;letter-spacing:2px;margin:0}small{color:#b5c9b7}button,select{font:inherit;padding:8px 10px;color:#e9eee0;background:#2c4738;border:1px solid #778d75;border-radius:6px;cursor:pointer}button:disabled{opacity:.45}button[aria-pressed=true]{background:#668257;color:white;border-color:#cee5b1}main{height:calc(100dvh - 62px);display:grid;grid-template-columns:255px 1fr}aside{padding:12px;overflow:auto;background:#20372b}#map{display:block;width:100%;height:auto;border:1px solid #6b8574;cursor:crosshair}#scene{position:relative;min-width:0;min-height:0;overflow:hidden}#scene canvas{display:block;touch-action:none}#message{position:absolute;top:12px;left:12px;right:12px;padding:10px;background:#142a22e8;border-radius:6px;pointer-events:none;white-space:pre-wrap;z-index:3}#message:empty{display:none}#readout{white-space:pre-wrap;font:12px/1.5 monospace;color:#c7decc}p{line-height:1.5}select{width:100%}.buttons{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.buttons button{flex:1}a{color:#abd3cb}#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:white;pointer-events:none;font:22px monospace;text-shadow:0 1px 5px black}#cross[hidden],#touch[hidden]{display:none}#touch{position:absolute;bottom:12px;left:12px;display:grid;grid-template-columns:repeat(3,46px);gap:3px;z-index:5;touch-action:none}#touch button{height:42px;padding:0;touch-action:none}#touch .blank{visibility:hidden}#touch .forward{grid-column:2}#touch .back{grid-column:2}#saveStatus{font-size:11px;color:#bad6be}#perf{font-size:11px;color:#bfd9d2}#hydroStatus{color:#9ed8e9;font-size:11px}#hydroSearch{width:100%;padding:7px;background:#172922;color:#e9eee0;border:1px solid #778d75;border-radius:5px;margin:4px 0}#hydroLegend{font-size:11px;line-height:1.5;color:#b8dbe3} @media(max-width:720px),(max-height:480px){header{height:45px;padding:5px 9px}header h1{font-size:13px}header small{font-size:9px}main{height:calc(100dvh - 45px);grid-template-columns:162px 1fr}aside{padding:6px;font-size:11px}button,select{padding:6px;font-size:11px}#readout{font-size:10px}#touch{grid-template-columns:repeat(3,40px)}#touch button{height:35px}}</style></head>
-<body><header><div><h1>VERDANT / PUERTO RICO</h1><small>0.10.2.4 · Rocky Tropical Channel · Atlas NOAA 2023</small></div><button id="overview">Vista isla</button></header>
+<body><header><div><h1>VERDANT / PUERTO RICO</h1><small>VERDANT · Ecosistemas de Puerto Rico · Atlas NOAA 2023</small></div><button id="overview">Vista isla</button></header>
 <main><aside><canvas id="map" width="480" height="216"></canvas><p><small>Pulsa el mapa o selecciona un lugar.</small></p><select id="places" disabled><option value="">Lugares de referencia</option></select><div class="buttons"><button id="hydroToggle" aria-pressed="true" disabled>Hidrografía</button></div><input id="hydroSearch" type="search" placeholder="Buscar río o lago" disabled><select id="hydroPlaces" disabled><option value="">Ríos y cuerpos de agua</option></select><div class="buttons"><button id="detailPilot" disabled>Río Mameyes · 4 m</button></div><div class="buttons"><button id="riverGate" disabled>Compuerta: abierta</button><button id="riverReset" disabled>Reiniciar agua</button></div><div class="buttons"><button id="riverRapid" disabled>Rápidos</button><button id="riverPool" disabled>Poza</button></div><p id="riverStats" style="font-size:11px;color:#a9dbe5">Hidráulica piloto: pendiente</p><p id="detailStatus" style="font-size:11px;color:#bedac5">Comprobando piloto CUDEM…</p><p id="hydroStatus">Hidrografía USGS · comprobando atlas…</p><p id="hydroLegend">Azul: red de agua · verde: humedal · ocre: presa. Simbología cartográfica, no caudal ni anchura medida.</p><div class="buttons"><button id="fly" disabled>Explorar aire</button><button id="walk" disabled>A pie</button><button id="third" disabled>3ª persona</button></div><div class="buttons"><button id="save" disabled>Guardar</button><button id="resume" disabled>Continuar</button></div><p id="saveStatus">Posición local independiente del laboratorio clásico.</p><p id="readout">Cargando atlas…</p><p id="perf"></p><p><small>WASD / flechas. Shift: correr. Arrastra para mirar; rueda para acercar en vista aérea. Q/E: altura en vista aérea. A pie, el terreno debe estar cargado y no sumergido.</small></p><p><a href="https://www.ncei.noaa.gov/products/coastal-relief-model" target="_blank" rel="noopener">NOAA NCEI · Coastal Relief Model</a><br><small>32 m de resolución base; piloto CUDEM de 4 m con interpolación de 1 m junto al río. Vegetación y rocas decorativas reconstruidas. Sin exageración vertical. Capa hidrográfica USGS georreferenciada cuando esté disponible. Agua física experimental en Mameyes: sección estimada, sin medición de fondo ni inundaciones fuera del cauce. Océano dinámico, vegetación y construcción pendientes.</small></p></aside><div id="scene"><div id="message">Cargando manifiesto…</div><div id="cross" hidden>+</div><div id="touch" hidden><button class="forward" data-key="KeyW">↑</button><button data-key="KeyA">←</button><button data-key="KeyS">↓</button><button data-key="KeyD">→</button><button class="back" data-key="ShiftLeft">Run</button></div></div></main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js"}}</script>
 <script type="module">
@@ -12,11 +12,36 @@ function sampleTerrain(data,w,step,x,z){
  if(a+b<=1){if([A,B,C].includes(NODATA))return null;return A+(B-A)*a+(C-A)*b}
  if([B,C,D].includes(NODATA))return null;return D+(C-D)*(1-a)+(B-D)*(1-b)
 }
-function rgb(h){if(h<0){let t=clamp(-h/1800,0,1);return [.055-.025*t,.34-.22*t,.44-.22*t]}if(h<100)return [.36,.49,.26];if(h<400)return [.30,.45,.22];if(h<800)return [.39,.43,.24];return [.53,.49,.35]}
-function terrainGeometry(data,w,h,step,stride=1,hole=null){
+const smooth=(a,b,x)=>{let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+const mix=(a,b,t)=>a+(b-a)*t;
+function coverNoise(x,z,scale,seed){
+ const u=x/scale,v=z/scale,i=Math.floor(u),j=Math.floor(v),a=smooth(0,1,u-i),b=smooth(0,1,v-j);
+ return mix(mix(envRand(i,j,seed),envRand(i+1,j,seed),a),mix(envRand(i,j+1,seed),envRand(i+1,j+1,seed),a),b);
+}
+function habitat(h,x,z){
+ // Approximate transitions in the atlas's metre grid, anchored on its landmarks.
+ const east=1-smooth(6000,29000,Math.hypot(x-189214,z-45844));
+ const south=smooth(63500,80000,z)*(1-smooth(145000,182000,x));
+ const foothills=smooth(55,450,h),patch=coverNoise(x,z,1100,21);
+ const dry=south*(1-.8*foothills);
+ const canopy=clamp(mix(.23,.83,Math.max(foothills,east))-.28*dry+(patch-.5)*.52,.04,.94);
+ return {dry,canopy,patch};
+}
+function rgb(h,x,z){
+ if(h<=0){
+  const shelf=smooth(1,24,-h),deep=smooth(24,900,-h);
+  return [mix(.045,.012,shelf),mix(mix(.36,.105,shelf),.035,deep),mix(mix(.32,.19,shelf),.095,deep)];
+ }
+ const {dry,canopy,patch}=habitat(h,x,z);
+ const open=[mix(.24,.43,dry),mix(.32,.33,dry),mix(.13,.15,dry)];
+ const forest=[mix(.047,.127,dry),mix(.16,.21,dry),mix(.065,.067,dry)];
+ const shore=1-smooth(2,12,h);
+ return open.map((value,i)=>mix(mix(value,forest[i],canopy),[.47,.40,.27][i]*(.86+.25*patch),shore*.73));
+}
+function terrainGeometry(data,w,h,step,stride=1,hole=null,ox=0,oz=0){
  if((w-1)%stride||(h-1)%stride)throw Error('LOD incompatible');
  let pos=[],color=[],idx=[],used=new Map();
- function vertex(x,z){let k=z*w+x;if(data[k]===NODATA)return -1;if(used.has(k))return used.get(k);let n=pos.length/3;used.set(k,n);pos.push(x*step,data[k],z*step);color.push(...rgb(data[k]));return n}
+ function vertex(x,z){let k=z*w+x;if(data[k]===NODATA)return -1;if(used.has(k))return used.get(k);let n=pos.length/3;used.set(k,n);pos.push(x*step,data[k],z*step);color.push(...rgb(data[k],ox+x*step,oz+z*step));return n}
  function tri(a,b,c){if(a>=0&&b>=0&&c>=0)idx.push(a,b,c)}
  for(let z=0;z<h-1;z+=stride)for(let x=0;x<w-1;x+=stride){if(hole&&x*step>=hole.x&&z*step>=hole.z&&(x+stride)*step<=hole.x+hole.size&&(z+stride)*step<=hole.z+hole.size)continue;
   let a=vertex(x,z),b=vertex(x+stride,z),c=vertex(x,z+stride),d=vertex(x+stride,z+stride);
@@ -46,15 +71,84 @@ function focusWorld(){let c=renderer?.domElement;if(c){c.tabIndex=0;c.focus({pre
 function walkStep(height,x,z,dx,dz){let a=height(x,z),b=height(x+dx,z+dz);if(a===null||b===null||a<1||b<1)return null;let distance=Math.hypot(dx,dz);if(!distance||Math.abs(b-a)>distance*1.2+.04)return null;return {x:x+dx,z:z+dz,h:b}}
 function validPosition(p,m){return !!p&&p.atlas===m.id&&[p.x,p.z,p.yaw,p.pitch].every(Number.isFinite)&&p.x>=0&&p.z>=0&&p.x<(m.width-1)*m.step&&p.z<(m.height-1)*m.step}
 
+const vegetationChunks=new Map(), vegetationSpan=128;
+let vegetationAssets;
+function removeAtlasVegetation(tile){
+ for(const [key,chunk] of vegetationChunks){
+  if(chunk.parent!==tile)continue;
+  chunk.removeFromParent();for(const mesh of chunk.children)mesh.dispose();
+  vegetationChunks.delete(key);
+ }
+}
+function updateAtlasVegetation(){
+ const near=mode==='walk'||mode==='third'||(mode==='fly'&&camera.position.distanceTo(controls.target)<2200);
+ const x=mode==='fly'?controls.target.x:focus.x,z=mode==='fly'?controls.target.z:focus.z;
+ const i=Math.floor(x/vegetationSpan),j=Math.floor(z/vegetationSpan),radius=touch?1:2;
+ const wantedChunks=new Map();
+ if(near)for(let dz=-radius;dz<=radius;dz++)for(let dx=-radius;dx<=radius;dx++){
+  const a=i+dx,b=j+dz,tile=groups.get(tileKey(a*vegetationSpan,b*vegetationSpan));
+  if(tile?.userData.stride===1)wantedChunks.set(a+'_'+b,{a,b,tile});
+ }
+ for(const [key,chunk] of vegetationChunks){
+  if(wantedChunks.has(key))continue;
+  chunk.removeFromParent();for(const mesh of chunk.children)mesh.dispose();
+  vegetationChunks.delete(key);
+ }
+ for(const [key,{a,b,tile}] of wantedChunks){
+  if(vegetationChunks.has(key))continue;
+  const chunk=createVegetationChunk(a,b,tile);
+  tile.add(chunk);vegetationChunks.set(key,chunk);
+  break;
+ }
+}
+function createVegetationChunk(a,b,tile){
+ const chunk=new THREE.Group(),trees=[],shrubs=[],dummy=new THREE.Object3D();
+ vegetationAssets??={
+  trunk:[new THREE.CylinderGeometry(.68,1,1,5),new THREE.MeshStandardMaterial({color:0x57432d})],
+  crown:[new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.94,flatShading:true})]
+ };
+ const size=vegetationSpan/8,patch=tile.userData.patch;
+ for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+  const u=a*size+i,v=b*size+j,x=(u+.15+.7*envRand(u,v,1))*8,z=(v+.15+.7*envRand(u,v,2))*8;
+  if(patch&&insidePatch(patch,x,z))continue;
+  const y=localHeight(x,z),east=localHeight(x+3,z),south=localHeight(x,z+3);
+  if(y===null||east===null||south===null||y<2||Math.max(Math.abs(east-y),Math.abs(south-y))>2.6)continue;
+  const {dry,canopy}=habitat(y,x,z),roll=envRand(u,v,3),variation=envRand(u,v,4);
+  const growth=smooth(0,1,canopy);
+  const tree=roll<growth*.86, scrub=roll<growth*.86+.23+dry*.18;
+  if(!tree&&!scrub)continue;
+  const h=tree?mix(8+variation*13,3+variation*6,dry):.45+variation*1.7;
+  const color=new THREE.Color(tree?0x416b35:0x657a40).lerp(new THREE.Color(0x7e8349),dry).multiplyScalar(.78+variation*.44);
+  (tree?trees:shrubs).push({x:x-tile.position.x,y,z:z-tile.position.z,h,color,angle:variation*6.283});
+ }
+ function batch([geometry,material],items,part){
+  if(!items.length)return;
+  const mesh=new THREE.InstancedMesh(geometry,material,items.length);
+  for(let i=0;i<items.length;i++){
+   const {x,y,z,h,color,angle}=items[i];
+   dummy.position.set(x,y+h*(part==='trunk'?.34:part==='tree'?.76:.46),z);
+   dummy.rotation.set(0,angle,0);
+   if(part==='trunk')dummy.scale.set(h*.021,h*.68,h*.021);
+   else{dummy.scale.set(h*.34,h*(part==='tree'?.28:.53),h*.29);mesh.setColorAt(i,color)}
+   dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
+  }
+  mesh.receiveShadow=true;mesh.computeBoundingSphere();chunk.add(mesh);
+ }
+ batch(vegetationAssets.trunk,trees,'trunk');
+ batch(vegetationAssets.crown,trees,'tree');
+ batch(vegetationAssets.crown,shrubs,'shrub');
+ return chunk;
+}
+
 const $=id=>document.getElementById(id),root='./verdant-pr-atlas/data/',msg=t=>$('message').textContent=t,touch=matchMedia('(pointer:coarse)').matches;
 let THREE,OrbitControls,renderer,scene,camera,controls,manifest,overviewData,overviewMesh,avatar,terrainMaterial,mode='overview',focus={x:0,z:0},groups=new Map(),cache=new Map(),pending=new Map(),wanted=new Map(),failed=new Map(),epoch=0,keys=new Set(),overviewImage=null,yaw=0,pitch=0,dbPromise=null,saved=null,drag=null,loadingWalk=false,walkStatus='',lastWalkSave=0;
 function validate(m){if(m.format!=='VERDANT_ATLAS'||m.id!=='pr-crm2023-utm20n-r32-v1'||m.crs!=='EPSG:32620'||m.step!==32||m.tileCells!==256||m.nodata!==NODATA||m.width!==m.nx*256+1||m.height!==m.ny*256+1||!m.tiles||m.overview.step!==256)throw Error('Manifiesto incompatible');return m}
 async function bytes(path,n,hash){let r=await fetch(root+path);if(!r.ok)throw Error(path+': HTTP '+r.status);let b=await r.arrayBuffer();if(b.byteLength!==n*2)throw Error('Tamaño incorrecto: '+path);if(hash&&globalThis.crypto?.subtle){let d=new Uint8Array(await crypto.subtle.digest('SHA-256',b));if(Array.from(d,v=>v.toString(16).padStart(2,'0')).join('')!==hash)throw Error('Integridad inválida: '+path)}let dv=new DataView(b),a=new Int16Array(n);for(let i=0;i<n;i++)a[i]=dv.getInt16(i*2,true);return a}
 let hydroManifest=null,hydroEnabled=true,hydroOverview=null,hydroPending=new Map(),hydroFailed=new Map(),hydroEpoch=0;
-function mesh(data,w,h,step,x,z,stride=1,hole=null){let d=terrainGeometry(data,w,h,step,stride,hole),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(d.positions,3));g.setAttribute('color',new THREE.BufferAttribute(d.colors,3));g.setIndex(new THREE.BufferAttribute(d.indices,1));let uv=hydroUV(d.positions,(w-1)*step,(h-1)*step);g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.computeVertexNormals();g.computeBoundingSphere();let o=new THREE.Mesh(g,terrainMaterial);o.position.set(x,0,z);o.userData.stride=stride;o.receiveShadow=true;return o}
-function dispose(o){removeEnvironment(o);removeRiver(o);removeHydro(o);if(o.userData.detail){o.remove(o.userData.detail);o.userData.detail.geometry.dispose()}scene.remove(o);o.geometry.dispose()}
+function mesh(data,w,h,step,x,z,stride=1,hole=null,ox=x,oz=z){let d=terrainGeometry(data,w,h,step,stride,hole,ox,oz),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(d.positions,3));g.setAttribute('color',new THREE.BufferAttribute(d.colors,3));g.setIndex(new THREE.BufferAttribute(d.indices,1));let uv=hydroUV(d.positions,(w-1)*step,(h-1)*step);g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.computeVertexNormals();g.computeBoundingSphere();let o=new THREE.Mesh(g,terrainMaterial);o.position.set(x,0,z);o.userData.stride=stride;o.receiveShadow=true;return o}
+function dispose(o){removeAtlasVegetation(o);removeEnvironment(o);removeRiver(o);removeHydro(o);if(o.userData.detail){o.remove(o.userData.detail);o.userData.detail.geometry.dispose()}scene.remove(o);o.geometry.dispose()}
 function paintMap(){if(!overviewImage)return;let c=$('map'),ctx=c.getContext('2d');ctx.drawImage(overviewImage,0,0,c.width,c.height);if(hydroEnabled&&hydroOverview)ctx.drawImage(hydroOverview,0,0,c.width,c.height);ctx.fillStyle='#fff4ba';ctx.beginPath();ctx.arc(focus.x/((manifest.width-1)*32)*c.width,focus.z/((manifest.height-1)*32)*c.height,3.5,0,Math.PI*2);ctx.fill()}
-function makeMap(){let {width:w,height:h}=manifest.overview,c=document.createElement('canvas');c.width=w;c.height=h;let ctx=c.getContext('2d'),img=ctx.createImageData(w,h);for(let i=0;i<overviewData.length;i++){let v=overviewData[i],a=v===NODATA?[.10,.12,.14]:rgb(v);img.data.set([...a.map(x=>Math.round(x*255)),255],i*4)}ctx.putImageData(img,0,0);overviewImage=c;paintMap()}
+function makeMap(){let {width:w,height:h}=manifest.overview,c=document.createElement('canvas');c.width=w;c.height=h;let ctx=c.getContext('2d'),img=ctx.createImageData(w,h);for(let i=0;i<overviewData.length;i++){let v=overviewData[i],a=v===NODATA?[.10,.12,.14]:rgb(v,(i%w)*manifest.overview.step,Math.floor(i/w)*manifest.overview.step);img.data.set([...a.map(x=>Math.round(x*255)),255],i*4)}ctx.putImageData(img,0,0);overviewImage=c;paintMap()}
 function localHeight(x,z){if(x<0||z<0||x>=(manifest.width-1)*32||z>=(manifest.height-1)*32)return null;let k=tileKey(x,z),a=cache.get(k);if(!a)return null;let [i,j]=k.split('_').map(Number);let p=groups.get(k)?.userData.patch;if(p&&insidePatch(p,x,z))return sampleTerrain(detailData,p.samples,p.step,x-p.x,z-p.z);return sampleTerrain(a,257,32,x-i*8192,z-j*8192)}
 function overviewHeight(x,z){return sampleTerrain(overviewData,manifest.overview.width,256,x,z)}
 const PLAYER_HEIGHT=68*0.0254,PLAYER_EYE_HEIGHT=PLAYER_HEIGHT-.11,PLAYER_RADIUS=.28;
@@ -69,7 +163,7 @@ function attach(k){
  if(old?.userData.stride===stride&&Boolean(old.userData.patch)===Boolean(patch))return;
  let [i,j]=k.split('_').map(Number),ox=i*8192,oz=j*8192,hole=patch?{x:patch.x-ox,z:patch.z-oz,size:patch.size}:null;
  let o=mesh(cache.get(k),257,257,32,ox,oz,stride,hole);
- if(patch){let q=riverModel?detailVisualMesh(riverModel,hole.x,hole.z):mesh(detailData,patch.samples,patch.samples,patch.step,hole.x,hole.z);let a=q.geometry.getAttribute('position').array,uv=detailUV(a,hole.x,hole.z,8192);q.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));o.add(q);o.userData.detail=q;o.userData.patch=patch;addRiver(o);addEnvironment(o)}
+ if(patch){let q=riverModel?detailVisualMesh(riverModel,hole.x,hole.z):mesh(detailData,patch.samples,patch.samples,patch.step,hole.x,hole.z,1,null,patch.x,patch.z);let a=q.geometry.getAttribute('position').array,uv=detailUV(a,hole.x,hole.z,8192);q.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));o.add(q);o.userData.detail=q;o.userData.patch=patch;addRiver(o);addEnvironment(o)}
  if(old)dispose(old);groups.set(k,o);scene.add(o);attachHydro(k,o)
 }
 function pump(){if(mode==='overview')return;let order=[...wanted].sort((a,b)=>a[1]-b[1]);for(let [k] of order){if(cache.has(k)||pending.has(k)||Date.now()<(failed.get(k)||0))continue;if(pending.size>=3)break;let task=bytes('tiles/'+k+'.bin',257*257,manifest.tiles[k].sha256).then(a=>{cache.delete(k);cache.set(k,a);failed.delete(k)}).catch(e=>{failed.set(k,Date.now()+5000);if(wanted.has(k))msg('Sector no disponible: '+k+' · '+e.message)}).finally(()=>{pending.delete(k);keepCache();pump()});pending.set(k,task)}}
@@ -190,7 +284,7 @@ function buildRiverModel(p,base,profiles){
  function refinedTerrain(m){
    let N=m.p.samples,S=m.p.step,positions=[],colors=[],indices=[],vertices=new Map(),fine=new Uint8Array((N-1)*(N-1)),W=N-1;
    for(let z=0;z<W;z++)for(let x=0;x<W;x++){let k=z*N+x;fine[z*W+x]=Math.min(m.near[k],m.near[k+1],m.near[k+N],m.near[k+N+1])<26?1:0}
-   function vertex(x,z){let key=x+','+z;if(vertices.has(key))return vertices.get(key);let y=sampleTerrain(m.terrain,N,S,x,z),i=positions.length/3;positions.push(x,y,z);let k=Math.round(z/S)*N+Math.round(x/S),d=m.near[k],c=rgb(y),rock=Number.isFinite(d)?clamp((24-d)/12,0,1):0;colors.push(c[0]*(1-rock)+.27*rock,c[1]*(1-rock)+.25*rock,c[2]*(1-rock)+.19*rock);vertices.set(key,i);return i}
+   function vertex(x,z){let key=x+','+z;if(vertices.has(key))return vertices.get(key);let y=sampleTerrain(m.terrain,N,S,x,z),i=positions.length/3;positions.push(x,y,z);let k=Math.round(z/S)*N+Math.round(x/S),d=m.near[k],c=rgb(y,m.p.x+x,m.p.z+z),rock=Number.isFinite(d)?clamp((24-d)/12,0,1):0;colors.push(c[0]*(1-rock)+.27*rock,c[1]*(1-rock)+.25*rock,c[2]*(1-rock)+.19*rock);vertices.set(key,i);return i}
    function tri(a,b,c){indices.push(a,b,c)}
    function isFine(x,z){return x>=0&&z>=0&&x<W&&z<W&&fine[z*W+x]}
    for(let z=0;z<W;z++)for(let x=0;x<W;x++){let X=x*S,Z=z*S;if(isFine(x,z)){for(let j=0;j<S;j++)for(let i=0;i<S;i++){let a=vertex(X+i,Z+j),b=vertex(X+i+1,Z+j),c=vertex(X+i,Z+j+1),d=vertex(X+i+1,Z+j+1);tri(a,c,b);tri(b,c,d)}continue}
@@ -207,8 +301,8 @@ function buildRiverModel(p,base,profiles){
  function naturalTerrainMaterial(mat){
    mat.onBeforeCompile=shader=>{
      shader.vertexShader='varying vec3 vGroundPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGroundPos=(modelMatrix*vec4(position,1.0)).xyz;');
-     shader.fragmentShader='varying vec3 vGroundPos;\nfloat gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat gd=length(cameraPosition-vGroundPos);float detailFade=1.-smoothstep(75.,420.,gd);float macro=gn(vGroundPos.xz*.075);float grain=gn(vGroundPos.xz*3.8);float peb=gn(vGroundPos.xz*11.);diffuseColor.rgb*=mix(.83,1.13,macro)*mix(1.,.72+.32*grain+.10*peb,detailFade);');
-   };mat.customProgramCacheKey=()=> 'verdant-natural-ground-v1'
+     shader.fragmentShader='varying vec3 vGroundPos;\nfloat gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat gd=length(cameraPosition-vGroundPos);float detailFade=1.-smoothstep(75.,420.,gd);float macro=gn(vGroundPos.xz*.075);float grain=gn(vGroundPos.xz*3.8);float peb=gn(vGroundPos.xz*11.);vec3 face=cross(dFdx(vGroundPos),dFdy(vGroundPos));float up=abs(face.y)/max(length(face),.00001);float cliff=(1.-smoothstep(.60,.89,up))*smoothstep(0.,5.,vGroundPos.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.45,.39,.30)*mix(.83,1.1,gn(vec2(vGroundPos.x+vGroundPos.z,vGroundPos.y*3.)*.11)),cliff*.86);diffuseColor.rgb*=mix(.83,1.13,macro)*mix(1.,.72+.32*grain+.10*peb,detailFade);');
+   };mat.customProgramCacheKey=()=> 'verdant-natural-ground-v2'
  }
  function nearestRiver(m,x,z){
    if(x<0||z<0||x>m.p.size||z>m.p.size)return null;let N=m.p.samples,k=Math.round(z/m.p.step)*N+Math.round(x/m.p.step);if(k<0||k>=m.near.length||!Number.isFinite(m.near[k]))return null;
@@ -304,7 +398,7 @@ async function init(){try{let r=await fetch(root+'manifest.json',{cache:'no-cach
  let canvas=renderer.domElement;canvas.tabIndex=0;canvas.addEventListener('pointerdown',e=>{if(mode!=='walk'&&mode!=='third')return;focusWorld();drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;yaw+=(e.clientX-drag.x)*.004;pitch=clamp(pitch-(e.clientY-drag.y)*.004,-1.25,1.25);drag.x=e.clientX;drag.y=e.clientY});for(let event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>drag=null);
  new ResizeObserver(()=>{let w=$('scene').clientWidth,h=$('scene').clientHeight;if(w&&h){renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}}).observe($('scene'));
  let last=performance.now(),tick=0,lastSave=last,frames=0,reportStart=last;
- renderer.setAnimationLoop(t=>{let dt=clamp((t-last)/1000,0,.05);last=t;frames++;if(mode!=='overview'){if(!loadingWalk)move(dt);stream();advanceRiver(dt);if(t-tick>300){tick=t;refreshHydro();paintMap();riverReadout();let h=localHeight(focus.x,focus.z);$('readout').textContent='Este UTM '+(manifest.west+focus.x).toFixed(0)+' m\nNorte UTM '+(manifest.north-focus.z).toFixed(0)+' m\nElevación '+(h===null?'cargando':h.toFixed(1)+' m')+'\nSectores '+groups.size+' / '+wanted.size+'\nResolución cercana '+resolutionAt(focus.x,focus.z);if(mode==='walk'||mode==='third')$('readout').textContent+='\n'+(mode==='walk'?'1ª persona':'3ª persona')+' · '+walkStatus;if(groups.has(tileKey(focus.x,focus.z))&&!loadingWalk&&!failed.has(tileKey(focus.x,focus.z))&&walkStatus!=='Esperando sector')msg('')}if(t-lastSave>15000){lastSave=t;savePosition(false)}}else controls.update();updateEnvironment(dt,t);renderer.render(scene,camera);if(t-reportStart>1500){$('perf').textContent=(frames*1000/(t-reportStart)).toFixed(0)+' FPS · '+cache.size+' tiles RAM · '+renderer.info.render.triangles.toLocaleString()+' triángulos';reportStart=t;frames=0}});
+ renderer.setAnimationLoop(t=>{let dt=clamp((t-last)/1000,0,.05);last=t;frames++;if(mode!=='overview'){if(!loadingWalk)move(dt);stream();updateAtlasVegetation();advanceRiver(dt);if(t-tick>300){tick=t;refreshHydro();paintMap();riverReadout();let h=localHeight(focus.x,focus.z);$('readout').textContent='Este UTM '+(manifest.west+focus.x).toFixed(0)+' m\nNorte UTM '+(manifest.north-focus.z).toFixed(0)+' m\nElevación '+(h===null?'cargando':h.toFixed(1)+' m')+'\nSectores '+groups.size+' / '+wanted.size+'\nResolución cercana '+resolutionAt(focus.x,focus.z);if(mode==='walk'||mode==='third')$('readout').textContent+='\n'+(mode==='walk'?'1ª persona':'3ª persona')+' · '+walkStatus;if(groups.has(tileKey(focus.x,focus.z))&&!loadingWalk&&!failed.has(tileKey(focus.x,focus.z))&&walkStatus!=='Esperando sector')msg('')}if(t-lastSave>15000){lastSave=t;savePosition(false)}}else controls.update();updateEnvironment(dt,t);renderer.render(scene,camera);if(t-reportStart>1500){$('perf').textContent=(frames*1000/(t-reportStart)).toFixed(0)+' FPS · '+cache.size+' tiles RAM · '+renderer.info.render.triangles.toLocaleString()+' triángulos';reportStart=t;frames=0}});
  }catch(e){msg(e.message+'\nNo se generará terreno ficticio.')}}
 $('map').onclick=e=>{if(!scene)return;let r=$('map').getBoundingClientRect();fly((e.clientX-r.left)/r.width*(manifest.width-1)*32,(e.clientY-r.top)/r.height*(manifest.height-1)*32);focusWorld()};
 $('places').onchange=()=>{let p=manifest.landmarks.find(q=>q.name===$('places').value);if(p){fly(p.x,p.z);focusWorld()}};$('overview').onclick=()=>scene&&overview();$('fly').onclick=()=>{fly();focusWorld()};$('walk').onclick=()=>enterWalk('walk');$('third').onclick=()=>enterWalk('third');$('save').onclick=()=>savePosition();$('resume').onclick=()=>{if(saved){let p=saved;fly(p.x,p.z);enterWalk(p.mode==='third'?'third':'walk',p)}};
