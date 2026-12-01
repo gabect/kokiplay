@@ -1,0 +1,31 @@
+{
+  "format": "VERDANT_DETAIL",
+  "version": 1,
+  "atlas": "pr-crm2023-utm20n-r32-v1",
+  "source": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_PuertoRico_9525/ncei19_n18x50_w066x00_2022v2.tif",
+  "sourceSha256": "3b6ba8135a0c0cc31fc97d661f37f6a0911799296a1e44dfc8e4c595aa538553",
+  "sourceVerticalDatum": "PRVD02",
+  "baseVerticalDatum": "Mean Sea Level (NOAA CRM)",
+  "patches": [
+    {
+      "id": "mameyes",
+      "name": "Río Mameyes · piloto CUDEM",
+      "x": 191488,
+      "z": 41216,
+      "size": 1024,
+      "step": 4,
+      "samples": 257,
+      "collar": 64,
+      "baseTile": "23_5",
+      "files": {
+        "mameyes-raw.bin": "62ea70c9665b0cce6ff3a458b21e8f92c1f55dc85b741073a34e67af26fb53a6",
+        "mameyes-terrain.bin": "27d4e57f3e80f6572823d2488f3116912ce58245bcd81e6ee256e84982b75112",
+        "mameyes-profiles.json": "0d78163d13eee00763b8a25e854965f637a614dfb34fa98cebbf1b12073dcad0"
+      },
+      "minimum": 22.979482650756836,
+      "maximum": 169.1695098876953,
+      "riverProfiles": 2
+    }
+  ],
+  "note": "Raw source elevations preserved. Display/collision terrain blends to CRM over 64m. No measured river depth, no water discharge and no formal vertical datum conversion."
+}
