@@ -101,10 +101,10 @@ function updateAtlasVegetation(){
  }
 }
 function createVegetationChunk(a,b,tile){
- const chunk=new THREE.Group(),trees=[],shrubs=[],palms=[],dummy=new THREE.Object3D();
+ const chunk=new THREE.Group(),trees=[],shrubs=[],palms=[],rocks=[],dummy=new THREE.Object3D();
  vegetationAssets??={
   trunk:[new THREE.CylinderGeometry(.68,1,1,5),new THREE.MeshStandardMaterial({color:0x57432d})],
-  crown:[new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.94,flatShading:true})],frond:[new THREE.SphereGeometry(1,6,3),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.94,flatShading:true})]
+  crown:[new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.94,flatShading:true})],frond:[new THREE.SphereGeometry(1,6,3),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.94,flatShading:true})],rock:[new THREE.DodecahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true})]
  };
  const size=vegetationSpan/8,patch=tile.userData.patch;
  for(let j=0;j<size;j++)for(let i=0;i<size;i++){
@@ -113,7 +113,7 @@ function createVegetationChunk(a,b,tile){
   const y=localHeight(x,z),east=localHeight(x+3,z),south=localHeight(x,z+3);
   if(y===null||east===null||south===null||y<2||Math.max(Math.abs(east-y),Math.abs(south-y))>2.6)continue;
   const {dry,canopy}=habitat(y,x,z),biome=ancestralBiome(y,x,z),roll=envRand(u,v,3),variation=envRand(u,v,4);if(harvested.has('wood:'+u+','+v)||harvested.has('fiber:'+u+','+v))continue;
-  const growth=biome==='Bosque costero'?.58:smooth(0,1,canopy);
+  const rockChance=dry>.45?.17:.075;if(envRand(u,v,111)<rockChance&&!harvested.has('stone:'+u+','+v+':rock')){let h=.24+envRand(u,v,112)*.8;rocks.push({x:x-tile.position.x,y,z:z-tile.position.z,h,r:h*.86,color:new THREE.Color(0x817969).multiplyScalar(.8+variation*.35),angle:variation*6.283,id:u+','+v+':rock'});continue}const growth=biome==='Bosque costero'?.58:smooth(0,1,canopy);
   const tree=roll<growth*.86, scrub=roll<growth*.86+.23+dry*.18;
   if(!tree&&!scrub)continue;
   const h=tree?(biome==='Bosque nuboso'?4+variation*7:biome==='Bosque costero'?3+variation*8:mix(8+variation*13,3+variation*6,dry)):.45+variation*1.7;
@@ -125,9 +125,9 @@ function createVegetationChunk(a,b,tile){
   const mesh=new THREE.InstancedMesh(geometry,material,items.length);
   for(let i=0;i<items.length;i++){
    const {x,y,z,h,color,angle}=items[i];
-   dummy.position.set(x,y+h*(part==='trunk'?.34:part==='tree'?.76:.46),z);
+   dummy.position.set(x,y+h*(part==='trunk'?.34:part==='tree'?.76:part==='rock'?.36:.46),z);
    dummy.rotation.set(0,angle,0);
-   if(part==='trunk')dummy.scale.set(h*.021,h*.68,h*.021);
+   if(part==='trunk')dummy.scale.set(h*.021,h*.68,h*.021);else if(part==='rock'){dummy.scale.set(h*.86,h*.64,h*.73);mesh.setColorAt(i,color)}
    else{dummy.scale.set(h*.34,h*(part==='tree'?.28:.53),h*.29);mesh.setColorAt(i,color)}
    dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
   }
@@ -135,8 +135,8 @@ function createVegetationChunk(a,b,tile){
  }
  batch(vegetationAssets.trunk,trees,'trunk');
  batch(vegetationAssets.crown,trees,'tree');
- batch(vegetationAssets.crown,shrubs,'shrub');batch(vegetationAssets.trunk,palms,'trunk');if(palms.length){let [geometry,material]=vegetationAssets.frond,m=new THREE.InstancedMesh(geometry,material,palms.length*7);let idx=0;for(let a of palms)for(let j=0;j<7;j++){let angle=a.angle+j*6.283/7,len=a.h*.24;dummy.position.set(a.x+Math.sin(angle)*len*.58,a.y+a.h*.72,a.z+Math.cos(angle)*len*.58);dummy.rotation.set(-.23,angle,0);dummy.scale.set(.24,.10,len);dummy.updateMatrix();m.setMatrixAt(idx,dummy.matrix);m.setColorAt(idx++,a.color)}m.computeBoundingSphere();chunk.add(m)}
- chunk.userData.resources=[...[...trees,...palms].map(a=>({...a,kind:'wood'})),...shrubs.map(a=>({...a,kind:'fiber'}))];return chunk;
+ batch(vegetationAssets.crown,shrubs,'shrub');batch(vegetationAssets.rock,rocks,'rock');batch(vegetationAssets.trunk,palms,'trunk');if(palms.length){let [geometry,material]=vegetationAssets.frond,m=new THREE.InstancedMesh(geometry,material,palms.length*7);let idx=0;for(let a of palms)for(let j=0;j<7;j++){let angle=a.angle+j*6.283/7,len=a.h*.24;dummy.position.set(a.x+Math.sin(angle)*len*.58,a.y+a.h*.72,a.z+Math.cos(angle)*len*.58);dummy.rotation.set(-.23,angle,0);dummy.scale.set(.24,.10,len);dummy.updateMatrix();m.setMatrixAt(idx,dummy.matrix);m.setColorAt(idx++,a.color)}m.computeBoundingSphere();chunk.add(m)}
+ chunk.userData.resources=[...[...trees,...palms].map(a=>({...a,kind:'wood'})),...shrubs.map(a=>({...a,kind:'fiber'})),...rocks.map(a=>({...a,kind:'stone'}))];return chunk;
 }
 
 const $=id=>document.getElementById(id),root='./verdant-pr-atlas/data/',msg=t=>$('message').textContent=t,touch=matchMedia('(pointer:coarse)').matches;
@@ -503,7 +503,7 @@ function overlapBoxes(a,b,tol=.008){let axes=[...a.a,...b.a];for(let u of a.a)fo
 function actorBox(x,z,feet,h,r){return {c:[x,feet+h*.5,z],a:[[1,0,0],[0,1,0],[0,0,1]],h:[r,h*.5,r]}}
 function boxRay(b,origin,d,max=1000){let delta=sub(origin,b.c),lo=-Infinity,hi=Infinity,face=-1,sign=1;for(let i=0;i<3;i++){let p=dot(delta,b.a[i]),v=dot(d,b.a[i]),h=b.h[i];if(Math.abs(v)<1e-7){if(Math.abs(p)>h)return null;continue}let t0=(-h-p)/v,t1=(h-p)/v,sg=-1;if(t0>t1){[t0,t1]=[t1,t0];sg=1}if(t0>lo){lo=t0;face=i;sign=sg}hi=Math.min(hi,t1);if(lo>hi)return null}if(hi<0||lo>max)return null;return {t:Math.max(0,lo),exit:hi,face,sign}}
  const materialSizes={log:[1.25,.19,.19],plank:[1.25,.065,.23],rockBlock:[.34,.23,.30],plankPanel:[1.25,.065,1.15],logPanel:[1.25,.19,.91]};
- let playerFeet=null,buildRotation=[0,0,0],fiveSnap=true,undoStack=[],preview=null,previewType='',lastPreviewTime=0;
+ let playerFeet=null,buildRotation=[0,0,0],fiveSnap=true,undoStack=[],preview=null,previewType='',lastPreviewTime=0,buildGuide=null;
  function directType(t){return Object.hasOwn(materialSizes,t)}
  function panelType(t){return t==='plankPanel'||t==='logPanel'}
  function memberPieces(s){if(!panelType(s.type))return [s];let a=materialAxes(s)[2],step=s.type==='plankPanel'?.46:.36;return Array.from({length:5},(_,i)=>{let d=(i-2)*step;return {...s,type:s.type==='plankPanel'?'plank':'log',x:s.x+a[0]*d,y:s.y+a[1]*d,z:s.z+a[2]*d}})}
@@ -511,7 +511,7 @@ function boxRay(b,origin,d,max=1000){let delta=sub(origin,b.c),lo=-Infinity,hi=I
  function structureBoxes(s){if(directType(s.type))return memberPieces(s).map(materialBox);let a=materialAxes({rot:-s.yaw}),boxes=[];function add(x,y,z,h){boxes.push({c:[s.x+a[0][0]*x+a[2][0]*z,s.y+y,s.z+a[0][2]*x+a[2][2]*z],a,h})}if(s.type==='wall')add(0,1.125,0,[1.25,1.125,.16]);if(s.type==='fire')add(0,.19,0,[.61,.19,.61]);if(s.type==='shelter'){for(let x of [-1.4,1.4])for(let z of [-1.35,1.35])add(x,1,z,[.12,1,.12]);add(0,2.4,0,[1.65,.16,1.65])}return boxes}
  function nearbyBoxes(x,z,r=5,list=structures){let out=[];for(let s of list)if(Math.hypot(x-s.x,z-s.z)<r)for(let b of structureBoxes(s))out.push({s,b});return out}
  function naturalObstacles(x,z){let out=[],i=Math.floor(x/vegetationSpan),j=Math.floor(z/vegetationSpan);
-   for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){let c=vegetationChunks.get((i+dx)+'_'+(j+dz)),p=c?.parent?.position;if(!p)continue;for(let a of c.userData.resources||[])if(a.kind==='wood'&&Math.hypot(x-p.x-a.x,z-p.z-a.z)<4)out.push({x:p.x+a.x,z:p.z+a.z,y:a.y,h:a.h,r:Math.max(.15,a.h*.021)})}
+   for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){let c=vegetationChunks.get((i+dx)+'_'+(j+dz)),p=c?.parent?.position;if(!p)continue;for(let a of c.userData.resources||[])if((a.kind==='wood'||a.kind==='stone')&&Math.hypot(x-p.x-a.x,z-p.z-a.z)<4)out.push({x:p.x+a.x,z:p.z+a.z,y:a.y,h:a.h,r:a.kind==='stone'?a.r:Math.max(.15,a.h*.021)})}
    let m=riverModel;if(m?.envLayout&&insidePatch(m.p,x,z)&&groups.get(m.p.baseTile)?.userData.env){
      if(!m.collisionBins){m.collisionBins=new Map();for(let [kind,items] of Object.entries(m.envLayout)){if(!['trees','palms','rocks','riverRocks'].includes(kind))continue;for(let a of items){let q={x:m.p.x+a.x,z:m.p.z+a.z,y:a.y,h:a.h,r:kind==='trees'?a.h*.021:kind==='palms'?.16:kind==='riverRocks'?a.r:a.h*1.1};let k=Math.floor(q.x/8)+','+Math.floor(q.z/8);if(!m.collisionBins.has(k))m.collisionBins.set(k,[]);m.collisionBins.get(k).push(q)}}}
      let i=Math.floor(x/8),j=Math.floor(z/8);for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)for(let a of m.collisionBins.get((i+dx)+','+(j+dz))||[])if(Math.hypot(x-a.x,z-a.z)<4)out.push(a)
@@ -535,7 +535,8 @@ function boxRay(b,origin,d,max=1000){let delta=sub(origin,b.c),lo=-Infinity,hi=I
  function pieceMesh(s,ghost=false){let group=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:ghost?0x87d89a:s.type==='rockBlock'?0x817a67:0x9a6b3c,roughness:.92,transparent:ghost,opacity:ghost?.42:1,depthWrite:!ghost});let end=new THREE.MeshStandardMaterial({color:ghost?0x87d89a:0xc79b63,roughness:.9,transparent:ghost,opacity:ghost?.42:1,depthWrite:!ghost});group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(...materialAxes(s).map(v=>new THREE.Vector3(...v))));group.position.set(s.x,s.y,s.z);
    let count=panelType(s.type)?5:1,kind=s.type==='logPanel'?'log':s.type==='plankPanel'?'plank':s.type;for(let i=0;i<count;i++){let h=materialSizes[kind],m;if(kind==='log'){let g=new THREE.CylinderGeometry(.19,.19,2.5,12);g.rotateZ(-Math.PI/2);m=new THREE.Mesh(g,[mat,end,end])}else m=new THREE.Mesh(new THREE.BoxGeometry(...h.map(v=>v*2)),mat);m.position.z=count===1?0:(i-2)*(kind==='log'?.36:.46);m.castShadow=!ghost;m.receiveShadow=!ghost;group.add(m)}group.userData.mats=[mat,end];return group}
  function disposePiece(g){scene.remove(g);for(let m of g.children)m.geometry.dispose();for(let m of g.userData.mats)m.dispose()}
- function updateBuildPreview(t){let visible=playing()&&!$('buildPanel').hidden&&directType($('buildType').value);if(!visible){if(preview)preview.visible=false;return}if(t-lastPreviewTime<65)return;lastPreviewTime=t;let c=currentCandidate();if(!c){if(preview)preview.visible=false;$('buildStatus').textContent='Apunta al suelo o a una pieza cercana';return}if(!preview||previewType!==c.p.type){if(preview)disposePiece(preview);preview=pieceMesh(c.p,true);scene.add(preview);previewType=c.p.type}preview.visible=true;preview.position.set(c.p.x,c.p.y,c.p.z);preview.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(...materialAxes(c.p).map(v=>new THREE.Vector3(...v))));for(let m of preview.userData.mats)m.color.set(c.valid?0x80df91:0xea6962);$('buildStatus').textContent=c.valid?'Listo para colocar':'Sin materiales o espacio bloqueado'}
+ function updateBuildGuide(target){if(!fiveSnap||!target?.s||!directType(target.s.type)||target.s.type==='rockBlock'){if(buildGuide)buildGuide.visible=false;return}let b=materialBox(target.s),axis=0;for(let i=1;i<3;i++)if(Math.abs(dot(b.a[i],target.normal))>Math.abs(dot(b.a[axis],target.normal)))axis=i;if(axis===0){if(buildGuide)buildGuide.visible=false;return}let side=3-axis,sign=dot(b.a[axis],target.normal)>=0?1:-1,lines=[];for(let i=0;i<=5;i++){let x=-b.h[0]+i*b.h[0]*2/5;for(let v of [-1,1])lines.push(...b.c.map((p,j)=>p+b.a[0][j]*x+b.a[axis][j]*sign*(b.h[axis]+.012)+b.a[side][j]*b.h[side]*v))}if(!buildGuide){let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(36),3));buildGuide=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xffdda3,transparent:true,opacity:.92,depthTest:true,depthWrite:false}));buildGuide.frustumCulled=false;buildGuide.renderOrder=4;scene.add(buildGuide)}buildGuide.geometry.attributes.position.array.set(lines);buildGuide.geometry.attributes.position.needsUpdate=true;buildGuide.visible=true}
+ function updateBuildPreview(t){let visible=playing()&&!$('buildPanel').hidden&&directType($('buildType').value);if(!visible){if(preview)preview.visible=false;if(buildGuide)buildGuide.visible=false;return}if(t-lastPreviewTime<65)return;lastPreviewTime=t;updateBuildGuide(constructionRay());let c=currentCandidate();if(!c){if(preview)preview.visible=false;$('buildStatus').textContent='Apunta al suelo o a una pieza cercana';return}if(!preview||previewType!==c.p.type){if(preview)disposePiece(preview);preview=pieceMesh(c.p,true);scene.add(preview);previewType=c.p.type}preview.visible=true;preview.position.set(c.p.x,c.p.y,c.p.z);preview.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(...materialAxes(c.p).map(v=>new THREE.Vector3(...v))));for(let m of preview.userData.mats)m.color.set(c.valid?0x80df91:0xea6962);$('buildStatus').textContent=c.valid?'Listo para colocar':'Sin materiales o espacio bloqueado'}
  function rotateBuild(i,sign=1){buildRotation[i]=((buildRotation[i]+15*sign+180)%360+360)%360-180;syncBuildRotation()}
  function syncBuildRotation(){for(let [i,id,title] of [[0,'rotYaw','R · Giro'],[1,'rotPitch','T · Incl.'],[2,'rotRoll','Y · Eje']])$(id).textContent=title+' '+buildRotation[i]+'°';$('snapToggle').textContent='Guía 5: '+(fiveSnap?'sí':'no')}
  function refundStructure(s){for(let [k,n] of Object.entries(RECIPES[s.type]||{}))gameInventory[k]+=n}
@@ -590,7 +591,7 @@ function boxRay(b,origin,d,max=1000){let delta=sub(origin,b.c),lo=-Infinity,hi=I
  function initGame(){for(let [id,fn] of [['gatherGame',gatherGame],['drinkGame',drinkGame],['buildGame',buildGame],['removeGame',removeGame]])$(id).onclick=()=>{fn();focusWorld()};sea=new THREE.Mesh(new THREE.PlaneGeometry(8192*5,8192*5),new THREE.MeshStandardMaterial({color:0x318c99,transparent:true,opacity:.76,roughness:.30,metalness:.05,depthWrite:false,side:THREE.DoubleSide}));sea.rotation.x=-Math.PI/2;sea.renderOrder=2;sea.visible=false;scene.add(sea);updateGameHUD()}
 
  let screenState='menu',activeSlot=0,saveSlots=[null,null,null,null],slotMode='new',confirmSlot=0,gameReady=false,detailInitPromise=null;
- function setScreen(state){if(preview)preview.visible=false;if(rainMesh)rainMesh.visible=false;screenState=state;keys.clear();drag=null;$('mainMenu').hidden=state==='play'||state==='pause';$('pauseMenu').hidden=state!=='pause';$('worldHud').hidden=state!=='play';$('touch').hidden=state!=='play'||!touch;$('cross').hidden=state!=='play'||mode!=='walk';$('buildPanel').hidden=true;$('inventoryPanel').hidden=true;if(state==='play'){lastCompassHeading=NaN;updateCompass();focusWorld()}}
+ function setScreen(state){if(buildGuide)buildGuide.visible=false;if(preview)preview.visible=false;if(rainMesh)rainMesh.visible=false;screenState=state;keys.clear();drag=null;$('mainMenu').hidden=state==='play'||state==='pause';$('pauseMenu').hidden=state!=='pause';$('worldHud').hidden=state!=='play';$('touch').hidden=state!=='play'||!touch;$('cross').hidden=state!=='play'||mode!=='walk';$('buildPanel').hidden=true;$('inventoryPanel').hidden=true;if(state==='play'){lastCompassHeading=NaN;updateCompass();focusWorld()}}
  function showHome(){confirmSlot=0;$('menuHome').hidden=false;$('slotMenu').hidden=true;$('newGame').disabled=!gameReady;$('loadGame').disabled=!gameReady||!saveSlots.slice(1).some(Boolean)}
  function showSlots(kind){slotMode=kind;confirmSlot=0;$('menuHome').hidden=true;$('slotMenu').hidden=false;$('slotTitle').textContent=kind==='new'?'Selecciona un espacio de guardado':'Selecciona una partida';renderSlots()}
  function renderSlots(){let host=$('slotList');host.replaceChildren();for(let n=1;n<=3;n++){let p=saveSlots[n],b=document.createElement('button'),title=document.createElement('strong'),info=document.createElement('small');title.textContent='Partida '+n+(p?'':' · Vacía');info.textContent=p?(p.savedAt?new Date(p.savedAt).toLocaleString():'Partida guardada'):'Nuevo mundo';b.append(title,info);b.disabled=slotMode==='load'&&!p;b.onclick=()=>{if(slotMode==='new'&&p&&confirmSlot!==n){confirmSlot=n;$('menuStatus').textContent='La partida '+n+' será reemplazada. Pulsa de nuevo para confirmar.';title.textContent='Confirmar reemplazo · Partida '+n;return}void launchSlot(n,slotMode==='new')};host.append(b)}}
@@ -607,7 +608,7 @@ function boxRay(b,origin,d,max=1000){let delta=sub(origin,b.c),lo=-Infinity,hi=I
 
  function clearVegetationChunk(key,c){c.removeFromParent();for(let m of c.children)m.dispose();vegetationChunks.delete(key)}
  function gatherGame(){if(!playing())return;let best=null;for(let [key,c] of vegetationChunks){let p=c.parent?.position;if(!p)continue;for(let a of c.userData.resources||[]){let d=Math.hypot(focus.x-p.x-a.x,focus.z-p.z-a.z),id=a.kind+':'+a.id;if(d<=5&&!harvested.has(id)&&(!best||d<best.d))best={key,c,id,kind:a.kind,d}}}
-   if(best){harvested.add(best.id);gameInventory[best.kind]+=best.kind==='wood'?4:3;if(best.kind==='fiber')gameInventory.food++;clearVegetationChunk(best.key,best.c);notice(best.kind==='wood'?'+4 madera':'+3 fibra, +1 fruta');void savePosition(false);return}
+   if(best){harvested.add(best.id);gameInventory[best.kind]+=best.kind==='wood'?4:3;if(best.kind==='fiber')gameInventory.food++;clearVegetationChunk(best.key,best.c);notice(best.kind==='wood'?'+4 madera':best.kind==='stone'?'+3 piedra':'+3 fibra, +1 fruta');void savePosition(false);return}
    let m=riverModel;if(m&&insidePatch(m.p,focus.x,focus.z)&&groups.get(m.p.baseTile)?.userData.env){let layout=m.envLayout,x=focus.x-m.p.x,z=focus.z-m.p.z;for(let [kind,items] of [['wood',layout.trees],['fiber',layout.shrubs]]){let a=items.find(a=>Math.hypot(a.x-x,a.z-z)<5&&!harvested.has('pilot:'+kind+':'+a.x+','+a.z));if(a){harvested.add('pilot:'+kind+':'+a.x+','+a.z);gameInventory[kind]+=kind==='wood'?4:3;notice('Material recolectado: '+kind+' (vegetación piloto permanece visible)');void savePosition(false);return}}}
    let h=localHeight(focus.x,focus.z),id='stone:'+Math.floor(focus.x/4)+','+Math.floor(focus.z/4);if(h!==null&&h>=1&&!harvested.has(id)){harvested.add(id);gameInventory.stone+=3;notice('+3 piedra del suelo');void savePosition(false)}else notice('Este punto ya fue recolectado. Explora unos metros más.')
  }
