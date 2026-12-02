@@ -414,7 +414,62 @@ function updateCeibaGroup(group){
  }
 }
 let lastCeibaLOD=0;
-function updateCeibaLODs(t){if(t-lastCeibaLOD<300)return;lastCeibaLOD=t;for(let g of vegetationChunks.values())updateCeibaGroup(g);for(let o of groups.values())updateCeibaGroup(o.userData.env)}
+function updateCeibaLODs(t){if(t-lastCeibaLOD<300)return;lastCeibaLOD=t;for(let g of vegetationChunks.values()){updateCeibaGroup(g);updateRobleGroup(g)}for(let o of groups.values()){updateCeibaGroup(o.userData.env);updateRobleGroup(o.userData.env)}}
+
+// Tabebuia heterophylla: original GLB asset, shared geometry and sector-instanced LODs.
+let robleModels=null;
+async function loadRobleModels(){
+ const directory='assets/roble-blanco/', publicSource='https://raw.githubusercontent.com/gabect/kokiplay/main/'+directory;
+ try{
+  const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/loaders/GLTFLoader.js');
+  const loader=new GLTFLoader();
+  const loaded=await Promise.all([0,1,2].map(async i=>{
+   const name='roble_blanco_LOD'+i+'.glb';
+   let asset;try{asset=await loader.loadAsync('./'+directory+name)}catch(e){asset=await loader.loadAsync(publicSource+name)}
+   asset.scene.updateMatrixWorld(true);
+   const parts={};
+   asset.scene.traverse(m=>{if(!m.isMesh||!['Bark','Canopy'].includes(m.name))return;
+    const geo=m.geometry.clone().applyMatrix4(m.matrixWorld).scale(1/11.219,1/11.219,1/11.219);
+    geo.computeBoundingSphere();const mat=m.material;
+    if(m.name==='Canopy'){mat.side=THREE.DoubleSide;mat.alphaTest=.42;mat.transparent=false;mat.depthWrite=true}
+    parts[m.name]=[geo,mat];
+   });
+   if(!parts.Bark||!parts.Canopy)throw Error('Incomplete roble GLB '+i);
+   return [parts.Bark,parts.Canopy];
+  }));
+  robleModels=loaded;console.info('VERDANT: Tabebuia heterophylla LOD0–2 loaded');
+ }catch(e){console.warn('VERDANT: roble GLB unavailable; retaining original procedural trees',e)}
+}
+function robleShape(a){
+ const rand=ceibaRNG((a.ceibaSeed??ceibaSeedAt(a.x,a.z))^0x71ab9031);
+ return {sx:.90+.20*rand(),sz:.90+.20*rand(),turn:(rand()-.5)*.6,tint:.90+.17*rand()};
+}
+function addRobleBatches(group,trees,cast){
+ if(!robleModels||!trees.length)return;
+ const items=trees.map(a=>({...a,robleShape:robleShape(a)}));
+ const levels=robleModels.map((parts,l)=>parts.map(([geo,mat],j)=>{
+  const mesh=new THREE.InstancedMesh(geo,mat,items.length);
+  mesh.count=0;mesh.visible=false;mesh.castShadow=cast&&l===0;mesh.receiveShadow=true;group.add(mesh);return mesh
+ }));
+ group.userData.robleLOD={items,levels,signature:''};updateRobleGroup(group);
+}
+function updateRobleGroup(group){
+ const batch=group?.userData.robleLOD;if(!batch)return;
+ group.updateWorldMatrix(true,false);
+ const origin=new THREE.Vector3().setFromMatrixPosition(group.matrixWorld);
+ const cx=camera.position.x-origin.x,cy=camera.position.y-origin.y,cz=camera.position.z-origin.z;
+ const lod=batch.items.map(a=>{const d=Math.hypot(a.x-cx,a.y+a.h*.45-cy,a.z-cz);return d<(touch?24:35)?0:d<(touch?65:100)?1:2});
+ const signature=lod.join('');if(signature===batch.signature)return;batch.signature=signature;
+ const counts=[0,0,0],dummy=new THREE.Object3D(),color=new THREE.Color();
+ for(let i=0;i<batch.items.length;i++){
+  const a=batch.items[i],s=a.robleShape,l=lod[i],k=counts[l]++;
+  dummy.position.set(a.x,a.y-.06,a.z);dummy.rotation.set(0,(a.angle??a.r??0)+s.turn,0);dummy.scale.set(a.h*s.sx,a.h,a.h*s.sz);dummy.updateMatrix();
+  for(let j=0;j<2;j++){const m=batch.levels[l][j];m.setMatrixAt(k,dummy.matrix);m.setColorAt(k,color.setScalar(j?s.tint:1))}
+ }
+ for(let l=0;l<3;l++)for(const m of batch.levels[l]){
+  m.count=counts[l];m.visible=m.count>0;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;if(m.count)m.computeBoundingSphere()
+ }
+}
 
 function ensureVegetationAssets(){
  const mat=(roughness=.68,extra={})=>new THREE.MeshStandardMaterial({color:0xffffff,roughness,metalness:0,...extra});
@@ -426,7 +481,7 @@ function ensureVegetationAssets(){
   leaf:[makeYagrumoLeaf(),mat(.62,{side:THREE.DoubleSide})],
   bloom:[new THREE.IcosahedronGeometry(1,0),mat(.65)],
   rock:[new THREE.DodecahedronGeometry(1,0),mat(.73,{flatShading:true})]
- };return vegetationAssets
+ };if(robleModels){vegetationAssets.robleBark=robleModels[0][0];vegetationAssets.robleCanopy=robleModels[0][1]}return vegetationAssets
 }
 // Species selection is deterministic and affects appearance only, not tree locations or resource IDs.
 function prTreeStyle(u,h,dry){
@@ -469,7 +524,9 @@ function treeParts(a,palm=false){
   for(let j=0;j<5;j++){let t=j*2*Math.PI/5,tip=radial(t,.29,.69+(j%2)*.055);branch([0,.34,0],tip,.014);blob(...tip,.23,.105,.20,leaf,.92+(j%3)*.08);
     if(phase>.12)for(let k=0;k<2;k++){let q=t+k*1.6;blob(tip[0]+.09*Math.sin(q),tip[1]+.075,tip[2]+.09*Math.cos(q),.095,.055,.085,k===0?0xe84c25:0xf36b29,.94+(j%2)*.08,'bloom')}
   }blob(0,.80,0,.27,.13,.24);if(phase>.12)blob(0,.92,0,.13,.055,.12,0xe84b25,1,'bloom');
- }else if(style===3){ // Roble rosado: upright irregular crown, pink flowering clusters.
+ }else if(style===3&&robleModels){ // Same detailed asset for harvest/falling trees.
+  let s=robleShape(a),rot=[0,angle+s.turn,0];put('robleBark',0,-.06,0,h*s.sx,h,h*s.sz,0xffffff,rot);put('robleCanopy',0,-.06,0,h*s.sx,h,h*s.sz,0xffffff,rot,s.tint);
+ }else if(style===3){ // Original roble fallback if model assets are unavailable.
   branch([0,0,0],[0,.72,0],radius/h);
   for(let j=0;j<4;j++){let t=j*2*Math.PI/4,tip=radial(t,.13,.71+(j%2)*.09);branch([0,.39,0],tip,.010);blob(...tip,.145,.16,.13,leaf,.91+(j%3)*.08);
    if(phase>.22)for(let k=0;k<2;k++){let q=t+k*2.1;blob(tip[0]+.08*Math.sin(q),tip[1]+.095+k*.04,tip[2]+.08*Math.cos(q),.087,.071,.081,k===0?0xe9a1c4:0xf3cadc,1,'bloom')}
@@ -482,7 +539,7 @@ function treeParts(a,palm=false){
  return out
 }
 function renderStyledTrees(group,trees,palms,cast=false){
- const assets=ensureVegetationAssets(),dummy=new THREE.Object3D(),parts=[...trees.filter(a=>a.style!==0).flatMap(a=>treeParts(a)),...palms.flatMap(a=>treeParts(a,true))];addCeibaBatches(group,trees.filter(a=>a.style===0),cast);
+ const assets=ensureVegetationAssets(),dummy=new THREE.Object3D(),parts=[...trees.filter(a=>a.style!==0&&!(robleModels&&a.style===3)).flatMap(a=>treeParts(a)),...palms.flatMap(a=>treeParts(a,true))];addCeibaBatches(group,trees.filter(a=>a.style===0),cast);addRobleBatches(group,trees.filter(a=>a.style===3),cast);
  for(const kind of ['trunk','crown','root','leaf','frond','bloom']){
    const items=parts.filter(p=>p.kind===kind);if(!items.length)continue;const [geometry,material]=assets[kind],mesh=new THREE.InstancedMesh(geometry,material,items.length);
    for(let i=0;i<items.length;i++){let p=items[i];dummy.position.set(...p.pos);dummy.rotation.set(...p.rot);dummy.scale.set(...p.scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,new THREE.Color(p.color).multiplyScalar(p.shade))}
@@ -1489,7 +1546,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  function removeNaturalRivers(o){let m=o.userData.naturalMesh;if(m){o.remove(m);m.geometry.dispose();m.material.dispose()}delete o.userData.naturalSegments}
  function nearestNaturalWater(x,z,r){for(let o of groups.values())for(let a of o.userData.naturalSegments||[]){let dx=a[2]-a[0],dz=a[3]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/Math.max(.0001,dx*dx+dz*dz),0,1);if(Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<r+a[4]/2)return true}return false}
 
-async function init(){try{let r=await fetch(root+'manifest.json',{cache:'no-cache'});if(!r.ok)throw Error('Atlas no publicado (HTTP '+r.status+')');manifest=validate(await r.json());let m=manifest.overview;overviewData=await bytes('overview.bin',m.width*m.height,m.sha256);THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');({OrbitControls}=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/controls/OrbitControls.js'));
+async function init(){try{let r=await fetch(root+'manifest.json',{cache:'no-cache'});if(!r.ok)throw Error('Atlas no publicado (HTTP '+r.status+')');manifest=validate(await r.json());let m=manifest.overview;overviewData=await bytes('overview.bin',m.width*m.height,m.sha256);THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');({OrbitControls}=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/controls/OrbitControls.js'));await loadRobleModels();
  scene=new THREE.Scene();scene.background=new THREE.Color(0xa7c8d4);scene.fog=new THREE.FogExp2(0xa7c8d4,0);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,touch?1:1.5));$('scene').append(renderer.domElement);camera=new THREE.PerspectiveCamera(63,1,2,900000);controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.495;terrainMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.70,metalness:0,side:THREE.DoubleSide});naturalTerrainMaterial(terrainMaterial);let ambient=new THREE.HemisphereLight(0xdcefff,0x4b4534,1.35);scene.add(ambient);gameAmbient=ambient;let sun=new THREE.DirectionalLight(0xffead0,2.0);sun.position.set(-50000,80000,-40000);scene.add(sun);environmentSun=sun;scene.add(sun.target);renderer.shadowMap.enabled=!touch;renderer.shadowMap.type=THREE.PCFSoftShadowMap;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:1,far:250});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00035;sun.shadow.normalBias=.055;overviewMesh=mesh(overviewData,m.width,m.height,m.step,0,0);scene.add(overviewMesh);avatar=createHuman();avatar.visible=false;scene.add(avatar);makeMap();for(let p of manifest.landmarks){let o=document.createElement('option');o.value=p.name;o.textContent=p.name;$('places').append(o)}$('places').disabled=$('fly').disabled=$('walk').disabled=$('third').disabled=false;overview();initGame();wireMenu();wireSimplified();detailInitPromise=initDetail();void initHydro();void startAncestral();
  let canvas=renderer.domElement;canvas.tabIndex=0;
  canvas.addEventListener('contextmenu',e=>e.preventDefault());

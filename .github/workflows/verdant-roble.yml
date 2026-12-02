@@ -1,0 +1,44 @@
+name: Build VERDANT roble blanco models
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'assets/roble-blanco/generate.py'
+      - '.github/workflows/verdant-roble.yml'
+permissions:
+  contents: write
+concurrency:
+  group: verdant-roble
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy==2.3.5 pillow==12.3.0 trimesh==4.11.1
+      - run: python assets/roble-blanco/generate.py
+      - name: Validate original model triangle counts
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('assets/roble-blanco')
+          m=json.loads((p/'manifest.json').read_text())
+          assert [x['triangles'] for x in m['lods']]==[13134,3334,890]
+          for x in m['lods']:
+              assert (p/x['file']).read_bytes()[:4]==b'glTF'
+          PY
+      - name: Publish generated assets
+        run: |
+          git config user.name "verdant-atlas-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/roble-blanco
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish Tabebuia heterophylla GLB LOD kit"
+          git pull --rebase origin main
+          git push origin HEAD:main
