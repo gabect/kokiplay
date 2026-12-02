@@ -1,0 +1,63 @@
+{
+  "species": "Tabebuia heterophylla",
+  "units": "meters",
+  "up": "Y",
+  "pivot": "ground center",
+  "seed": 7143,
+  "lods": [
+    {
+      "file": "roble_blanco_LOD0.glb",
+      "triangles": 13134,
+      "vertices": 10547,
+      "bounds_m": [
+        [
+          -2.824,
+          -0.147,
+          -3.072
+        ],
+        [
+          3.43,
+          11.219,
+          3.231
+        ]
+      ],
+      "materials": 2
+    },
+    {
+      "file": "roble_blanco_LOD1.glb",
+      "triangles": 3334,
+      "vertices": 2992,
+      "bounds_m": [
+        [
+          -3.103,
+          -0.146,
+          -3.146
+        ],
+        [
+          3.318,
+          11.14,
+          3.364
+        ]
+      ],
+      "materials": 2
+    },
+    {
+      "file": "roble_blanco_LOD2.glb",
+      "triangles": 890,
+      "vertices": 906,
+      "bounds_m": [
+        [
+          -2.944,
+          -0.147,
+          -3.053
+        ],
+        [
+          3.143,
+          11.397,
+          3.455
+        ]
+      ],
+      "materials": 2
+    }
+  ]
+}
