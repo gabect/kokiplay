@@ -139,15 +139,16 @@ function ceibaSource(){
  function card(m,anchor,s,rx,ry,rz,color){
    const width=2.4,center=anchor.p;
    for(let plane=0;plane<3;plane++){
-     const base=m.p.length/3,rows=[0,stemV,.5,1],cols=[0,stemU,1];
-     for(let v of rows)for(let u of cols){
+     const base=m.p.length/3;
+     // Four corners plus the anchored stem vertex: only four triangles per plane.
+     for(let [u,v] of [[0,0],[1,0],[1,1],[0,1],[stemU,stemV]]){
        let p=[(u-stemU)*width,(v-stemV)*width,0];
        if(plane===1)p=rotY(p,Math.PI/2);
        if(plane===2)p=rotX(p,Math.PI/3);
        p=p.map((v,i)=>v*s[i]);p=rotX(rotY(rotZ(p,rz),ry),rx);
        vertex(m,add(center,p),u,v,color)
      }
-     for(let j=0;j<rows.length-1;j++)for(let i=0;i<2;i++){let k=base+j*3+i;m.i.push(k,k+1,k+3,k+1,k+4,k+3)}
+     for(let j=0;j<4;j++)m.i.push(base+j,base+(j+1)%4,base+4);
      attachments.push({mesh:m,vertex:base+4,p:center})
    }
  }
