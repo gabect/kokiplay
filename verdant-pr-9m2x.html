@@ -224,7 +224,7 @@ function ceibaSource(variant=0){
  let crownMinX=Infinity,crownMaxX=-Infinity,crownMinZ=Infinity,crownMaxZ=-Infinity,crownHeight=0;for(let i=0;i<foliage.p.length;i+=3){let [x,y,z]=foliage.p.slice(i,i+3);crownMinX=Math.min(crownMinX,x);crownMaxX=Math.max(crownMaxX,x);crownMinZ=Math.min(crownMinZ,z);crownMaxZ=Math.max(crownMaxZ,z);crownHeight=Math.max(crownHeight,y)}const spread=profile.crownWidth*crownHeight/((crownMaxX-crownMinX+crownMaxZ-crownMinZ)/2);for(let m of [bark,farBark,foliage,midFoliage,farFoliage])for(let i=0;i<m.p.length;i+=3){m.p[i]*=spread;m.p[i+2]*=spread}
  let height=0,extent=0;for(let m of [bark,foliage])for(let i=0;i<m.p.length;i+=3){height=Math.max(height,m.p[i+1]);extent=Math.max(extent,Math.hypot(m.p[i],m.p[i+2]))}
  for(let m of [bark,farBark,foliage,midFoliage,farFoliage])m.p=m.p.map(v=>v/height);
- const model={bark,farBark,foliage,midFoliage,farFoliage,height,extent,branches,anchors:anchors.length,roots:roots.length,rootRadius:spread*Math.max(...roots.map(r=>r.length+.78)),trunkHeight:5.5,trunkRadius:trunkR[0]*spread,profile};ceibaModels.set(variant,model);return model
+ const model={bark,farBark,foliage,midFoliage,farFoliage,height,extent,branches,anchors:anchors.length,roots:roots.length,rootProfiles:roots,rootSpread:spread,rootRadius:spread*Math.max(...roots.map(r=>r.length+.78)),trunkHeight:5.5,trunkRadius:trunkR[0]*spread,profile};ceibaModels.set(variant,model);return model
 }
 function ceibaRootWeights(y,i,start,end){if(i>=end)return [0,0];if(i>=start)return [1,0];let t=Math.max(0,Math.min(1,(y-.12)/.30));return [1-t*t*(3-2*t),-6*t*(1-t)/.30]}
 function ceibaGeometry(part,variant=0){let m=ceibaSource(variant)[part],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(m.p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(m.uv,2));g.setAttribute('uv1',new THREE.Float32BufferAttribute(m.uv,2));g.setAttribute('uv2',new THREE.Float32BufferAttribute(m.uv,2));if(part.toLowerCase().includes('foliage'))g.setAttribute('color',new THREE.Float32BufferAttribute(m.colors,3));else{let weights=[];for(let i=0;i<m.p.length/3;i++)weights.push(...ceibaRootWeights(m.p[i*3+1],i,m.rootStart,m.rootEnd));g.setAttribute('ceibaRootBend',new THREE.Float32BufferAttribute(weights,2))}g.setIndex(m.i);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();return g}
@@ -808,13 +808,13 @@ function mobileTap(x,y){
 }
 // Bounded local A* only when a direct step is blocked; no navmesh or global island scan.
 function localMobileRoute(start,goal,step,maxNodes=360){
- const cell=.65,dx=goal.x-start.x,dz=goal.z-start.z,dist=Math.hypot(dx,dz),range=Math.min(dist,10),target={x:start.x+dx/Math.max(dist,.001)*range,z:start.z+dz/Math.max(dist,.001)*range};
+ const cell=maxNodes>700?.55:.40,dx=goal.x-start.x,dz=goal.z-start.z,dist=Math.hypot(dx,dz),range=Math.min(dist,maxNodes>700?18:10),target={x:start.x+dx/Math.max(dist,.001)*range,z:start.z+dz/Math.max(dist,.001)*range};
  const h=n=>Math.hypot(n.x-target.x,n.z-target.z),key=(i,j)=>i+','+j,dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
  let root={i:0,j:0,x:start.x,z:start.z,h:start.h,g:0,parent:null},open=[root],cost=new Map([[key(0,0),0]]),best=root,expanded=0;
  while(open.length&&expanded<maxNodes){open.sort((a,b)=>(b.g+h(b)*1.18)-(a.g+h(a)*1.18));let n=open.pop();if(n.g>cost.get(key(n.i,n.j))+1e-8)continue;expanded++;
    if(h(n)<h(best))best=n;if(h(n)<cell*.8){best=n;break}
-   for(let [di,dj] of dirs){let i=n.i+di,j=n.j+dj;if(Math.abs(i)>18||Math.abs(j)>18)continue;let g=n.g+Math.hypot(di,dj)*cell,k=key(i,j);if(g>=(cost.get(k)??Infinity))continue;let q=step(n.x,n.z,di*cell,dj*cell,n.h);if(!q)continue;
-    if(di&&dj&&(!step(n.x,n.z,di*cell,0,n.h)||!step(n.x,n.z,0,dj*cell,n.h)))continue;
+   for(let [di,dj] of dirs){let i=n.i+di,j=n.j+dj;if(Math.abs(i)>Math.ceil((range+5)/cell)||Math.abs(j)>Math.ceil((range+5)/cell))continue;let g=n.g+Math.hypot(di,dj)*cell,k=key(i,j);if(g>=(cost.get(k)??Infinity))continue;let q=step(n.x,n.z,di*cell,dj*cell,n.h);if(!q)continue;
+    // Swept diagonal is tested at short intervals by probe.
     cost.set(k,g);open.push({i,j,x:q.x,z:q.z,h:q.h,g,parent:n})
    }
  }
@@ -834,13 +834,15 @@ function mobileWalk(dt){
  if(feet===null||length<1e-6)return false;
  let nx=focus.x+dx/d*length,nz=focus.z+dz/d*length;if(localHeight(nx,nz)===null){walkStatus='Esperando sector';return false}
  let q=stepWorld(focus.x,focus.z,dx/d*length,dz/d*length,feet);
- if(q){mobileHeading=Math.atan2(q.x-focus.x,-(q.z-focus.z));focus.x=q.x;focus.z=q.z;playerFeet=q.h;goal.blocked=0;walkStatus=(mobileRun?'Corriendo':'Caminando')+' · '+(dist>=1000?(dist/1000).toFixed(2)+' km':Math.round(dist)+' m')+' al destino (línea recta)';if(mobileMarker){let near=dist<120;mobileMarker.visible=near;if(near){let h=localHeight(goal.x,goal.z);if(h!==null)mobileMarker.position.y=(goal.regional?h:goal.y)+.075}}return true}
+ if(q){mobileHeading=Math.atan2(q.x-focus.x,-(q.z-focus.z));focus.x=q.x;focus.z=q.z;playerFeet=q.h;goal.blocked=0;goal.failedPlans=0;walkStatus=(mobileRun?'Corriendo':'Caminando')+' · '+(dist>=1000?(dist/1000).toFixed(2)+' km':Math.round(dist)+' m')+' al destino (línea recta)';if(mobileMarker){let near=dist<120;mobileMarker.visible=near;if(near){let h=localHeight(goal.x,goal.z);if(h!==null)mobileMarker.position.y=(goal.regional?h:goal.y)+.075}}return true}
  goal.blocked+=dt;if(goal.blocked<.16)return false;
  const now=performance.now();if(now-goal.lastPlan<700)return false;goal.lastPlan=now;goal.attempts++;
  // Probe long planner edges in short steps so the same climb limits as manual movement apply.
  function probe(x,z,dx,dz,h){let n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.22)),q={x,z,h};for(let i=0;i<n;i++){q=stepWorld(q.x,q.z,dx/n,dz/n,q.h);if(!q)return null}return q}
- mobileRoute=localMobileRoute({x:focus.x,z:focus.z,h:feet},waypoint,probe,450);
- if(!mobileRoute.length||goal.attempts>8){cancelMobileWalk();notice('Ruta bloqueada por el terreno · selecciona otro destino')}
+ mobileRoute=localMobileRoute({x:focus.x,z:focus.z,h:feet},waypoint,probe,goal.attempts>2?1000:500);
+ if(mobileRoute.length&&goal.attempts<=16){goal.failedPlans=0;walkStatus='Rodeando obstáculo';return false}
+ goal.failedPlans=(goal.failedPlans||0)+1;walkStatus='Buscando paso alternativo';
+ if(goal.failedPlans>=5||goal.attempts>16){cancelMobileWalk();notice('No se encontró un paso libre · selecciona otro destino')}
  return false
 }
 function mobileCameraDrag(dx,dy){
@@ -1247,12 +1249,53 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  function toggleDig(){if(!playing())return;digMode=!digMode;$('digPanel').hidden=!digMode;if(digMode){$('buildPanel').hidden=true;$('inventoryPanel').hidden=true}$('cross').hidden=!digMode&&!archMode&&mode!=='walk';focusWorld()}
  function climbStep(){if(!playing()||archMode)return;let feet=playerFeet??localHeight(focus.x,focus.z);if(feet===null)return;for(let d of [.7,1,1.35]){let x=focus.x+Math.sin(yaw)*d,z=focus.z-Math.cos(yaw)*d,h=digSupport(x,z,feet+1.2);if(h===null)continue;let b=nearbyBoxes(x,z),top=supportAt(x,z,feet+1.2,h,b);if(top>feet+.35&&top<=feet+1.25&&!dugBodyBlocked(x,z,top)&&!bodyBlocked(x,z,top,b,naturalObstacles(x,z))){focus.x=x;focus.z=z;playerFeet=top;positionCamera();return}}notice('No hay un escalón accesible delante')}
 
+ // Collide with actual individual buttresses rather than the full root disk.
+ const ceibaCollisionCache=new WeakMap();
+ function treeCollisionParts(a,x,z){
+  const palm=a.isPalm||a.pilotPalm;
+  if(a.style!==0||palm)return [{x,z,y:a.y,h:palm?a.h:a.h*.78,r:Math.max(.06,treeRadius(a,palm))}];
+  const id=ceibaIdentity(a),m=ceibaSource(id.variant),angle=(a.angle??a.r??0)+id.turn;
+  const co=Math.cos(angle),si=Math.sin(angle),k=a.h/m.height,sx=k*m.rootSpread*id.sx,sz=k*m.rootSpread*id.sz;
+  const g=ceibaGroundFor(a,x,z,id),parts=[{x,z,y:a.y-g.bury,h:ceibaCollisionHeight(a)+g.bury,r:treeRadius(a)*.94}];
+  for(const q of m.rootProfiles){
+   const n=Math.max(5,Math.ceil(q.length*Math.max(sx,sz)/.30));
+   for(let i=0;i<=n;i++){
+    const t=i/n,d=.78+q.length*t,heading=q.a+q.curve*Math.sin(t*Math.PI)+.06*Math.sin(t*5);
+    const dx=Math.cos(heading)*d*sx,dz=Math.sin(heading)*d*sz,wx=x+co*dx+si*dz,wz=z-si*dx+co*dz;
+    const top=(q.ridge*Math.pow(1-t,2.35)+.025)*k,ground=localHeight(wx,wz)??a.y;
+    const base=a.y+g.gx*(wx-x)+g.gz*(wz-z)-g.bury,visibleTop=base+top,y=Math.max(ground,base);
+    if(visibleTop-ground<=.20)continue;
+    const width=(.46*Math.pow(1-t,.8)+.045)*q.width*Math.max(sx,sz);
+    parts.push({x:wx,z:wz,y,h:Math.max(.01,visibleTop-y),r:Math.max(.055,width)+.035})
+   }
+  }
+  return parts
+ }
+ function cachedTreeCollision(a,x,z){let q=ceibaCollisionCache.get(a);if(!q){q=treeCollisionParts(a,x,z);ceibaCollisionCache.set(a,q)}return q}
  function naturalObstacles(x,z){let out=[],i=Math.floor(x/vegetationSpan),j=Math.floor(z/vegetationSpan);
-   for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){let c=vegetationChunks.get((i+dx)+'_'+(j+dz)),p=c?.parent?.position;if(!p)continue;for(let a of c.userData.resources||[])if((a.kind==='wood'||a.kind==='stone')&&Math.hypot(x-p.x-a.x,z-p.z-a.z)<Math.max(4,a.kind==='wood'&&a.style===0&&!a.isPalm?ceibaRootCollider(a).r+2:4)){let q={x:p.x+a.x,z:p.z+a.z,y:a.y,h:a.kind==='wood'?ceibaCollisionHeight(a):a.h,r:a.kind==='stone'?a.r:Math.max(.15,treeRadius(a,a.isPalm))};out.push(q);if(a.kind==='wood'&&a.style===0&&!a.isPalm)out.push({...q,...ceibaRootCollider(a)})}}
-   let m=riverModel;if(m?.envLayout&&insidePatch(m.p,x,z)&&groups.get(m.p.baseTile)?.userData.env){
-     if(!m.collisionBins){m.collisionBins=new Map();for(let [kind,items] of Object.entries(m.envLayout)){if(!['trees','palms','rocks','riverRocks'].includes(kind))continue;for(let a of items){if(kind!=='riverRocks'&&harvested.has(pilotResourceId(pilotKind(kind),a)))continue;let q={x:m.p.x+a.x,z:m.p.z+a.z,y:a.y,h:kind==='trees'?ceibaCollisionHeight({...a,...pilotAppearance(a,m)}):a.h,r:kind==='trees'?treeRadius({...a,...pilotAppearance(a,m)}):kind==='palms'?.16:kind==='riverRocks'?a.r:a.h*1.1};let k=Math.floor(q.x/8)+','+Math.floor(q.z/8);if(!m.collisionBins.has(k))m.collisionBins.set(k,[]);m.collisionBins.get(k).push(q);if(kind==='trees'&&pilotAppearance(a,m).style===0)m.collisionBins.get(k).push({...q,...ceibaRootCollider({...a,...pilotAppearance(a,m)})})}}}
-     let i=Math.floor(x/8),j=Math.floor(z/8);for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)for(let a of m.collisionBins.get((i+dx)+','+(j+dz))||[])if(Math.hypot(x-a.x,z-a.z)<Math.max(4,a.r+2))out.push(a)
-   }return out
+  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
+   const c=vegetationChunks.get((i+dx)+'_'+(j+dz)),p=c?.parent?.position;if(!p)continue;
+   for(const a of c.userData.resources||[]){
+    if(a.kind!=='wood'&&a.kind!=='stone')continue;
+    const X=p.x+a.x,Z=p.z+a.z,reach=a.kind==='wood'&&a.style===0&&!a.isPalm?ceibaRootCollider(a).r+3:Math.max(4,(a.r||0)+2);
+    if(Math.hypot(x-X,z-Z)>reach)continue;
+    if(a.kind==='stone')out.push({x:X,z:Z,y:a.y,h:a.h,r:a.r});
+    else out.push(...cachedTreeCollision(a,X,Z).filter(q=>Math.hypot(x-q.x,z-q.z)<q.r+4))
+   }
+  }
+  const m=riverModel;if(m?.envLayout&&insidePatch(m.p,x,z)&&groups.get(m.p.baseTile)?.userData.env){
+   if(!m.collisionBins){m.collisionBins=new Map();
+    for(const [kind,items] of Object.entries(m.envLayout)){
+     if(!['trees','palms','rocks','riverRocks'].includes(kind))continue;
+     for(const a of items){
+      if(kind!=='riverRocks'&&harvested.has(pilotResourceId(pilotKind(kind),a)))continue;
+      const X=m.p.x+a.x,Z=m.p.z+a.z,parts=kind==='trees'||kind==='palms'?treeCollisionParts({...a,...pilotAppearance(a,m),pilotPalm:kind==='palms'},X,Z):[{x:X,z:Z,y:a.y,h:a.h,r:kind==='riverRocks'?a.r:a.h*.86}];
+      for(const q of parts){const k=Math.floor(q.x/8)+','+Math.floor(q.z/8);if(!m.collisionBins.has(k))m.collisionBins.set(k,[]);m.collisionBins.get(k).push(q)}
+     }
+    }
+   }
+   const i=Math.floor(x/8),j=Math.floor(z/8);for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)for(const a of m.collisionBins.get((i+dx)+','+(j+dz))||[])if(Math.hypot(x-a.x,z-a.z)<a.r+4)out.push(a)
+  }return out
  }
  function supportAt(x,z,feet,ground,boxes){let h=ground;if(h===null)return null;for(let {b,ps} of boxes){let ray=ps?polyRay(ps,[x,feet-4,z],[0,1,0],8):boxRay(b,[x,feet-4,z],[0,1,0],8);if(ray){let top=feet-4+ray.exit;if(top<=feet+.38&&top>=feet-1.3)h=Math.max(h,top)}}return h}
  function bodyBlocked(x,z,feet,boxes,obstacles){let actor=actorBox(x,z,feet+.04,PLAYER_HEIGHT-.07,PLAYER_RADIUS);if(boxes.some(q=>q.ps?solidOverlap(actor,q):overlapBoxes(actor,q.b,.014)))return true;return obstacles.some(a=>Math.hypot(x-a.x,z-a.z)<a.r+PLAYER_RADIUS&&feet<a.y+a.h&&feet+PLAYER_HEIGHT>a.y)}
