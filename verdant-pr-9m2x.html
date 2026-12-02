@@ -775,7 +775,7 @@ function backgroundTravelTick(){
  let now=performance.now(),elapsed=(now-backgroundTravelLast)/1000;backgroundTravelLast=now;
  if(!backgroundTravelActive())return;
  // Maintain loaded terrain and obstacle data before advancing.
- stream();updateAtlasVegetation();
+ stream();updateRegionalRivers(now);updateAtlasVegetation();
  let simulated=0;
  for(let dt of backgroundTravelSteps(elapsed)){
    if(!backgroundTravelActive())break;
@@ -1244,7 +1244,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
      let d=digArrays(region,(x,z)=>digBase(x,z)??digBase(x-.00001,z-.00001),columnCuts);if(!d.positions.length)continue;let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(d.positions,3));g.setAttribute('color',new THREE.BufferAttribute(d.colors,3));g.computeVertexNormals();g.computeBoundingSphere();let m=new THREE.Mesh(g,terrainMaterial);m.position.set(region.x-o.position.x,0,region.z-o.position.z);m.receiveShadow=true;group.add(m)
    }
  }
- function refreshExcavation(x,z){let keys=new Set();for(let a of [-1,0,1])for(let b of [-1,0,1])keys.add(tileKey(x+a,z+b));for(let k of keys){let o=groups.get(k);if(o)refreshDigTile(k,o)}}
+ function refreshExcavation(x,z){regionalRevision++;let keys=new Set();for(let a of [-1,0,1])for(let b of [-1,0,1])keys.add(tileKey(x+a,z+b));for(let k of keys){let o=groups.get(k);if(o)refreshDigTile(k,o)}}
  function groundDigRay(origin,d,max){let prev=origin.slice();if(terrainSolid(...prev))return null;for(let t=.06;t<max;t+=.06){let p=origin.map((v,i)=>v+d[i]*t);if(terrainSolid(...p)){let a=prev,b=p;for(let j=0;j<10;j++){let m=a.map((v,i)=>(v+b[i])/2);if(terrainSolid(...m))b=m;else a=m}let cell=b.map(Math.floor),empty=a.map(Math.floor),normal=[0,0,0],axis=cell.findIndex((v,i)=>v!==empty[i]);if(axis>=0)normal[axis]=Math.sign(empty[axis]-cell[axis]);else{let h=digBase(b[0],b[2]);if(h!==null&&Math.abs(b[1]-h)<.02)normal=norm([(digBase(b[0]-.4,b[2])??h)-(digBase(b[0]+.4,b[2])??h),.8,(digBase(b[0],b[2]-.4)??h)-(digBase(b[0],b[2]+.4)??h)]);else normal=[0,1,0]}
      return {point:b,empty:a,normal,t:Math.hypot(...sub(b,origin)),ground:true}
    }prev=p}return null}
@@ -1579,7 +1579,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  // Widths/depths are procedural estimates, not measured bathymetry. Mameyes pilot remains separate.
  const naturalPending=new Map(),naturalFail=new Map(),naturalCache=new Map(),naturalWaterClock={value:0};
  const RIVER_GRID=1,RIVER_CELL=32,RIVER_N=33,RIVER_BIN=32;
- let lastRegionalBuild=0;
+ let lastRegionalBuild=0,regionalRevision=0;
  function rawRegionalHeight(x,z){
   const k=tileKey(x,z),data=cache.get(k);if(!data)return null;
   const [i,j]=k.split('_').map(Number);return sampleTerrain(data,257,32,x-i*8192,z-j*8192)
@@ -1631,7 +1631,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  function regionalProfile(x,z,raw,list,win){
   let result={ground:raw,head:raw,gap:-1,depth:0,bank:0,ux:0,uz:1,fast:0,across:0};
   if(raw===null||!Number.isFinite(raw)||raw<=0)return result;
-  const taper=smooth(0,32,Math.min(x-win.x,win.X-x,z-win.z,win.Z-z));if(taper<=0)return result;
+  const taper=smooth(0,32,Math.min(x-win.x,win.X-x,z-win.z,win.Z-z))* (win.dryEdges?smooth(0,6,Math.min(...win.dryEdges.map(e=>e.axis==='x'?Math.abs(x-e.value):Math.abs(z-e.value)))):1);if(taper<=0)return result;
   let score=Infinity;
   for(const s of list){
    const dx=s.X-s.x,dz=s.Z-s.z,L2=dx*dx+dz*dz,t=clamp(((x-s.x)*dx+(z-s.z)*dz)/Math.max(.00001,L2),0,1);
@@ -1702,7 +1702,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  }`})
  }
  function removeRegionalMeshes(o){
-  const g=o.userData.regionalGroup;if(g){o.remove(g);for(const m of g.children){m.geometry.dispose();if(m.material!==terrainMaterial)m.material.dispose()}delete o.userData.regionalGroup}
+  const g=o.userData.regionalGroup;if(g){o.remove(g);for(const m of g.children){m.geometry.dispose();if(m.material!==terrainMaterial)m.material.dispose();m.dispose?.()}delete o.userData.regionalGroup}
  }
  function regionalMask(o,regions){
   const combined=new Map(regions||[]);for(const k of o.userData.regionalCells?.keys()||[])combined.set(k,true);
@@ -1717,9 +1717,16 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
    const key=regionalCellKey(x,z);if(regions?.has(key))continue;
    if(o.userData.patch&&x+32>o.userData.patch.x&&x<o.userData.patch.x+o.userData.patch.size&&z+32>o.userData.patch.z&&z<o.userData.patch.z+o.userData.patch.size)continue;
    const list=regionalCandidates(x+16,z+16);if(!list.length)continue;
-   const c=regionalCell(data,ox,oz,x,z,win,list);if(c)cells.set(key,c)
+   const dryEdges=[];
+   for(const [dx,dz,axis,value] of [[-32,0,'x',x],[32,0,'x',x+32],[0,-32,'z',z],[0,32,'z',z+32]]){
+    const X=x+dx,Z=z+dz,neighbor=groups.get(tileKey(X+16,Z+16)),patch=neighbor?.userData.patch;
+    if(!neighbor?.userData.regionalIndex||neighbor.userData.stride!==1||digRegions.get(tileKey(X+16,Z+16))?.has(regionalCellKey(X,Z))||(patch&&X+32>patch.x&&X<patch.x+patch.size&&Z+32>patch.z&&Z<patch.z+patch.size))dryEdges.push({axis,value});
+   }
+   const inside=x>=win.x+32&&x+32<=win.X-32&&z>=win.z+32&&z+32<=win.Z-32;
+   const signature=regionalRevision+'|'+(inside?'inner':win.key)+'|'+dryEdges.map(e=>e.axis+e.value).join(',');
+   let c=old?.get(key);if(c?.signature!==signature){c=regionalCell(data,ox,oz,x,z,{...win,dryEdges:dryEdges.length?dryEdges:null},list);if(c)c.signature=signature}if(c)cells.set(key,c)
   }
-  if(!cells.size&&!old?.size){o.userData.regionalWindow=win.key;return false}
+  if(!cells.size&&!old?.size||old&&cells.size===old.size&&[...cells].every(([key,c])=>old.get(key)===c)){o.userData.regionalWindow=win.key;return false}
   const standing=tileKey(focus.x,focus.z)===k,previous=standing?localHeight(focus.x,focus.z):null;
   removeRegionalMeshes(o);o.userData.regionalCells=cells;o.userData.regionalWindow=win.key;
   regionalMask(o,regions);
@@ -1731,21 +1738,25 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
    }
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();const land=new THREE.Mesh(g,terrainMaterial);land.receiveShadow=true;group.add(land);
    if(water.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(water,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('riverData',new THREE.Float32BufferAttribute(attrs,4));g.computeBoundingSphere();const m=new THREE.Mesh(g,regionalWaterMaterial());m.renderOrder=2;group.add(m)}
+   // Small rounded cobbles and gravel, kept decorative so they do not create phantom obstacles.
+   const stones=[];for(const c of cells.values())for(let j=2;j<32;j+=4)for(let i=2;i<32;i+=4){const X=c.x+i,Z=c.z+j,k=j*RIVER_N+i,wet=c.gaps[k]>.015,edge=!wet&&c.heads[k]-c.h[k]>-.16&&c.gaps[k]>-.22;if(!(wet||edge)||envRand(X,Z,851)>(wet?.22:.12))continue;const size=.07+.18*envRand(X,Z,852);stones.push({x:X-ox,z:Z-oz,y:c.h[k],size,seed:envRand(X,Z,853)})}
+   if(stones.length){const geo=new THREE.IcosahedronGeometry(1,1),mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.88}),m=new THREE.InstancedMesh(geo,mat,stones.length),d=new THREE.Object3D();for(let i=0;i<stones.length;i++){const a=stones[i];d.position.set(a.x,a.y+a.size*.14,a.z);d.rotation.set(a.seed*.35,a.seed*6.283,a.seed*.24);d.scale.set(a.size,a.size*.48,a.size*.74);d.updateMatrix();m.setMatrixAt(i,d.matrix);m.setColorAt(i,new THREE.Color(0x8b8170).multiplyScalar(.75+a.seed*.37))}m.receiveShadow=true;m.computeBoundingSphere();group.add(m)}
    o.add(group);o.userData.regionalGroup=group
   }
   // Recreate nearby vegetation on the actual banks, not on the former ground plane.
-  if(cells.size||old?.size)removeAtlasVegetation(o);
+  const changed=new Set();for(const [key,c] of cells)if(old?.get(key)!==c)changed.add(Math.floor(c.x/128)+'_'+Math.floor(c.z/128));for(const [key,c] of old||[])if(!cells.has(key))changed.add(Math.floor(c.x/128)+'_'+Math.floor(c.z/128));
+  for(const key of changed){const chunk=vegetationChunks.get(key);if(chunk)clearVegetationChunk(key,chunk)}
   if(standing&&previous!==null&&playerFeet!==null&&Math.abs(playerFeet-previous)<.18&&!excavation.has(excKey(focus.x,focus.z))){const h=localHeight(focus.x,focus.z);if(h!==null)playerFeet=h}
   return true
  }
  function requestNaturalRivers(k,o){
   if(!hydroManifest||!hydroManifest.tiles[k]||o.userData.regionalIndex||o.userData.stride!==1||naturalPending.has(k)||naturalPending.size>=2||Date.now()<(naturalFail.get(k)||0))return;
-  const task=(async()=>{try{
+  const task=(async()=>{await Promise.resolve();try{
    let a=naturalCache.get(k);if(!a){const r=await fetch(root+'hydro/tiles/'+k+'.json');if(!r.ok)throw Error('Ríos HTTP '+r.status);a=await r.json();if(!Array.isArray(a))throw Error('Formato hidrográfico');naturalCache.set(k,a);if(naturalCache.size>24)naturalCache.delete(naturalCache.keys().next().value)}
    if(groups.get(k)!==o)return;
    const data=cache.get(k),ox=o.position.x,oz=o.position.z;if(!data)return;
    o.userData.regionalIndex=regionalIndex(a,ox,oz,(x,z)=>sampleTerrain(data,257,32,x-ox,z-oz));
-   for(const q of groups.values())q.userData.regionalWindow=null;
+   regionalRevision++;for(const q of groups.values())q.userData.regionalWindow=null;
   }catch(e){console.warn('VERDANT regional hydro',k,e);naturalFail.set(k,Date.now()+20000)}finally{naturalPending.delete(k)}})();naturalPending.set(k,task)
  }
  function updateRegionalRivers(t){
