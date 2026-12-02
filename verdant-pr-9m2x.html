@@ -1566,25 +1566,68 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
    g.position.set(s.x,s.y,s.z);g.rotation.y=s.yaw;g.userData.mats=mats;return g
  }
  function updateStructures(){if(gameDirty)invalidateConstruction();else if(!jointCenter||Math.hypot(focus.x-jointCenter.x,focus.z-jointCenter.z)>200)renderJointRegion();let keep=new Set();for(let s of structures){if(Math.hypot(s.x-focus.x,s.z-focus.z)>700)continue;keep.add(s.id);if(!structureMeshes.has(s.id)){let g=createStructure(s);scene.add(g);structureMeshes.set(s.id,g)}else structureMeshes.get(s.id).visible=true}for(let [id,g] of structureMeshes)if(!keep.has(id)){scene.remove(g);for(let m of g.children)m.geometry.dispose();for(let m of g.userData.mats)m.dispose();structureMeshes.delete(id)}gameDirty=false}
- function updateAncestral(dt){gameTime+=dt;gameClock+=dt*.8;if(gameClock>=1440){gameClock-=1440;weatherDay++}let day=clamp(Math.sin((gameClock-360)/720*Math.PI)*1.4,0,1);if(gameAmbient)gameAmbient.intensity=.40+day*.95;if(environmentSun)environmentSun.intensity=.12+day*1.88;scene.background.setRGB(.065+day*.59,.10+day*.68,.17+day*.66);scene.fog.color.copy(scene.background);if(playing())waterNeed=Math.max(0,waterNeed-dt*.012);if(sea){sea.visible=true;sea.position.set(focus.x,.02,focus.z)}if(gameDirty||gameTime>1){gameTime=0;updateStructures();for(let [k,o] of groups)requestNaturalRivers(k,o)}}
+ function updateAncestral(dt){naturalWaterClock.value+=dt;gameTime+=dt;gameClock+=dt*.8;if(gameClock>=1440){gameClock-=1440;weatherDay++}let day=clamp(Math.sin((gameClock-360)/720*Math.PI)*1.4,0,1);if(gameAmbient)gameAmbient.intensity=.40+day*.95;if(environmentSun)environmentSun.intensity=.12+day*1.88;scene.background.setRGB(.065+day*.59,.10+day*.68,.17+day*.66);scene.fog.color.copy(scene.background);if(playing())waterNeed=Math.max(0,waterNeed-dt*.012);if(sea){sea.visible=true;sea.position.set(focus.x,.02,focus.z)}if(gameDirty||gameTime>1){gameTime=0;updateStructures();for(let [k,o] of groups)requestNaturalRivers(k,o)}}
  // Regional natural water: render perennial/intermittent streams from public NHD lines.
  // These are surface reconstructions over a coarse DEM, not measured hydraulic depths.
  const naturalPending=new Map(),naturalFail=new Map(),naturalCache=new Map();
  function naturalWidth(f){return f.code===46006?(f.name?f.mainPath?10:6:2.2):1.1}
- function makeNaturalArrays(features,ox,oz,height,patch){let pos=[],color=[],segments=[],falls=0;
-   function v(x,y,z,c){pos.push(x,y,z);color.push(...c)}
-   for(let f of features){if(f.kind!=='line'||f.type!==460||![46006,46003].includes(f.code)||/canal|acequia/i.test(f.name||''))continue;let width=naturalWidth(f),a=f.coordinates;if(!Array.isArray(a))continue;
-     for(let i=1;i<a.length;i++){let [x0,z0]=a[i-1],[x1,z1]=a[i],dx=x1-x0,dz=z1-z0,L=Math.hypot(dx,dz);if(L<.1)continue;let n=Math.ceil(L/12),nx=-dz/L*width/2,nz=dx/L*width/2;
-       for(let j=0;j<n;j++){let t=j/n,u=(j+1)/n,x=x0+dx*t,z=z0+dz*t,X=x0+dx*u,Z=z0+dz*u,mx=(x+X)/2,mz=(z+Z)/2;if(patch&&insidePatch(patch,ox+mx,oz+mz))continue;
-         let h=height(ox+x,oz+z),H=height(ox+X,oz+Z);if(h===null||H===null||Math.max(h,H)<.3)continue;let steep=Math.abs(H-h)/(L/n)>.42&&Math.abs(H-h)>2.5,clr=steep?[.72,.88,.86]:[.12,.43,.40];if(steep)falls++;
-         let corners=[[x+nx,z+nz,h],[x-nx,z-nz,h],[X+nx,Z+nz,H],[X-nx,Z-nz,H]].map(([xx,zz,yy])=>[xx,Math.max(yy+.08,(height(ox+xx,oz+zz)??yy)+.07),zz]);
-         for(let k of [0,2,1,1,2,3])v(...corners[k],clr);segments.push([ox+x,oz+z,ox+X,oz+Z,width,steep?1:0])
-       }
-     }
-   }return {positions:new Float32Array(pos),colors:new Float32Array(color),segments,falls}
+ // Regional NHD water: connected cross-sections and animated directional ripples.
+ const naturalWaterClock={value:0};
+ function makeNaturalArrays(features,ox,oz,height,patch){
+  let pos=[],uv=[],flow=[],segments=[],falls=0;
+  function v(x,y,z,u,w,dx,dz,steep){pos.push(x,y,z);uv.push(u,w);flow.push(dx,dz,steep?1:0)}
+  for(const f of features){
+   if(f.kind!=='line'||f.type!==460||![46006,46003].includes(f.code)||/canal|acequia/i.test(f.name||''))continue;
+   const width=naturalWidth(f),a=f.coordinates;if(!Array.isArray(a)||a.length<2)continue;
+   function offset(idx){
+    const p=a[idx],before=a[Math.max(0,idx-1)],after=a[Math.min(a.length-1,idx+1)];
+    let ax=p[0]-before[0],az=p[1]-before[1],bx=after[0]-p[0],bz=after[1]-p[1],al=Math.hypot(ax,az),bl=Math.hypot(bx,bz);
+    if(al<.001){ax=bx;az=bz;al=bl}if(bl<.001){bx=ax;bz=az;bl=al}
+    ax/=Math.max(al,.001);az/=Math.max(al,.001);bx/=Math.max(bl,.001);bz/=Math.max(bl,.001);
+    let mx=-az-bz,mz=ax+bx,ml=Math.hypot(mx,mz);if(ml<.01)return [-az*width/2,ax*width/2];
+    mx/=ml;mz/=ml;const scale=width/2/Math.max(.65,Math.abs(mx*(-az)+mz*ax));return [mx*scale,mz*scale]
+   }
+   let along=0;
+   for(let i=1;i<a.length;i++){
+    const [x0,z0]=a[i-1],[x1,z1]=a[i],dx=x1-x0,dz=z1-z0,L=Math.hypot(dx,dz);if(L<.1)continue;
+    const n=Math.ceil(L/4),A=offset(i-1),B=offset(i);
+    for(let j=0;j<n;j++){
+     const t=j/n,u=(j+1)/n,x=x0+dx*t,z=z0+dz*t,X=x0+dx*u,Z=z0+dz*u,mx=(x+X)/2,mz=(z+Z)/2;
+     if(patch&&insidePatch(patch,ox+mx,oz+mz))continue;
+     const h=height(ox+x,oz+z),H=height(ox+X,oz+Z);if(h===null||H===null||Math.max(h,H)<.3)continue;
+     const steep=Math.abs(H-h)/(L/n)>.42&&Math.abs(H-h)>1.2;if(steep)falls++;
+     const ax=A[0]*(1-t)+B[0]*t,az=A[1]*(1-t)+B[1]*t,bx=A[0]*(1-u)+B[0]*u,bz=A[1]*(1-u)+B[1]*u;
+     const corners=[[x+ax,z+az,h],[x-ax,z-az,h],[X+bx,Z+bz,H],[X-bx,Z-bz,H]].map(([xx,zz,yy])=>[xx,Math.max(yy+.075,(height(ox+xx,oz+zz)??yy)+.07),zz]);
+     const sign=H>h+.02?-1:1;
+     for(const k of [0,2,1,1,2,3])v(...corners[k],k%2,along+L*(k<2?t:u),dx/L*sign,dz/L*sign,steep);
+     segments.push([ox+x,oz+z,ox+X,oz+Z,width,steep?1:0])
+    }
+    along+=L
+   }
+  }return {positions:new Float32Array(pos),uv:new Float32Array(uv),flow:new Float32Array(flow),segments,falls}
  }
+ function naturalWaterMaterial(){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),uTime:naturalWaterClock},fog:true,vertexShader:`
+ attribute vec3 riverFlow;
+ varying vec3 vLocal,vWorld,vFlow; varying float vAcross;
+ #include <fog_pars_vertex>
+ void main(){vLocal=position;vWorld=(modelMatrix*vec4(position,1.)).xyz;vFlow=riverFlow;vAcross=uv.x;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
+ #include <fog_vertex>
+ }
+ `,fragmentShader:`
+ uniform float uTime; varying vec3 vLocal,vWorld,vFlow; varying float vAcross;
+ #include <fog_pars_fragment>
+ float hashWater(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float noiseWater(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hashWater(i),hashWater(i+vec2(1,0)),f.x),mix(hashWater(i+vec2(0,1)),hashWater(i+vec2(1,1)),f.x),f.y);}
+ void main(){
+ vec2 dir=normalize(vFlow.xy+vec2(.00001));float fast=clamp(vFlow.z,0.,1.);vec2 p=vec2(dot(vLocal.xz,vec2(-dir.y,dir.x))*3.,dot(vLocal.xz,dir)*1.5-uTime*(.6+fast*2.));
+ float n=noiseWater(p)+.35*noiseWater(p*3.1);float ripple=sin(p.y*5.+n*7.);float edge=min(vAcross,1.-vAcross);vec3 normal=normalize(vec3(.075*sin(n*6.28),1.,.065*ripple));vec3 eye=normalize(cameraPosition-vWorld);float fres=pow(1.-abs(dot(normal,eye)),3.);
+ vec3 col=mix(vec3(.27,.37,.23),vec3(.055,.22,.17),smoothstep(0.,.35,edge));col=mix(col,vec3(.46,.64,.66),fres*.58);float glint=smoothstep(.81,.98,n*.78+.15*ripple);col+=vec3(.15,.21,.19)*glint;float foam=smoothstep(.67,.92,n)*fast*.85;col=mix(col,vec3(.80,.88,.83),foam);float alpha=smoothstep(0.,.09,edge)*clamp(.49+fres*.29+foam*.20,.0,.92);gl_FragColor=vec4(col,alpha);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ #include <fog_fragment>
+ }`})}
  function requestNaturalRivers(k,o){if(!hydroManifest?.tiles[k]||o.userData.naturalReady||o.userData.stride!==1||naturalPending.has(k)||naturalPending.size>=2||Date.now()<(naturalFail.get(k)||0))return;
-   let task=(async()=>{await Promise.resolve();try{let a=naturalCache.get(k);if(!a){let r=await fetch(root+'hydro/tiles/'+k+'.json');if(!r.ok)throw Error('Ríos HTTP '+r.status);a=await r.json();if(!Array.isArray(a))throw Error('Formato hidrográfico');naturalCache.set(k,a);if(naturalCache.size>24)naturalCache.delete(naturalCache.keys().next().value)}if(groups.get(k)!==o)return;let d=makeNaturalArrays(a,o.position.x,o.position.z,localHeight,o.userData.patch);o.userData.naturalReady=true;o.userData.naturalSegments=d.segments;o.userData.naturalFalls=d.falls;if(!d.positions.length)return;let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(d.positions,3));g.setAttribute('color',new THREE.BufferAttribute(d.colors,3));g.computeVertexNormals();let m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.35,transparent:true,opacity:.82,depthWrite:false,side:THREE.DoubleSide}));m.renderOrder=2;o.add(m);o.userData.naturalMesh=m}catch(e){naturalFail.set(k,Date.now()+20000)}finally{naturalPending.delete(k)}})();naturalPending.set(k,task)
+   let task=(async()=>{await Promise.resolve();try{let a=naturalCache.get(k);if(!a){let r=await fetch(root+'hydro/tiles/'+k+'.json');if(!r.ok)throw Error('Ríos HTTP '+r.status);a=await r.json();if(!Array.isArray(a))throw Error('Formato hidrográfico');naturalCache.set(k,a);if(naturalCache.size>24)naturalCache.delete(naturalCache.keys().next().value)}if(groups.get(k)!==o)return;let d=makeNaturalArrays(a,o.position.x,o.position.z,localHeight,o.userData.patch);o.userData.naturalReady=true;o.userData.naturalSegments=d.segments;o.userData.naturalFalls=d.falls;if(!d.positions.length)return;let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(d.positions,3));g.setAttribute('uv',new THREE.BufferAttribute(d.uv,2));g.setAttribute('riverFlow',new THREE.BufferAttribute(d.flow,3));let m=new THREE.Mesh(g,naturalWaterMaterial());m.renderOrder=2;o.add(m);o.userData.naturalMesh=m}catch(e){naturalFail.set(k,Date.now()+20000)}finally{naturalPending.delete(k)}})();naturalPending.set(k,task)
  }
  function removeNaturalRivers(o){let m=o.userData.naturalMesh;if(m){o.remove(m);m.geometry.dispose();m.material.dispose()}delete o.userData.naturalSegments}
  function nearestNaturalWater(x,z,r){for(let o of groups.values())for(let a of o.userData.naturalSegments||[]){let dx=a[2]-a[0],dz=a[3]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/Math.max(.0001,dx*dx+dz*dz),0,1);if(Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<r+a[4]/2)return true}return false}
