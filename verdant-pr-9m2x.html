@@ -118,7 +118,7 @@ function updateCeibaWind(elapsedTime,strength=1){ceibaWind.uTime.value=elapsedTi
 function ceibaRNG(seed=42){let s=seed>>>0;return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 function ceibaSource(variant=0){
  variant=((variant%CEIBA_VARIANTS)+CEIBA_VARIANTS)%CEIBA_VARIANTS;if(ceibaModels.has(variant))return ceibaModels.get(variant);
- const rand=ceibaRNG((42+Math.imul(variant,2654435761))>>>0),tau=Math.PI*2,rr=(a,b)=>a+(b-a)*rand(),add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,s)=>a.map(v=>v*s),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>mul(a,1/(Math.hypot(...a)||1)),lerp=(a,b,t)=>add(mul(a,1-t),mul(b,t));
+ const rand=ceibaRNG(ceibaSeedAt(variant*137.19+42,variant*81.73+9)),tau=Math.PI*2,rr=(a,b)=>a+(b-a)*rand(),add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,s)=>a.map(v=>v*s),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>mul(a,1/(Math.hypot(...a)||1)),lerp=(a,b,t)=>add(mul(a,1-t),mul(b,t));
  const profile={rootCount:6+Math.floor(rand()*4),trunkGirth:rr(.86,1.14),bend:rr(.65,1.65),crownWidth:rr(1.25,1.43),branchReach:rr(.93,1.10),branchRise:rr(.90,1.10),foliageSize:rr(.94,1.12),leafTint:rr(.91,1.10),mainCounts:[4+Math.floor(rand()*2),4+Math.floor(rand()*2),3+Math.floor(rand()*2)]};
  const mesh=()=>({p:[],uv:[],i:[],colors:[]}),bark=mesh(),farBark=mesh(),foliage=mesh(),midFoliage=mesh(),farFoliage=mesh(),anchors=[],spines=[];
  function vertex(m,p,u,v,color=[1,1,1]){let k=m.p.length/3;m.p.push(...p);m.uv.push(u,v);m.colors.push(...color);return k}
