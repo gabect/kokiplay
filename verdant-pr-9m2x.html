@@ -1649,7 +1649,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  function regionalGroundColor(h,x,z,p){
   const base=rgb(h,x,z),v=coverNoise(x,z,3.5,845),stone=coverNoise(x,z,1.9,846);
   const gravel=[.29+v*.16,.25+v*.14,.18+v*.12],wet=[.16+stone*.11,.145+stone*.10,.105+stone*.08];
-  const c=p.gap>0?wet:gravel;return base.map((b,i)=>mix(b,c,clamp(p.bank*.9,0,1)))
+  const c=p.gap>0?wet:gravel;return base.map((b,i)=>{const v=mix(b,c[i],clamp(p.bank*.9,0,1));return Number.isFinite(v)?clamp(v,0,1):b})
  }
  function regionalCell(data,ox,oz,x,z,win,list){
   const h=new Float32Array(RIVER_N*RIVER_N),heads=new Float32Array(h.length),gaps=new Float32Array(h.length),positions=[],colors=[],indices=[],water=[],attrs=[],uv=[];
@@ -1658,7 +1658,8 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
    const X=x+i,Z=z+j,raw=sampleTerrain(data,257,32,X-ox,Z-oz);if(raw===null)return null;
    const p=regionalProfile(X,Z,raw,list,win),k=j*RIVER_N+i;
    h[k]=p.ground;heads[k]=p.head;gaps[k]=p.gap;
-   positions.push(X-ox,p.ground,Z-oz);colors.push(...regionalGroundColor(p.ground,X,Z,p));
+   const tone=regionalGroundColor(p.ground,X,Z,p);if(!Number.isFinite(p.ground)||!tone.every(Number.isFinite))return null;
+   positions.push(X-ox,p.ground,Z-oz);colors.push(...tone);
    points.push([X-ox,p.head+.012,Z-oz,p.gap,p.depth,p.ux,p.uz,p.fast,p.across])
   }
   function clip(a,b,c){
@@ -1736,7 +1737,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
     const base=p.length/3;for(const v of c.positions)p.push(v);for(const v of c.colors)col.push(v);for(const v of c.indices)idx.push(v+base);
     for(const v of c.water)water.push(v);for(const v of c.attrs)attrs.push(v);for(const v of c.uv)uv.push(v)
    }
-   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();const land=new THREE.Mesh(g,terrainMaterial);land.receiveShadow=true;group.add(land);
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('uv',new THREE.BufferAttribute(hydroUV(p,8192,8192),2));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();const land=new THREE.Mesh(g,terrainMaterial);land.receiveShadow=true;group.add(land);
    if(water.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(water,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('riverData',new THREE.Float32BufferAttribute(attrs,4));g.computeBoundingSphere();const m=new THREE.Mesh(g,regionalWaterMaterial());m.renderOrder=2;group.add(m)}
    // Small rounded cobbles and gravel, kept decorative so they do not create phantom obstacles.
    const stones=[];for(const c of cells.values())for(let j=2;j<32;j+=4)for(let i=2;i<32;i+=4){const X=c.x+i,Z=c.z+j,k=j*RIVER_N+i,wet=c.gaps[k]>.015,edge=!wet&&c.heads[k]-c.h[k]>-.16&&c.gaps[k]>-.22;if(!(wet||edge)||envRand(X,Z,851)>(wet?.22:.12))continue;const size=.07+.18*envRand(X,Z,852);stones.push({x:X-ox,z:Z-oz,y:c.h[k],size,seed:envRand(X,Z,853)})}
