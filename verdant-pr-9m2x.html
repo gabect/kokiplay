@@ -744,7 +744,7 @@ function createSoundscape() {
   let ready = false;
 
   // Continuous ambient layer gains & filters
-  let windGain, windFilter, surfGain, surfFilter, riverGain, rainGain, fireGain;
+  let windGain, windFilter, surfGain, surfFilter, riverGain, riverFilter, rainGain, fireGain;
   let coquiTimer = 0.8;
   let birdTimer = 2.4;
   let crackleTimer = 0.5;
@@ -813,7 +813,7 @@ function createSoundscape() {
       surfGain = s.gain; surfFilter = s.filter;
 
       const r = makeNoiseLoop(pink, 'bandpass', 920, 0.55);
-      riverGain = r.gain;
+      riverGain = r.gain; riverFilter = r.filter;
 
       const rn = makeNoiseLoop(white, 'bandpass', 2200, 0.45);
       rainGain = rn.gain;
@@ -978,7 +978,7 @@ function createSoundscape() {
     }
 
     const {
-      altitude = 30, coastDist = 5000, riverProximity = 0,
+      altitude = 30, coastDist = 5000, riverProximity = 0, riverFast = 0,
       rain = 0, cloud = 0.2, night = 0, twilight = 0, dryness = 0.2,
       fireDist = Infinity
     } = env;
@@ -994,7 +994,9 @@ function createSoundscape() {
     surfGain.gain.setTargetAtTime(coastFactor * coastFactor * 0.16 * wave, t, 0.2);
     surfFilter.frequency.setTargetAtTime(190 + wave * 240, t, 0.2);
 
-    riverGain.gain.setTargetAtTime(clamp(riverProximity, 0, 1) * 0.11, t, 0.2);
+    const rFast = clamp(riverFast, 0, 1);
+    riverGain.gain.setTargetAtTime(clamp(riverProximity, 0, 1) * (0.095 + rFast * 0.075), t, 0.2);
+    if (riverFilter) riverFilter.frequency.setTargetAtTime(620 + rFast * 780 + 80 * Math.sin(elapsed * 0.43), t, 0.25);
     rainGain.gain.setTargetAtTime(clamp(rain, 0, 1) * 0.14, t, 0.2);
 
     const fireProx = Number.isFinite(fireDist) ? clamp(1 - fireDist / 16, 0, 1) : 0;
@@ -1044,12 +1046,13 @@ function hashInt(a, b, s = 0) {
 }
 
 const AWAKENING_ORIGINS = [
-  { id: 'mameyes', name: 'Ribera del Río Mameyes', region: 'Sierra del Este · Bosque húmedo (4 m)', x: 191965, z: 41640, yaw: 2.85 },
-  { id: 'playa-noreste', name: 'Playa Virgen del Noreste', region: 'Costa Atlántica · Litoral salvaje', x: 196096, z: 37888, yaw: 3.55 },
-  { id: 'karso', name: 'Costa del Karso', region: 'Norte · Mogotes y bosque húmedo', x: 90624, z: 25856, yaw: 3.14 },
-  { id: 'guanica', name: 'Bahía del Bosque Seco', region: 'Sur · Caleta árida y sol tibio', x: 67328, z: 81920, yaw: 0.25 },
-  { id: 'oeste', name: 'Costa del Ocaso', region: 'Oeste · Bahía abierta al atardecer', x: 40960, z: 69120, yaw: 1.25 },
-  { id: 'random', name: 'Náufrago al azar', region: 'Cualquier rincón de la isla', x: null, z: null, yaw: 0 }
+  { id: 'loiza', name: 'Río Grande de Loíza', region: 'Valle de Caguas · Cuenca mayor del noreste', whisper: 'El río más caudaloso de Borikén fluye frente a ti desde la Sierra de Cayey hasta el Atlántico.', x: 165322, z: 53193, yaw: 1.16 },
+  { id: 'mameyes', name: 'Ribera del Río Mameyes', region: 'Sierra del Este · Bosque húmedo (4 m)', whisper: 'Aguas claras descienden entre piedras de la sierra oriental.', x: 191965, z: 41640, yaw: 2.85 },
+  { id: 'playa-noreste', name: 'Playa Virgen del Noreste', region: 'Costa Atlántica · Litoral salvaje', whisper: 'La brisa alisia y el oleaje abren la costa norte ante tus pasos.', x: 196096, z: 37888, yaw: 3.55 },
+  { id: 'karso', name: 'Costa del Karso', region: 'Norte · Mogotes y bosque húmedo', whisper: 'Entre mogotes de caliza y selva espesa corren aguas escondidas.', x: 90624, z: 25856, yaw: 3.14 },
+  { id: 'guanica', name: 'Bahía del Bosque Seco', region: 'Sur · Caleta árida y sol tibio', whisper: 'Bajo el sol paciente del sur, el monte seco guarda caletas mansas.', x: 67328, z: 81920, yaw: 0.25 },
+  { id: 'oeste', name: 'Costa del Ocaso', region: 'Oeste · Bahía abierta al atardecer', whisper: 'La bahía occidental recibe el sol tibio y el canto del coquí.', x: 40960, z: 69120, yaw: 1.25 },
+  { id: 'random', name: 'Náufrago al azar', region: 'Cualquier rincón de la isla', whisper: 'Despierta en una orilla o monte desconocido de Borikén.', x: null, z: null, yaw: 0 }
 ];
 
 const MYTH_SANCTUARIES = [
@@ -2075,7 +2078,7 @@ function terrainGeometry(data,w,h,step,stride=1,hole=null,ox=0,oz=0){
 function tileKey(x,z,span=8192){return Math.floor(x/span)+'_'+Math.floor(z/span)}
 function desiredTiles(x,z,m){let span=m.step*m.tileCells,i=Math.floor(x/span),j=Math.floor(z/span),out=new Map();for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){let k=(i+dx)+'_'+(j+dz);if(!m.tiles[k])continue;let d=Math.max(Math.abs(dx),Math.abs(dz)),X=(i+dx)*span,Z=(j+dz)*span,gap=Math.hypot(Math.max(X-x,0,x-X-span),Math.max(Z-z,0,z-Z-span));out.set(k,d===0||gap<384?1:d===1?2:4)}return out}
 function safeLand(height,x,z){
- let fallback=null;function check(x,z){let h=height(x,z);if(h===null||h<1)return null;let p={x,z,h};fallback??=p;let accessible=0;for(let i=0;i<8;i++){let a=i*Math.PI/4;if(walkStep(height,x,z,Math.cos(a)*2,Math.sin(a)*2))accessible++}return accessible>=2?p:null}
+ let fallback=null;function check(x,z){let h=height(x,z);if(h===null||h<1)return null;let p={x,z,h};fallback??=p;if(riverAt(x,z))return null;let accessible=0;for(let i=0;i<8;i++){let a=i*Math.PI/4;if(walkStep(height,x,z,Math.cos(a)*2,Math.sin(a)*2))accessible++}return accessible>=2?p:null}
  let p=check(x,z);if(p)return p;for(let r=8;r<=2048;r*=2)for(let j=0;j<32;j++){let a=j*Math.PI/16,p=check(x+Math.cos(a)*r,z+Math.sin(a)*r);if(p)return p}return fallback
 }
 const MOVE_KEYS=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','KeyQ','KeyE']);
@@ -2666,6 +2669,26 @@ function paintMap(){
   let img=chartTiles.get(data);if(!img){img=chartRaster(data,257,257);chartTiles.set(data,img)}raster(img,x,z,32)
  }
  ctx.save();ctx.strokeStyle='#745b3b';ctx.lineWidth=1.5;ctx.strokeRect(2,2,W-4,H-4);
+ if(Array.isArray(PR_RIVERS)){
+  const rw=clamp(1.2+Math.log2(Math.max(1,chartZoom))*.42,1.2,3.8);
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  for(const rv of PR_RIVERS){
+   if(!rv.mapPath?.length)continue;
+   ctx.beginPath();
+   for(let i=0;i<rv.mapPath.length;i++){const [rx,rz]=chartProject({x:rv.mapPath[i][0],z:rv.mapPath[i][1]},v);if(i===0)ctx.moveTo(rx,rz);else ctx.lineTo(rx,rz)}
+   ctx.strokeStyle='rgba(236,225,196,0.42)';ctx.lineWidth=rw+1.8;ctx.stroke();
+   ctx.strokeStyle='rgba(36,118,138,0.80)';ctx.lineWidth=rw;ctx.stroke();
+   if(travelMapOpen&&chartZoom>=2){
+    const mid=rv.mapPath[Math.floor(rv.mapPath.length*.52)],[lx,lz]=chartProject({x:mid[0],z:mid[1]},v);
+    if(lx>16&&lx<W-16&&lz>16&&lz<H-16){
+     ctx.font='italic 11px Georgia,serif';ctx.textAlign='center';
+     ctx.fillStyle='rgba(242,232,204,0.85)';ctx.fillText(rv.name,lx+1,lz-7);
+     ctx.fillStyle='#1f5868';ctx.fillText(rv.name,lx,lz-8);
+    }
+   }
+  }
+  ctx.restore();
+ }
  const line=(pts,color,dash,w=2.5)=>{if(!pts.length)return;ctx.strokeStyle=color;ctx.lineWidth=w;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(...chartProject(pts[0],v));for(const p of pts.slice(1))ctx.lineTo(...chartProject(p,v));ctx.stroke();ctx.setLineDash([])};
  const marker=(p,color,r)=>{const [x,z]=chartProject(p,v);if(x<0||x>W||z<0||z>H)return;ctx.fillStyle=color;ctx.strokeStyle='#fff1cc';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,z,r,0,Math.PI*2);ctx.fill();ctx.stroke()};
  const diamond=(p,color,r)=>{const [x,z]=chartProject(p,v);if(x<0||x>W||z<0||z>H)return;ctx.fillStyle=color;ctx.strokeStyle='#35240e';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(x,z-r);ctx.lineTo(x+r,z);ctx.lineTo(x,z+r);ctx.lineTo(x-r,z);ctx.closePath();ctx.fill();ctx.stroke()};
@@ -2740,7 +2763,19 @@ function atlasRoute(data,w,h,step,start,goal,maxNodes=220000){
 function updateTravelRun(){let b=$('travelRun'),m=$('mobileRun');b.hidden=touch||!travelMode;b.textContent=mobileRun?'Corriendo [Shift]':'Caminando [Shift]';b.setAttribute('aria-pressed',String(mobileRun));m.textContent=mobileRun?'Correr: sí':'Correr: no';m.setAttribute('aria-pressed',String(mobileRun))}
 function toggleTravelRun(){mobileRun=!mobileRun;updateTravelRun();notice(mobileRun?'Carrera continua activada':'Caminata activada')}
 function runKeyAction(code,repeat,travel,coarse){return !coarse&&travel&&(code==='ShiftLeft'||code==='ShiftRight')?(repeat?'ignore':'toggle'):'normal'}
-function travelSpeed(running,water){let vigor=waterNeed>30&&calmLevel>35?1.06:1;return (running?7:4.1)*vigor*(water&&water.depth>.25?.55:1)}
+const SWIM_DEPTH=1.05;
+function travelSpeed(running,water){
+ let vigor=waterNeed>30&&calmLevel>35?1.06:1,base=(running?7:4.1)*vigor;
+ if(!water||!(water.depth>.15))return base;
+ if(water.depth>SWIM_DEPTH)return (running?2.75:1.85)*vigor;
+ const wade=clamp((water.depth-.15)/(SWIM_DEPTH-.15),0,1);
+ return base*mix(1,.46,wade);
+}
+function waterCurrentStep(water,dt){
+ if(!water||!(water.depth>.22)||!(water.speed>.05)||!Number.isFinite(water.ux)||!Number.isFinite(water.uz))return null;
+ const factor=water.depth>SWIM_DEPTH?.62:(.18+.34*clamp((water.depth-.22)/(SWIM_DEPTH-.22),0,1));
+ return {dx:water.ux*water.speed*factor*dt,dz:water.uz*water.speed*factor*dt,swimming:water.depth>SWIM_DEPTH};
+}
 function setTravelMode(on){
  travelMode=!!on;preferredTravelMode=travelMode;travelDrag=false;lookLast=null;holdHit=false;
  if(on){finishPieceGesture(true);clearPlacement();if(archMode){archMode=0;$('architectHint').hidden=true;$('architectBtn').textContent='Arquitecto [K]'}if(mode!=='third'){mode='third';pitch=-.66;buttons()}else pitch=clamp(pitch,-1.28,-.22);mobileHeading=yaw;keys.clear();if(document.pointerLockElement===renderer.domElement){intentionalUnlock=true;document.exitPointerLock()}positionCamera()}
@@ -2830,7 +2865,7 @@ function mobileTap(x,y){
  const hit=groundDigRay(o,d,150);let best=hit;
  for(const {b,ps} of nearbyBoxes(focus.x,focus.z,45)){let q=ps?polyRay(ps,o,d,best?.t??75):boxRay(b,o,d,best?.t??75);let n=q?.normal||(q?.face>=0?b.a[q.face].map(v=>v*q.sign):null);if(q&&q.t>.05&&q.t<(best?.t??75)&&n?.[1]>.55)best={t:q.t,point:o.map((v,i)=>v+d[i]*q.t)}}
  if(!best){cancelMobileWalk();return}
- let [X,Y,Z]=best.point,dist=Math.hypot(X-focus.x,Z-focus.z);if(dist>120){notice('Usa el mapa para destinos de más de 120 m');return}if(Y<1){notice('Selecciona tierra firme');return}
+ let [X,Y,Z]=best.point,dist=Math.hypot(X-focus.x,Z-focus.z);if(dist>120){notice('Usa el mapa para destinos de más de 120 m');return}if(Y<1&&!riverAt(X,Z)){notice('Selecciona tierra firme o un río');return}
  if(dist<.28){cancelMobileWalk();return}mobileDestination(X,Z,Y)
 }
 // Bounded local A* only when a direct step is blocked; no navmesh or global island scan.
@@ -2859,9 +2894,11 @@ function mobileWalk(dt){
  let wd=Math.hypot(waypoint.x-focus.x,waypoint.z-focus.z);if(wd<goal.lastDistance-2){goal.lastDistance=wd;goal.attempts=0}
  const water=riverAt(focus.x,focus.z),speed=travelSpeed(mobileRun,water),length=Math.min(d,speed*dt),feet=playerFeet??localHeight(focus.x,focus.z);
  if(feet===null||length<1e-6)return false;
- let nx=focus.x+dx/d*length,nz=focus.z+dz/d*length;if(localHeight(nx,nz)===null){walkStatus='Esperando sector';return false}
- let q=stepWorld(focus.x,focus.z,dx/d*length,dz/d*length,feet);
- if(q){mobileHeading=Math.atan2(q.x-focus.x,-(q.z-focus.z));focus.x=q.x;focus.z=q.z;playerFeet=q.h;goal.blocked=0;goal.failedPlans=0;walkStatus=(mobileRun?'Corriendo':'Caminando')+' · '+(dist>=1000?(dist/1000).toFixed(2)+' km':Math.round(dist)+' m')+' al destino (línea recta)';if(mobileMarker){let near=dist<120;mobileMarker.visible=near;if(near){let h=localHeight(goal.x,goal.z);if(h!==null)mobileMarker.position.y=(goal.regional?h:goal.y)+.075}}return true}
+ const cur=waterCurrentStep(water,dt);
+ const stepX=dx/d*length+(cur?cur.dx*.75:0),stepZ=dz/d*length+(cur?cur.dz*.75:0);
+ let nx=focus.x+stepX,nz=focus.z+stepZ;if(localHeight(nx,nz)===null){walkStatus='Esperando sector';return false}
+ let q=stepWorld(focus.x,focus.z,stepX,stepZ,feet)||(cur?stepWorld(focus.x,focus.z,dx/d*length,dz/d*length,feet):null);
+ if(q){mobileHeading=Math.atan2(dx,-dz);focus.x=q.x;focus.z=q.z;playerFeet=q.h;goal.blocked=0;goal.failedPlans=0;const modeWord=water&&water.depth>SWIM_DEPTH?'Nadando':water&&water.depth>.18?'Vadeando':mobileRun?'Corriendo':'Caminando';walkStatus=modeWord+' · '+(dist>=1000?(dist/1000).toFixed(2)+' km':Math.round(dist)+' m')+' al destino';if(mobileMarker){let near=dist<120;mobileMarker.visible=near;if(near){let h=localHeight(goal.x,goal.z);if(h!==null)mobileMarker.position.y=(goal.regional?h:goal.y)+.075}}return true}
  goal.blocked+=dt;if(goal.blocked<.16)return false;
  const now=performance.now();if(now-goal.lastPlan<700)return false;goal.lastPlan=now;goal.attempts++;
  // Probe long planner edges in short steps so the same climb limits as manual movement apply.
@@ -2894,7 +2931,7 @@ function mobilePointerEnd(e,cancel=false){
  mobileTouches.delete(e.pointerId);mobilePinch=null;if(!mobileTouches.size){mobileGesture=false;if(tap)mobileTap(e.clientX,e.clientY)}
 }
 
-function positionCamera(){let h=playerFeet??localHeight(focus.x,focus.z);if(h===null)return;let water=riverAt(focus.x,focus.z),swimming=water&&water.depth>PLAYER_EYE_HEIGHT-.25,eye=swimming?Math.max(h+PLAYER_EYE_HEIGHT,water.head+.18):h+PLAYER_EYE_HEIGHT,dir=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));let underground=digBase(focus.x,focus.z)!==null&&h+PLAYER_EYE_HEIGHT<(digBase(focus.x,focus.z)??h)-.12;avatar.visible=mode==='third'&&!underground;avatar.position.set(focus.x,swimming?eye-PLAYER_EYE_HEIGHT+PLAYER_HEIGHT/2:h+PLAYER_HEIGHT/2,focus.z);avatar.rotation.y=-((touch||mobileGoal||travelMode)&&mobileHeading!==null?mobileHeading:yaw);if(mode==='walk'||underground){camera.position.set(focus.x,eye,focus.z);camera.lookAt(camera.position.clone().add(dir))}else{let target=new THREE.Vector3(focus.x,eye,focus.z),p=target.clone().addScaledVector(dir,-((touch||travelMode)?mobileZoom:5.5));let ground=localHeight(p.x,p.z);if(ground!==null)p.y=Math.max(p.y,ground+.55);let cameraRay=p.clone().sub(target),length=cameraRay.length();if(length>.1){let d=cameraRay.clone().normalize();let hit=groundDigRay(target.toArray(),d.toArray(),length);if(hit)p=target.clone().addScaledVector(d,Math.max(.08,hit.t-.12))}camera.position.copy(p);camera.lookAt(target)}}
+function positionCamera(){let h=playerFeet??localHeight(focus.x,focus.z);if(h===null)return;let water=riverAt(focus.x,focus.z),swimming=water&&water.depth>SWIM_DEPTH,bob=swimming?Math.sin(naturalWaterClock.value*2.3)*.035:0,eye=swimming?Math.max(h+PLAYER_EYE_HEIGHT,water.head+.24+bob):h+PLAYER_EYE_HEIGHT,dir=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));let underground=digBase(focus.x,focus.z)!==null&&h+PLAYER_EYE_HEIGHT<(digBase(focus.x,focus.z)??h)-.12;avatar.visible=mode==='third'&&!underground;avatar.position.set(focus.x,swimming?eye-PLAYER_EYE_HEIGHT+PLAYER_HEIGHT/2:h+PLAYER_HEIGHT/2,focus.z);avatar.rotation.y=-((touch||mobileGoal||travelMode)&&mobileHeading!==null?mobileHeading:yaw);if(mode==='walk'||underground){camera.position.set(focus.x,eye,focus.z);camera.lookAt(camera.position.clone().add(dir))}else{let target=new THREE.Vector3(focus.x,eye,focus.z),p=target.clone().addScaledVector(dir,-((touch||travelMode)?mobileZoom:5.5));let ground=localHeight(p.x,p.z);if(ground!==null)p.y=Math.max(p.y,ground+.55);let cameraRay=p.clone().sub(target),length=cameraRay.length();if(length>.1){let d=cameraRay.clone().normalize();let hit=groundDigRay(target.toArray(),d.toArray(),length);if(hit)p=target.clone().addScaledVector(d,Math.max(.08,hit.t-.12))}camera.position.copy(p);camera.lookAt(target)}}
 function buttons(){let on=mode==='walk'||mode==='third';for(let id of ['gatherGame','drinkGame','buildGame','removeGame'])$(id).disabled=!on;for(let [id,v] of [['fly',mode==='fly'],['walk',mode==='walk'],['third',mode==='third']])$(id).setAttribute('aria-pressed',String(v));$('cross').hidden=!playing();$('touch').hidden=true;$('save').disabled=!on;$('resume').disabled=!saved;controls.enabled=!on;avatar.visible=mode==='third';camera.near=mode==='overview'?50:on?.08:2;camera.far=mode==='overview'?900000:45000;camera.updateProjectionMatrix()}
 function resetView(){cancelMobileWalk();mobileTouches.clear();mobileHeading=null;epoch++;wanted.clear();loadingWalk=false;walkStatus='';for(let o of groups.values())dispose(o);groups.clear();keys.clear();drag=null}
 function overview(){if(gameAmbient)gameAmbient.intensity=1.35;if(environmentSun)environmentSun.intensity=2;scene.background.set(0xa7c8d4);scene.fog.color.copy(scene.background);if(sea)sea.visible=false;for(let g of structureMeshes.values())g.visible=false;resetView();mode='overview';overviewMesh.visible=true;refreshHydro();focus={x:(manifest.width-1)*16,z:(manifest.height-1)*16};controls.target.set(focus.x,0,focus.z);camera.position.set(focus.x,135000,focus.z+110000);controls.maxDistance=400000;controls.minDistance=120;buttons();controls.update();paintMap();msg('Vista general · escala 1:1 · norte arriba en el mapa')}
@@ -2912,7 +2949,7 @@ function pump(){if(mode==='overview')return;let order=[...wanted].sort((a,b)=>a[
 function stream(){if(mode==='overview')return;wanted=desiredTiles(focus.x,focus.z,manifest);for(let [k,o] of groups)if(!wanted.has(k)){dispose(o);groups.delete(k)}// At most one geometry upload per rendered frame, centre first.
  let order=[...wanted].sort((a,b)=>a[1]-b[1]);for(let [k,stride] of order){let patch=detailData&&detailPatch?.baseTile===k,old=groups.get(k);if(cache.has(k)&&(old?.userData.stride!==(patch?1:stride)||Boolean(old?.userData.patch)!==Boolean(patch))){attach(k);break}}if(detailPatch&&wanted.has(detailPatch.baseTile)&&!detailData)void loadDetail();pump();keepCache()}
 function fly(x=focus.x,z=focus.z){resetView();mode='fly';overviewMesh.visible=false;focus={x:clamp(x,0,(manifest.width-1)*32-1),z:clamp(z,0,(manifest.height-1)*32-1)};let h=overviewHeight(focus.x,focus.z)??0;controls.target.set(focus.x,Math.max(0,h),focus.z);camera.position.set(focus.x,Math.max(0,h)+420,focus.z+700);controls.maxDistance=10000;controls.minDistance=10;buttons();controls.update();stream();paintMap();msg('Cargando sectores reales…')}
-async function enterWalk(targetMode='walk',restore=null){if(!manifest||loadingWalk)return;if(mode==='overview')fly();let token=++epoch;loadingWalk=true;let x=restore?.x??focus.x,z=restore?.z??focus.z;focus={x,z};wanted=desiredTiles(x,z,manifest);msg('Buscando suelo real para caminar…');let k=tileKey(x,z);try{if(!manifest.tiles[k])throw Error('Fuera del atlas');if(!cache.has(k)&&pending.has(k))await pending.get(k);if(!cache.has(k)){let a=await bytes('tiles/'+k+'.bin',257*257,manifest.tiles[k].sha256);cache.set(k,a);failed.delete(k)}if(token!==epoch)return;attach(k);let land=safeLand(localHeight,x,z);if(!land)throw Error('No hay tierra firme disponible cerca de este punto');focus={x:land.x,z:land.z};playerFeet=Number.isFinite(restore?.game?.feet)&&Math.abs(restore.game.feet-land.h)<30?supportAt(land.x,land.z,restore.game.feet,digSupport(land.x,land.z,restore.game.feet),nearbyBoxes(land.x,land.z)):land.h;yaw=restore?.yaw??0;pitch=touch?-.66:(restore?.pitch??0);mode=touch?'third':targetMode;mobileHeading=yaw;walkStatus=touch?'Toca el terreno para caminar':'WASD / flechas para moverte';buttons();stream();positionCamera();focusWorld();msg('');paintMap();loadingWalk=false;if(screenState==='play')void savePosition(false)}catch(e){if(token===epoch){walkStatus=e.message;msg(e.message+' · selecciona tierra en el mapa.')}}finally{if(token===epoch)loadingWalk=false}}
+async function enterWalk(targetMode='walk',restore=null){if(!manifest||loadingWalk)return;if(mode==='overview')fly();let token=++epoch;loadingWalk=true;let x=restore?.x??focus.x,z=restore?.z??focus.z;focus={x,z};wanted=desiredTiles(x,z,manifest);msg('Buscando suelo real y cauces…');let k=tileKey(x,z);try{if(!manifest.tiles[k])throw Error('Fuera del atlas');if(!cache.has(k)&&pending.has(k))await pending.get(k);if(!cache.has(k)){let a=await bytes('tiles/'+k+'.bin',257*257,manifest.tiles[k].sha256);cache.set(k,a);failed.delete(k)}if(token!==epoch)return;attach(k);let tileObj=groups.get(k);if(tileObj){await ensureNaturalRiversReady(k,tileObj);if(token!==epoch)return;if(tileObj.userData.regionalIndex)updateRegionalTile(k,tileObj,regionalWindow())}let land=safeLand(localHeight,x,z);if(!land)throw Error('No hay tierra firme disponible cerca de este punto');focus={x:land.x,z:land.z};playerFeet=Number.isFinite(restore?.game?.feet)&&Math.abs(restore.game.feet-land.h)<30?supportAt(land.x,land.z,restore.game.feet,digSupport(land.x,land.z,restore.game.feet),nearbyBoxes(land.x,land.z)):land.h;yaw=restore?.yaw??0;pitch=touch?-.66:(restore?.pitch??0);mode=touch?'third':targetMode;mobileHeading=yaw;walkStatus=touch?'Toca el terreno para caminar':'WASD / flechas para moverte';buttons();stream();positionCamera();focusWorld();msg('');paintMap();loadingWalk=false;if(screenState==='play')void savePosition(false)}catch(e){if(token===epoch){walkStatus=e.message;msg(e.message+' · selecciona tierra en el mapa.')}}finally{if(token===epoch)loadingWalk=false}}
 function db(){if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{if(!globalThis.indexedDB){reject(Error('IndexedDB no disponible'));return}let r=indexedDB.open('verdant-pr-ancestral-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('state');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});return dbPromise}
 function slotKey(n){return n===1?manifest.id:manifest.id+':slot:'+n}
 async function readPosition(){try{let d=await db();for(let n=1;n<=3;n++){let p=await new Promise((resolve,reject)=>{let q=d.transaction('state','readonly').objectStore('state').get(slotKey(n));q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});saveSlots[n]=validPosition(p,manifest)?p:null}return true}catch(e){return false}}
@@ -2920,7 +2957,33 @@ async function savePosition(show=true){if(!activeSlot||!['walk','third'].include
 
 function move(dt){if(uiPanelOpen()||gestureEdit||travelMapOpen)return;if(grabPose){cancelMobileWalk();if(archMode)moveArchitect(0);else positionCamera();return}if(placementAnchor&&Math.hypot(focus.x-placementAnchor.x,focus.z-placementAnchor.z)>1.5)clearPlacement();if(archMode){cancelMobileWalk();moveArchitect(dt);return}let f=(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0),r=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),len=Math.hypot(f,r);if(len>1){f/=len;r/=len}
  if(mode==='fly'){let speed=keys.has('ShiftLeft')?250:45,dx=r*speed*dt,dz=-f*speed*dt,dy=((keys.has('KeyE')?1:0)-(keys.has('KeyQ')?1:0))*speed*dt;camera.position.x+=dx;camera.position.z+=dz;camera.position.y+=dy;controls.target.x+=dx;controls.target.z+=dz;controls.target.y+=dy;focus.x=clamp(controls.target.x,0,(manifest.width-1)*32-1);focus.z=clamp(controls.target.z,0,(manifest.height-1)*32-1);controls.update();return}
- if(mode==='walk'||mode==='third'){if(mobileGoal&&!len){mobileWalk(dt)}else if(len){cancelMobileWalk();mobileHeading=null;let water=riverAt(focus.x,focus.z),speed=travelSpeed(travelMode?mobileRun:(keys.has('ShiftLeft')||keys.has('ShiftRight')),water),dx=(Math.sin(yaw)*f+Math.cos(yaw)*r)*speed*dt,dz=(-Math.cos(yaw)*f+Math.sin(yaw)*r)*speed*dt,p=walkConstruction(focus.x,focus.z,dx,dz);if(p){focus.x=p.x;focus.z=p.z;playerFeet=p.h;walkStatus='En movimiento · '+speed.toFixed(1)+' m/s'}else if(localHeight(focus.x+dx,focus.z+dz)===null){walkStatus='Esperando sector';msg('Cargando terreno · movimiento en espera')}else if(localHeight(focus.x+dx,focus.z+dz)<1)walkStatus='Costa · no se puede caminar en el agua';else walkStatus='Pendiente pronunciada · prueba otra dirección'}else walkStatus=touch?'Listo · toca el terreno':'Listo · WASD / flechas';let ground=digSupport(focus.x,focus.z,playerFeet??(localHeight(focus.x,focus.z)??0));if(ground!==null){let feet=playerFeet??ground,top=supportAt(focus.x,focus.z,feet,ground,nearbyBoxes(focus.x,focus.z));if(top<feet)playerFeet=Math.max(top,feet-dt*4);else playerFeet=top}positionCamera()}
+ if(mode==='walk'||mode==='third'){
+  const water=riverAt(focus.x,focus.z),cur=waterCurrentStep(water,dt);
+  if(mobileGoal&&!len){mobileWalk(dt)}
+  else if(len){
+   cancelMobileWalk();mobileHeading=null;
+   let speed=travelSpeed(travelMode?mobileRun:(keys.has('ShiftLeft')||keys.has('ShiftRight')),water);
+   let ix=(Math.sin(yaw)*f+Math.cos(yaw)*r)*speed*dt,iz=(-Math.cos(yaw)*f+Math.sin(yaw)*r)*speed*dt;
+   let dx=ix+(cur?cur.dx:0),dz=iz+(cur?cur.dz:0);
+   let p=walkConstruction(focus.x,focus.z,dx,dz)||(cur?walkConstruction(focus.x,focus.z,ix,iz):null);
+   if(p){
+    focus.x=p.x;focus.z=p.z;playerFeet=p.h;
+    const nw=riverAt(focus.x,focus.z)||water;
+    if(nw&&nw.depth>SWIM_DEPTH)walkStatus='Nadando · '+(nw.river?.name||'río')+' · corriente '+(nw.speed||0).toFixed(1)+' m/s';
+    else if(nw&&nw.depth>.18)walkStatus='Vadeando · '+(nw.river?.name||'río')+' ('+nw.depth.toFixed(1)+' m)';
+    else walkStatus='En movimiento · '+speed.toFixed(1)+' m/s';
+   }else if(localHeight(focus.x+ix,focus.z+iz)===null){walkStatus='Esperando sector';msg('Cargando terreno · movimiento en espera')}
+   else if(localHeight(focus.x+ix,focus.z+iz)<1&&!riverAt(focus.x+ix,focus.z+iz))walkStatus='Costa · no se puede caminar en el mar';
+   else walkStatus='Pendiente pronunciada · prueba otra dirección';
+  }else if(cur){
+   let p=walkConstruction(focus.x,focus.z,cur.dx,cur.dz);
+   if(p){focus.x=p.x;focus.z=p.z;playerFeet=p.h}
+   walkStatus=(cur.swimming?'Flotando con la corriente · ':'Corriente del río · ')+(water.river?.name||'río')+' ('+water.speed.toFixed(1)+' m/s)';
+  }else walkStatus=touch?'Listo · toca el terreno':'Listo · WASD / flechas';
+  let ground=digSupport(focus.x,focus.z,playerFeet??(localHeight(focus.x,focus.z)??0));
+  if(ground!==null){let feet=playerFeet??ground,top=supportAt(focus.x,focus.z,feet,ground,nearbyBoxes(focus.x,focus.z));if(top<feet)playerFeet=Math.max(top,feet-dt*4);else playerFeet=top}
+  positionCamera();
+ }
 }
 
 function hydroUV(positions,w,h){let uv=new Float32Array(positions.length/3*2);for(let i=0,j=0;i<positions.length;i+=3,j+=2){uv[j]=positions[i]/w;uv[j+1]=1-positions[i+2]/h}return uv}
@@ -3017,7 +3080,7 @@ function buildRiverModel(p,base,profiles){
    let last=a.at(-1),d=riverDepth(last.v/m.ds,last.b),area=riverArea(d,last.b),rad=area/Math.max(.001,last.b+2*d*Math.hypot(1,RIVER_SIDE)),slope=Math.max(.0001,(a.at(-2).bed-last.bed)/m.ds),out=Math.min(last.v,area*Math.pow(rad,2/3)*Math.sqrt(slope)/(last.rough||.055)*dt);last.v-=out;m.outTotal+=out
  }
  function riverState(m,s){let u=clamp(s/m.ds-.5,0,m.reach.length-1),i=Math.min(m.reach.length-2,Math.floor(u)),t=u-i,a=m.reach[i],b=m.reach[i+1],da=riverDepth(a.v/m.ds,a.b),db=riverDepth(b.v/m.ds,b.b);return {depth:da+(db-da)*t,head:a.bed+da+(b.bed+db-a.bed-da)*t,width:riverWidth(da,a.b)+(riverWidth(db,b.b)-riverWidth(da,a.b))*t,q:m.flows[i],rough:a.rough+(b.rough-a.rough)*t}}
- function riverAt(x,z){let m=riverModel;if(!m||!groups.get(m.p.baseTile)?.userData.detail||!insidePatch(m.p,x,z))return regionalWaterAt(x,z);let X=x-m.p.x,Z=z-m.p.z,q=nearestRiver(m,X,Z);if(!q)return null;let v=riverState(m,q.s),h=localHeight(x,z);if(h===null||q.d>v.width/2)return null;let head=q.bed+v.depth,depth=Math.max(0,head-h);return depth>0?{...v,head,depth}:null}
+ function riverAt(x,z){let m=riverModel;if(!m||!groups.get(m.p.baseTile)?.userData.detail||!insidePatch(m.p,x,z))return regionalWaterAt(x,z);let X=x-m.p.x,Z=z-m.p.z,q=nearestRiver(m,X,Z);if(!q)return null;let v=riverState(m,q.s),h=localHeight(x,z);if(h===null||q.d>v.width/2)return null;let head=q.bed+v.depth,depth=Math.max(0,head-h);if(!(depth>0))return null;let idx=clamp(Math.floor(q.s/Math.max(1,m.length)*(m.stations.length-2)),0,m.stations.length-2),stA=m.stations[idx],stB=m.stations[idx+1],dx=stB.x-stA.x,dz=stB.z-stA.z,L=Math.hypot(dx,dz)||1,area=Math.max(.35,v.depth*v.width*.75),speed=clamp(Math.abs(v.q||0)/area,.18,2.6);return {...v,head,depth,ux:dx/L,uz:dz/L,speed,fast:clamp((speed-.35)/1.8,0,1),river:{id:'mameyes',name:'Río Mameyes'}}}
 
 
 
@@ -3373,7 +3436,17 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  }
  function supportAt(x,z,feet,ground,boxes){let h=ground;if(h===null)return null;for(let {b,ps} of boxes){let ray=ps?polyRay(ps,[x,feet-4,z],[0,1,0],8):boxRay(b,[x,feet-4,z],[0,1,0],8);if(ray){let top=feet-4+ray.exit;if(top<=feet+.38&&top>=feet-1.3)h=Math.max(h,top)}}return h}
  function bodyBlocked(x,z,feet,boxes,obstacles){let actor=actorBox(x,z,feet+.04,PLAYER_HEIGHT-.07,PLAYER_RADIUS);if(boxes.some(q=>q.ps?solidOverlap(actor,q):overlapBoxes(actor,q.b,.014)))return true;return obstacles.some(a=>Math.hypot(x-a.x,z-a.z)<a.r+PLAYER_RADIUS&&feet<a.y+a.h&&feet+PLAYER_HEIGHT>a.y)}
- function stepWorld(x,z,dx,dz,feet){let X=x+dx,Z=z+dz,ground=digSupport(X,Z,feet),old=digSupport(x,z,feet);if(ground===null||old===null||ground<1||Math.hypot(dx,dz)<1e-8)return null;let boxes=nearbyBoxes(X,Z),h=supportAt(X,Z,feet,ground,boxes);if(!excavation.has(excKey(x,z))&&!excavation.has(excKey(X,Z))&&h===ground&&feet<=old+.05&&Math.abs(ground-old)>Math.hypot(dx,dz)*(regionalWaterAt(X,Z)||regionalWaterAt(x,z)?2.0:1.2)+.04)return null;if(h-feet>.38||feet-h>1.35||dugBodyBlocked(X,Z,h)||bodyBlocked(X,Z,h,boxes,naturalObstacles(X,Z)))return null;return {x:X,z:Z,h}}
+ function stepWorld(x,z,dx,dz,feet){
+  let X=x+dx,Z=z+dz,ground=digSupport(X,Z,feet),old=digSupport(x,z,feet);
+  const wNext=riverAt(X,Z),wCur=riverAt(x,z),inWater=wNext||wCur;
+  if(ground===null||old===null||(!wNext&&ground<1)||Math.hypot(dx,dz)<1e-8)return null;
+  let boxes=nearbyBoxes(X,Z),h=supportAt(X,Z,feet,ground,boxes);
+  const swimming=Boolean((wCur&&wCur.depth>SWIM_DEPTH)||(wNext&&wNext.depth>SWIM_DEPTH));
+  if(!swimming&&!excavation.has(excKey(x,z))&&!excavation.has(excKey(X,Z))&&h===ground&&feet<=old+.05&&Math.abs(ground-old)>Math.hypot(dx,dz)*(inWater?2.4:1.2)+.04)return null;
+  const climbRef=swimming?Math.max(feet,(wCur?.head??wNext?.head??feet)-.65):feet;
+  if(h-climbRef>(swimming?.62:.38)||(!swimming&&feet-h>1.35)||dugBodyBlocked(X,Z,h)||bodyBlocked(X,Z,h,boxes,naturalObstacles(X,Z)))return null;
+  return {x:X,z:Z,h}
+ }
  function walkConstruction(x,z,dx,dz){let h=playerFeet??localHeight(x,z);if(h===null)return null;return stepWorld(x,z,dx,dz,h)||stepWorld(x,z,dx,0,h)||stepWorld(x,z,0,dz,h)}
  function constructionRay(){let feet=playerFeet??localHeight(focus.x,focus.z);if(feet===null)return null;let origin=archMode?camera.position.toArray():[focus.x,feet+PLAYER_EYE_HEIGHT,focus.z],d=archMode?camera.getWorldDirection(new THREE.Vector3()).toArray():[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)],best=null,max=archMode?55:7.6;
    for(let {s,b,ps} of nearbyBoxes(focus.x,focus.z,archMode?65:10)){let hit=ps?polyRay(ps,origin,d,best?best.t:max):boxRay(b,origin,d,best?best.t:max);let normal=hit?.normal||(hit?.face>=0?b.a[hit.face].map(v=>v*hit.sign):null);if(hit&&hit.t>.05&&normal)best={t:hit.t,s,b,normal,point:origin.map((v,i)=>v+d[i]*hit.t)}}
@@ -3572,7 +3645,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  const ALL_BIOMES=['Litoral','Bosque costero','Bosque húmedo','Karso húmedo','Bosque de transición','Bosque seco','Bosque nuboso'];
  const sound=createSoundscape();
  let atmosphere=null,shrines=null,fireFlameMat=null,atmoState={nearFire:null,nearShelter:null,day:1,night:0,twilight:0};
- let preferredTravelMode=true,calmLevel=100,selectedOrigin='mameyes',currentOriginId='mameyes',resting=false;
+ let preferredTravelMode=true,calmLevel=100,selectedOrigin='loiza',currentOriginId='loiza',resting=false;
  let discoveries=new Set(),minorEchoCoords=[],playerCamps=[],activeCampId=null,explorationTrail=[],visitedBiomes=new Set();
  let distanceWalked=0,maxAltitude=0,lastTrailPos=null,lastStepPos=null,nearbyResonance=null,lastCompassCheck=0;
 
@@ -3637,7 +3710,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
    const sel=$('originSelect');sel.replaceChildren();
    for(const o of AWAKENING_ORIGINS){const opt=document.createElement('option');opt.value=o.id;opt.textContent=o.name+' — '+o.region;sel.append(opt)}
    sel.value=selectedOrigin;
-   const sync=()=>{selectedOrigin=sel.value;const o=AWAKENING_ORIGINS.find(x=>x.id===selectedOrigin)||AWAKENING_ORIGINS[0];$('originHint').textContent=o.whisper};
+   const sync=()=>{selectedOrigin=sel.value;const o=AWAKENING_ORIGINS.find(x=>x.id===selectedOrigin)||AWAKENING_ORIGINS[0];$('originHint').textContent=o.whisper||o.region};
    sel.onchange=sync;sync();
  }
 
@@ -3701,7 +3774,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
    $('compassHeading').textContent=compassCardinal(deg)+' · '+String(Math.round(deg)%360).padStart(3,'0')+'°'
  }
 
- function updateGameHUD(){if(!manifest)return;refreshQuick();let h=localHeight(focus.x,focus.z)??overviewHeight(focus.x,focus.z)??0,b=ancestralBiome(h,focus.x,focus.z);if(playing()){visitedBiomes.add(b);if(h>maxAltitude)maxAltitude=h}$('biomeLabel').textContent=b;$('gameInventory').textContent='Madera '+gameInventory.wood+' · Piedra '+gameInventory.stone+' · Fibra '+gameInventory.fiber+' · Fruta '+gameInventory.food+' · Tierra '+gameInventory.dirt;$('digInfo').textContent='Tierra: '+gameInventory.dirt+' · Volúmenes excavados: '+digCount;$('hydrationBar').value=waterNeed;$('hydrationText').textContent=Math.round(waterNeed);let mood=atmoState.nearFire?'Junto al fuego · [H] descansar':atmoState.nearShelter?'Bajo refugio · [H] descansar':'Exploración pacífica';$('gameVitals').textContent='Día '+(weatherDay+1)+' · '+mood;for(let [id,k] of [['countWood','wood'],['countStone','stone'],['countFiber','fiber'],['countFood','food']])$(id).textContent=gameInventory[k];$('hudInfo').textContent=Math.floor(gameClock/60).toString().padStart(2,'0')+':'+Math.floor(gameClock%60).toString().padStart(2,'0')+(mobileGoal?' · '+walkStatus:'')}
+ function updateGameHUD(){if(!manifest)return;refreshQuick();let h=localHeight(focus.x,focus.z)??overviewHeight(focus.x,focus.z)??0,b=ancestralBiome(h,focus.x,focus.z),w=playing()?riverAt(focus.x,focus.z):null;if(playing()){visitedBiomes.add(b);if(h>maxAltitude)maxAltitude=h}$('biomeLabel').textContent=w?.river?.name?w.river.name+' · '+b:b;$('gameInventory').textContent='Madera '+gameInventory.wood+' · Piedra '+gameInventory.stone+' · Fibra '+gameInventory.fiber+' · Fruta '+gameInventory.food+' · Tierra '+gameInventory.dirt;$('digInfo').textContent='Tierra: '+gameInventory.dirt+' · Volúmenes excavados: '+digCount;$('hydrationBar').value=waterNeed;$('hydrationText').textContent=Math.round(waterNeed);let mood=w&&w.depth>SWIM_DEPTH?'Nadando · corriente '+(w.speed||0).toFixed(1)+' m/s':w&&w.depth>.18?'Vadeando ('+w.depth.toFixed(1)+' m)':atmoState.nearFire?'Junto al fuego · [H] descansar':atmoState.nearShelter?'Bajo refugio · [H] descansar':'Exploración pacífica';$('gameVitals').textContent='Día '+(weatherDay+1)+' · '+mood;for(let [id,k] of [['countWood','wood'],['countStone','stone'],['countFiber','fiber'],['countFood','food']])$(id).textContent=gameInventory[k];$('hudInfo').textContent=Math.floor(gameClock/60).toString().padStart(2,'0')+':'+Math.floor(gameClock%60).toString().padStart(2,'0')+(mobileGoal?' · '+walkStatus:'')}
  function initGame(){for(let [id,fn] of [['gatherGame',gatherGame],['drinkGame',drinkGame]])$(id).onclick=()=>{fn();focusWorld()};const seaMat=atmosphere?createOceanMaterial(THREE,atmosphere.shared):new THREE.MeshStandardMaterial({color:0x318c99,transparent:true,opacity:.76,roughness:.30,metalness:.05,depthWrite:false,side:THREE.DoubleSide});sea=new THREE.Mesh(new THREE.PlaneGeometry(8192*5,8192*5),seaMat);sea.rotation.x=-Math.PI/2;sea.renderOrder=2;sea.visible=false;scene.add(sea);updateGameHUD()}
 
  let screenState='menu',activeSlot=0,saveSlots=[null,null,null,null],slotMode='new',confirmSlot=0,gameReady=false,detailInitPromise=null;
@@ -3711,7 +3784,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  function renderSlots(){let host=$('slotList');host.replaceChildren();for(let n=1;n<=3;n++){let p=saveSlots[n],b=document.createElement('button'),title=document.createElement('strong'),info=document.createElement('small');title.textContent='Partida '+n+(p?'':' · Vacía');let extra=p?.game?.discoveries?.length?' · '+p.game.discoveries.filter(d=>!d.startsWith('echo:')).length+'/'+MYTH_SANCTUARIES.length+' mitos':'';info.textContent=p?((p.savedAt?new Date(p.savedAt).toLocaleString():'Partida guardada')+extra):'Nuevo mundo';b.append(title,info);b.disabled=slotMode==='load'&&!p;b.onclick=()=>{if(slotMode==='new'&&p&&confirmSlot!==n){confirmSlot=n;$('menuStatus').textContent='La partida '+n+' será reemplazada. Pulsa de nuevo para confirmar.';title.textContent='Confirmar reemplazo · Partida '+n;return}void launchSlot(n,slotMode==='new')};host.append(b)}}
  function resetGameState(){trimUndo.length=0;trimTarget=null;archMode=0;solidCache=new WeakMap();jointSolids=[];if(jointMesh){disposePiece(jointMesh);jointMesh=null}if(shrines)shrines.clear();forecastCache=null;restoreGame({version:1,inventory:{wood:0,stone:0,fiber:0,food:0,dirt:0},harvested:[],structures:[],water:100,calm:100,clock:435,travelMode:true,origin:selectedOrigin,discoveries:[],minorEchoes:[],camps:[],activeCampId:null,trail:[],visitedBiomes:[],distanceWalked:0,maxAltitude:0});saved=null;if(riverModel)resetRiverModel(riverModel)}
  async function launchSlot(n,isNew){if(!gameReady||screenState==='loading')return;sound.unlock();let origin=AWAKENING_ORIGINS.find(o=>o.id===selectedOrigin)||AWAKENING_ORIGINS[0];let startCoord=isNew?(origin.x===null?pickRandomOrigin(overviewData,manifest.overview.width,manifest.overview.height,manifest.overview.step):origin):null;let p=isNew?{x:startCoord.x,z:startCoord.z,yaw:startCoord.yaw??0,pitch:-.14,mode:'third'}:saveSlots[n];if(!p)return;setScreen('loading');$('slotMenu').hidden=true;$('menuHome').hidden=true;$('menuStatus').textContent='Cargando terreno y naturaleza…';activeSlot=n;resetGameState();if(!isNew){saved=p;if(p.game)restoreGame(p.game);else preferredTravelMode=p.mode!=='walk'}else{currentOriginId=origin.id;preferredTravelMode=true}
- try{if(detailInitPromise)await detailInitPromise;if(detailPatch&&insidePatch(detailPatch,p.x,p.z))await loadDetail();fly(p.x,p.z);await enterWalk(p.mode==='walk'?'walk':'third',p);if(!['walk','third'].includes(mode))throw Error(walkStatus||'No se encontró suelo firme');lastStepPos={x:focus.x,z:focus.z};if(!explorationTrail.length){explorationTrail.push({x:focus.x,z:focus.z});lastTrailPos={x:focus.x,z:focus.z}}setScreen('play');updateStructures();updateGameHUD();notice(isNew?(origin.name+' — '+origin.whisper):(touch?'Toca el suelo para caminar · arrastra para mirar':'Explora libremente.'));await savePosition(false)}catch(e){activeSlot=0;overview();setScreen('menu');showHome();$('menuStatus').textContent='No se pudo iniciar: '+e.message}}
+ try{if(detailInitPromise)await detailInitPromise;if(detailPatch&&insidePatch(detailPatch,p.x,p.z))await loadDetail();fly(p.x,p.z);await enterWalk(p.mode==='walk'?'walk':'third',p);if(!['walk','third'].includes(mode))throw Error(walkStatus||'No se encontró suelo firme');lastStepPos={x:focus.x,z:focus.z};if(!explorationTrail.length){explorationTrail.push({x:focus.x,z:focus.z});lastTrailPos={x:focus.x,z:focus.z}}setScreen('play');updateStructures();updateGameHUD();notice(isNew?(origin.name+' — '+(origin.whisper||origin.region)):(touch?'Toca el suelo para caminar · arrastra para mirar':'Explora libremente.'));await savePosition(false)}catch(e){activeSlot=0;overview();setScreen('menu');showHome();$('menuStatus').textContent='No se pudo iniciar: '+e.message}}
  function toggleBuild(){if(!playing())return;digMode=false;$('digPanel').hidden=true;syncBuildRotation();let open=$('buildPanel').hidden;$('inventoryPanel').hidden=true;$('buildPanel').hidden=!open;focusWorld()}
  function toggleInventory(){if(!playing())return;digMode=false;$('digPanel').hidden=true;let open=$('inventoryPanel').hidden;$('buildPanel').hidden=true;$('inventoryPanel').hidden=!open;focusWorld()}
  function toggleCamera(){if(!playing())return;cancelMobileWalk();clearPlacement();if(archMode){archMode=0;$('architectHint').hidden=true;$('architectBtn').textContent='Arquitecto [K]'}mode=mode==='walk'?'third':'walk';if(mode==='walk'&&travelMode)setTravelMode(false);if(touch&&mode==='third')pitch=clamp(pitch,-1.28,-.22);buttons();positionCamera();focusWorld()}
@@ -3743,10 +3816,14 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  function updateStructures(){if(gameDirty)invalidateConstruction();else if(!jointCenter||Math.hypot(focus.x-jointCenter.x,focus.z-jointCenter.z)>200)renderJointRegion();let keep=new Set();for(let s of structures){if(Math.hypot(s.x-focus.x,s.z-focus.z)>700)continue;keep.add(s.id);if(!structureMeshes.has(s.id)){let g=createStructure(s);scene.add(g);structureMeshes.set(s.id,g)}else structureMeshes.get(s.id).visible=true}for(let [id,g] of structureMeshes)if(!keep.has(id)){scene.remove(g);for(let m of g.children)if(!m.userData.sharedGeo)m.geometry.dispose();for(let m of g.userData.mats)m.dispose();structureMeshes.delete(id)}gameDirty=false}
  function updateAncestral(dt,elapsed=0){
    naturalWaterClock.value+=dt;gameTime+=dt;gameClock+=dt*.65;if(gameClock>=1440){gameClock-=1440;weatherDay++}
+   const rainNow=weatherState?.rain||0;
+   const targetStage=rainNow>.2?clamp((rainNow-.15)*1.15,0,1):0;
+   riverRainStage=clamp(riverRainStage+(targetStage-riverRainStage)*Math.min(1,dt*(targetStage>riverRainStage?.045:.014)),0,1);
+   riverRainStageUniform.value=riverRainStage;
    if(playing()){
      waterNeed=Math.max(15,waterNeed-dt*.008);
      const warm=atmoState.nearFire||atmoState.nearShelter;
-     calmLevel=clamp(calmLevel+(warm?dt*.45:weatherState?.rain>.45?-dt*.05:dt*.03),25,100);
+     calmLevel=clamp(calmLevel+(warm?dt*.45:rainNow>.45?-dt*.05:dt*.03),25,100);
      if(lastStepPos){const stepD=Math.hypot(focus.x-lastStepPos.x,focus.z-lastStepPos.z);if(stepD>.05&&stepD<60)distanceWalked+=stepD}
      lastStepPos={x:focus.x,z:focus.z};
      if(!lastTrailPos||Math.hypot(focus.x-lastTrailPos.x,focus.z-lastTrailPos.z)>=45){
@@ -3762,96 +3839,300 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
    if(sea){sea.visible=true;sea.position.set(focus.x,.02,focus.z)}
    if(gameDirty||gameTime>1){gameTime=0;updateStructures();for(let [k,o] of groups)requestNaturalRivers(k,o)}
  }
- // Regional hydrography: meter-resolution incised terrain, derived from NHD centerlines.
- // Widths/depths are procedural estimates, not measured bathymetry. Mameyes pilot remains separate.
- const naturalPending=new Map(),naturalFail=new Map(),naturalCache=new Map(),naturalWaterClock={value:0};
+ // Realistic Puerto Rico major river registry & regional hydrography engine.
+ // Uses real USGS NHD centerlines (460/558/334) + real river polygons (460), excludes modern canals (336),
+ // enforces strictly downhill isotonic profiles, Manning flow velocities, estuary flaring, and rain surge.
+ const PR_RIVERS=[
+  {
+   id:'loiza',
+   name:'Río Grande de Loíza',
+   match:['rio grande de loiza'],
+   regime:'alluvial_north',
+   lengthKm:71.1,
+   minWidth:4.5,
+   maxWidth:120,
+   depthScale:1.0,
+   maxDepth:2.8,
+   roughness:.036,
+   rainSurge:.65,
+   mapPath:[[164366,70189],[165794,70376],[167080,69777],[167869,68896],[167304,68099],[167548,67495],[167307,66815],[167703,66069],[168111,66095],[167794,65730],[168553,63819],[168176,63585],[168344,62344],[168802,62016],[168633,61155],[168929,61026],[168955,60626],[169783,60932],[170283,60501],[170146,59980],[170677,58802],[170012,58413],[170231,57966],[169527,57943],[168530,57297],[167570,57289],[167141,56708],[166448,56880],[166346,55652],[165191,55324],[164856,54834],[165468,53890],[165322,53109],[164814,52644],[165215,52019],[164923,50584],[165530,50193],[165493,49204],[164497,48227],[163326,47710],[163523,46881],[163213,46546],[163476,46138],[164680,45561],[164237,44847],[165033,44174],[164896,42954],[165578,42692],[166482,41672],[165505,40375],[167817,39919],[168376,40159],[169232,39650],[170125,39955],[170547,38450],[171748,38535],[171709,37894],[172137,37296],[173051,37685],[174814,37189],[175612,37581],[176718,37395],[176709,37115],[175831,36750],[175950,35885],[179578,31485]]
+  }
+ ];
+ const PR_RIVER_BY_ID=new Map(PR_RIVERS.map(r=>[r.id,r]));
+ function matchMajorRiver(name){
+  if(!name)return null;
+  const n=normalizeHydro(name).trim();
+  for(const r of PR_RIVERS)if(r.match.some(m=>n===m||n.includes(m)))return r;
+  return null;
+ }
+ const naturalPending=new Map(),naturalFail=new Map(),naturalCache=new Map(),naturalWaterClock={value:0},riverRainStageUniform={value:0};
  const RIVER_GRID=1,RIVER_CELL=32,RIVER_N=33,RIVER_BIN=32;
- let lastRegionalBuild=0,regionalRevision=0;
+ let lastRegionalBuild=0,regionalRevision=0,riverRainStage=0;
  function regionalCellKey(x,z){return regionKey(x,z,32)}
- function regionalRiverFeature(f){return f.kind==='line'&&f.type===460&&[46006,46003,46007].includes(f.code)&&!/canal|acequia/i.test(f.name||'')}
- function regionalWidth(f){return f.code===46003||f.code===46007?(f.name?2.5:1.7):f.mainPath?(f.name?12:4.5):f.name?6.5:2.4}
- function regionalIndex(features,ox,oz,height){
-  const bins=new Map(),segments=[];
+ function regionalRiverFeature(f){
+  if(f.kind!=='line'||f.type===336||/canal|acequia/i.test(f.name||''))return false;
+  if(f.type===460&&[46006,46003,46007].includes(f.code))return true;
+  if((f.type===558&&f.code===55800)||(f.type===334&&f.code===33400))return Boolean(matchMajorRiver(f.name));
+  return false;
+ }
+ function regionalWidth(f,river,elev){
+  if(river){
+   if(elev>240)return clamp(river.minWidth+(450-elev)/70,river.minWidth,10);
+   if(elev>65)return mix(20,9.5,clamp((elev-65)/175,0,1));
+   if(elev>10)return mix(34,20,clamp((elev-10)/55,0,1));
+   return mix(62,34,clamp(elev/10,0,1));
+  }
+  return f.code===46003||f.code===46007?(f.name?2.5:1.7):f.mainPath?(f.name?12:4.5):f.name?6.5:2.4
+ }
+ function buildPoly460Bins(features,ox,oz){
+  const bins=new Map(),cell=128;
   for(const f of features){
-   if(!regionalRiverFeature(f)||!Array.isArray(f.coordinates))continue;
-   const a=f.coordinates,base=regionalWidth(f);
-   for(let i=1;i<a.length;i++){
-    const x0=ox+a[i-1][0],z0=oz+a[i-1][1],x1=ox+a[i][0],z1=oz+a[i][1],dx=x1-x0,dz=z1-z0,L=Math.hypot(dx,dz);if(L<.05)continue;
-    const n=Math.ceil(L/8),ux=dx/L,uz=dz/L;
-    for(let j=0;j<n;j++){
-     const t=j/n,u=(j+1)/n,x=x0+dx*t,z=z0+dz*t,X=x0+dx*u,Z=z0+dz*u;
-     const h=height(x,z),H=height(X,Z);if(h===null||H===null||Math.max(h,H)<=0)continue;
-     const grade=Math.abs(H-h)/Math.max(.05,L/n),fast=smooth(.035,.35,grade);
-     function section(x,z,y){
-      const v=coverNoise(x,z,63,840),pool=coverNoise(x,z,23,841);
-      const width=Math.max(1.6,base*(.83+.38*v)*(1-.20*fast));
-      const depth=clamp((.12+width*.075)*(.78+.55*pool)*(1-.25*fast),.17,1.65);
-      const bank=clamp(width*.43+.75,1.1,6.5);
-      const free=clamp(depth*.37,.09,.43);
-      const l=height(x-uz*width*.5,z+ux*width*.5),r=height(x+uz*width*.5,z-ux*width*.5);
-      const head=Math.max(.015,Math.min(y-free,(l??y)+.12,(r??y)+.12));
-      return {width,depth,bank,head}
-     }
-     const A=section(x,z,h),B=section(X,Z,H),reach=Math.max(A.width/2+A.bank,B.width/2+B.bank)+1.5;
-     // NHD direction is retained when known; otherwise infer local downhill direction.
-     const sign=f.flowdir===1?1:(H>h?-1:1),q={x,z,X,Z,A,B,ux:ux*sign,uz:uz*sign,fast,reach};
-     segments.push(q);
-     for(let iz=Math.floor((Math.min(z,Z)-reach)/32);iz<=Math.floor((Math.max(z,Z)+reach)/32);iz++)for(let ix=Math.floor((Math.min(x,X)-reach)/32);ix<=Math.floor((Math.max(x,X)+reach)/32);ix++){
-      const k=ix+','+iz;let list=bins.get(k);if(!list)bins.set(k,list=[]);list.push(q)
+   if(f.kind!=='polygon'||f.type!==460||!Array.isArray(f.coordinates))continue;
+   const rings=Array.isArray(f.coordinates[0]?.[0])?f.coordinates:[f.coordinates];
+   for(const ring of rings){
+    for(let i=1;i<ring.length;i++){
+     const ax=ox+ring[i-1][0],az=oz+ring[i-1][1],bx=ox+ring[i][0],bz=oz+ring[i][1];
+     const seg=[ax,az,bx,bz];
+     const x0=Math.floor(Math.min(ax,bx)/cell),x1=Math.floor(Math.max(ax,bx)/cell);
+     const z0=Math.floor(Math.min(az,bz)/cell),z1=Math.floor(Math.max(az,bz)/cell);
+     for(let iz=z0;iz<=z1;iz++)for(let ix=x0;ix<=x1;ix++){
+      const k=ix+','+iz;let list=bins.get(k);if(!list)bins.set(k,list=[]);list.push(seg);
      }
     }
    }
-  }return {bins,segments}
+  }
+  return bins;
+ }
+ function polyHalfWidthAt(x,z,polyBins,maxSearch=90){
+  if(!polyBins.size)return null;
+  const cx=Math.floor(x/128),cz=Math.floor(z/128);
+  let best=maxSearch*maxSearch;
+  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
+   const list=polyBins.get((cx+dx)+','+(cz+dz));if(!list)continue;
+   for(const s of list){
+    const ux=s[2]-s[0],uz=s[3]-s[1],l2=ux*ux+uz*uz;
+    const t=l2>1e-6?clamp(((x-s[0])*ux+(z-s[1])*uz)/l2,0,1):0;
+    const ex=x-s[0]-ux*t,ez=z-s[1]-uz*t,d2=ex*ex+ez*ez;
+    if(d2<best)best=d2;
+   }
+  }
+  return best<maxSearch*maxSearch?Math.sqrt(best):null;
+ }
+ function chainRiverPolylines(items){
+  const used=new Uint8Array(items.length),chains=[];
+  for(let i=0;i<items.length;i++){
+   if(used[i])continue;
+   used[i]=1;
+   let pts=items[i].pts.slice();
+   const flowdir=items[i].flowdir,river=items[i].river,feat=items[i].f;
+   if(river){
+    let grew=true;
+    while(grew){
+     grew=false;
+     const tail=pts[pts.length-1],head=pts[0];
+     let bestNext=-1,bestNextD=14,bestPrev=-1,bestPrevD=14;
+     for(let j=0;j<items.length;j++){
+      if(used[j]||items[j].river!==river)continue;
+      const jp=items[j].pts;
+      const dn=Math.hypot(jp[0][0]-tail[0],jp[0][1]-tail[1]);
+      if(dn<bestNextD){bestNextD=dn;bestNext=j}
+      const dp=Math.hypot(jp[jp.length-1][0]-head[0],jp[jp.length-1][1]-head[1]);
+      if(dp<bestPrevD){bestPrevD=dp;bestPrev=j}
+     }
+     if(bestNext>=0){used[bestNext]=1;pts.push(...items[bestNext].pts.slice(1));grew=true}
+     else if(bestPrev>=0){used[bestPrev]=1;pts=[...items[bestPrev].pts.slice(0,-1),...pts];grew=true}
+    }
+   }
+   chains.push({pts,flowdir,river,f:feat});
+  }
+  return chains;
+ }
+ function medianSmooth(arr,radius=2){
+  const out=new Array(arr.length);
+  for(let i=0;i<arr.length;i++){
+   const win=[];
+   for(let j=Math.max(0,i-radius);j<=Math.min(arr.length-1,i+radius);j++)win.push(arr[j]);
+   win.sort((a,b)=>a-b);out[i]=win[win.length>>1];
+  }
+  return out;
+ }
+ function regionalIndex(features,ox,oz,height){
+  const bins=new Map(),segments=[],polyBins=buildPoly460Bins(features,ox,oz),rawItems=[];
+  let maxReach=36;
+  for(const f of features){
+   if(!regionalRiverFeature(f)||!Array.isArray(f.coordinates)||f.coordinates.length<2)continue;
+   const river=matchMajorRiver(f.name);
+   const pts=[];
+   for(const c of f.coordinates){
+    const x=ox+c[0],z=oz+c[1];
+    if(!pts.length||Math.hypot(x-pts[pts.length-1][0],z-pts[pts.length-1][1])>.2)pts.push([x,z]);
+   }
+   if(pts.length>=2)rawItems.push({pts,flowdir:f.flowdir,river,f});
+  }
+  const chains=chainRiverPolylines(rawItems);
+  for(const ch of chains){
+   const river=ch.river,stepTarget=river?12:8;
+   const st=[];
+   let dist=0;
+   for(let i=1;i<ch.pts.length;i++){
+    const x0=ch.pts[i-1][0],z0=ch.pts[i-1][1],x1=ch.pts[i][0],z1=ch.pts[i][1],dx=x1-x0,dz=z1-z0,L=Math.hypot(dx,dz);
+    if(L<.05)continue;
+    const n=Math.max(1,Math.ceil(L/stepTarget));
+    for(let j=0;j<n;j++){
+     const t=j/n,x=x0+dx*t,z=z0+dz*t,raw=height(x,z);
+     if(raw!==null)st.push({x,z,s:dist+L*t,raw});
+    }
+    dist+=L;
+   }
+   const lastPt=ch.pts[ch.pts.length-1],lastRaw=height(lastPt[0],lastPt[1]);
+   if(lastRaw!==null)st.push({x:lastPt[0],z:lastPt[1],s:dist,raw:lastRaw});
+   if(st.length<2)continue;
+   // Orient downhill if NHD flowdir isn't explicitly downstream (1).
+   if(ch.flowdir!==1&&st[0].raw<st[st.length-1].raw){
+    st.reverse();let acc=0;st[0].s=0;
+    for(let i=1;i<st.length;i++){acc+=Math.hypot(st[i].x-st[i-1].x,st[i].z-st[i-1].z);st[i].s=acc}
+   }
+   if(!river&&Math.max(...st.map(p=>p.raw))<=0)continue;
+   // Smooth DEM elevations along the reach and enforce strictly downhill water surface.
+   const rawHeads=[],widths=[];
+   for(let i=0;i<st.length;i++){
+    const p=st[i],prev=st[Math.max(0,i-1)],next=st[Math.min(st.length-1,i+1)];
+    let tx=next.x-prev.x,tz=next.z-prev.z,tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;
+    p.ux=tx;p.uz=tz;
+    let w=regionalWidth(ch.f,river,Math.max(0,p.raw));
+    if(river){
+     const phw=polyHalfWidthAt(p.x,p.z,polyBins,river.maxWidth*.75);
+     if(phw!==null&&phw>=2.2)w=clamp(phw*2,river.minWidth,river.maxWidth);
+    }
+    const v=coverNoise(p.x,p.z,63,840);
+    w=river?clamp(w*(.92+.16*v),river.minWidth,river.maxWidth):Math.max(1.6,w*(.83+.38*v));
+    widths.push(w);
+   }
+   const smoothWidths=medianSmooth(widths,river?3:1);
+   for(let i=0;i<st.length;i++){
+    const p=st[i],w=smoothWidths[i];
+    const l=height(p.x-p.uz*w*.52,p.z+p.ux*w*.52),r=height(p.x+p.uz*w*.52,p.z-p.ux*w*.52);
+    const bankMin=Math.min(p.raw,l??p.raw,r??p.raw);
+    let hEst;
+    if(river&&p.raw<=.65){
+     // Coastal plain and tidal estuary: keep surface gently above sea plane (y=0.02) tapering to ocean.
+     hEst=Math.max(.055,p.raw*.25+.055);
+    }else{
+     const free=river?clamp(.22+w*.012,.22,.68):clamp(.12+w*.02,.09,.40);
+     hEst=Math.max(.04,Math.min(p.raw-free,bankMin+.12));
+    }
+    rawHeads.push(hEst);
+   }
+   const smoothHeads=isotonicDown(medianSmooth(rawHeads,river?2:1));
+   // Build per-station hydraulics (riffle/pool cycles + Manning velocity)
+   const sections=[];
+   for(let i=0;i<st.length;i++){
+    const p=st[i],head=smoothHeads[i];
+    const i0=Math.max(0,i-2),i1=Math.min(st.length-1,i+2);
+    const span=Math.max(1,st[i1].s-st[i0].s);
+    const slope=clamp((smoothHeads[i0]-smoothHeads[i1])/span,.00018,.42);
+    // Natural riffle/run/pool rhythm along river distance
+    const rp=.5+.5*Math.sin(p.s*(river?.024:.055)+1.3*Math.sin(p.s*.007));
+    const pool=rp*rp*(3-2*rp);
+    const fastSlope=smooth(.008,.12,slope);
+    let width=smoothWidths[i]*(river?(.92+.18*pool)*(1-.14*fastSlope):(1-.20*fastSlope));
+    let depth;
+    if(river){
+     const baseDep=clamp(.38+Math.pow(width,.56)*.22,.45,river.maxDepth);
+     const estuaryBoost=p.raw<=1.0?mix(1.22,1.0,clamp(p.raw,0,1)):1.0;
+     depth=clamp(baseDep*(.74+.48*pool)*(1-.22*fastSlope)*estuaryBoost*river.depthScale,.32,river.maxDepth);
+    }else{
+     const pNoise=coverNoise(p.x,p.z,23,841);
+     depth=clamp((.12+width*.075)*(.78+.55*pNoise)*(1-.25*fastSlope),.17,1.65);
+    }
+    // Manning velocity v = (1/n) * R^(2/3) * S^(1/2)
+    const R=(width*depth*.68)/Math.max(.5,width+2*depth);
+    const n=(river?river.roughness:.048)+.028*smooth(.015,.14,slope);
+    const speed=clamp((1/n)*Math.pow(Math.max(.05,R),2/3)*Math.sqrt(slope),.14,3.4);
+    const fast=clamp(fastSlope*.72+smooth(.72,2.25,speed)*.45,0,1);
+    const extraCut=Math.max(0,p.raw-head);
+    const bank=river?clamp(width*.36+1.6+extraCut*1.1,2.2,24):clamp(width*.43+.75+extraCut*.8,1.1,9);
+    sections.push({width,depth,bank,head,speed,fast});
+   }
+   for(let i=1;i<st.length;i++){
+    const p0=st[i-1],p1=st[i];
+    if(!river&&Math.max(p0.raw,p1.raw)<=0)continue;
+    if(river&&Math.max(p0.raw,p1.raw)<-3.5)continue;
+    const dx=p1.x-p0.x,dz=p1.z-p0.z,L=Math.hypot(dx,dz);if(L<.05)continue;
+    const A=sections[i-1],B=sections[i],reach=Math.max(A.width/2+A.bank,B.width/2+B.bank)+1.5;
+    if(reach>maxReach)maxReach=reach;
+    const q={x:p0.x,z:p0.z,X:p1.x,Z:p1.z,A,B,ux:dx/L,uz:dz/L,fast:(A.fast+B.fast)*.5,speed:(A.speed+B.speed)*.5,reach,river};
+    segments.push(q);
+    for(let iz=Math.floor((Math.min(p0.z,p1.z)-reach)/32);iz<=Math.floor((Math.max(p0.z,p1.z)+reach)/32);iz++)for(let ix=Math.floor((Math.min(p0.x,p1.x)-reach)/32);ix<=Math.floor((Math.max(p0.x,p1.x)+reach)/32);ix++){
+     const k=ix+','+iz;let list=bins.get(k);if(!list)bins.set(k,list=[]);list.push(q);
+    }
+   }
+  }
+  return {bins,segments,maxReach}
  }
  function regionalCandidates(x,z){
   const i=Math.floor(x/8192),j=Math.floor(z/8192),key=Math.floor(x/32)+','+Math.floor(z/32),out=[];
   for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
-   if(dx&&Math.abs(x-(i+(dx>0?1:0))*8192)>40||dz&&Math.abs(z-(j+(dz>0?1:0))*8192)>40)continue;
-   const list=groups.get((i+dx)+'_'+(j+dz))?.userData.regionalIndex?.bins.get(key);if(list)out.push(...list)
-  }return out
+   const idx=groups.get((i+dx)+'_'+(j+dz))?.userData.regionalIndex;if(!idx)continue;
+   const margin=Math.max(40,(idx.maxReach||36)+16);
+   if(dx&&Math.abs(x-(i+(dx>0?1:0))*8192)>margin||dz&&Math.abs(z-(j+(dz>0?1:0))*8192)>margin)continue;
+   const list=idx.bins.get(key);if(list)out.push(...list);
+  }
+  return out
  }
- function regionalWindow(){const radius=touch?160:256,cx=Math.floor(focus.x/64)*64+32,cz=Math.floor(focus.z/64)*64+32;return {x:cx-radius,z:cz-radius,X:cx+radius,Z:cz+radius,key:cx+','+cz}}
+ function regionalWindow(){const radius=touch?192:288,cx=Math.floor(focus.x/64)*64+32,cz=Math.floor(focus.z/64)*64+32;return {x:cx-radius,z:cz-radius,X:cx+radius,Z:cz+radius,key:cx+','+cz}}
  function regionalProfile(x,z,raw,list,win){
-  let result={ground:raw,head:raw,gap:-1,depth:0,bank:0,ux:0,uz:1,fast:0,across:0};
-  if(raw===null||!Number.isFinite(raw)||raw<=0)return result;
-  const taper=smooth(0,32,Math.min(x-win.x,win.X-x,z-win.z,win.Z-z))* (win.dryEdges?smooth(0,6,Math.min(...win.dryEdges.map(e=>e.axis==='x'?Math.abs(x-e.value):Math.abs(z-e.value)))):1);if(taper<=0)return result;
+  let result={ground:raw,head:raw,gap:-1,depth:0,bank:0,ux:0,uz:1,fast:0,speed:0,across:0,river:null};
+  if(raw===null||!Number.isFinite(raw)||raw<-4)return result;
+  const taper=smooth(0,32,Math.min(x-win.x,win.X-x,z-win.z,win.Z-z))*(win.dryEdges?smooth(0,6,Math.min(...win.dryEdges.map(e=>e.axis==='x'?Math.abs(x-e.value):Math.abs(z-e.value)))):1);if(taper<=0)return result;
   let score=Infinity;
   for(const s of list){
+   if(!s.river&&raw<=0)continue;
    const dx=s.X-s.x,dz=s.Z-s.z,L2=dx*dx+dz*dz,t=clamp(((x-s.x)*dx+(z-s.z)*dz)/Math.max(.00001,L2),0,1);
    const d=Math.hypot(x-s.x-dx*t,z-s.z-dz*t),half=mix(s.A.width,s.B.width,t)/2,bank=mix(s.A.bank,s.B.bank,t);
    if(d>=half+bank)continue;
    const dep=mix(s.A.depth,s.B.depth,t),head=mix(s.A.head,s.B.head,t);
-   const p=d/half,bed=head-dep*(1-Math.pow(Math.min(p,1),2.5));
+   const p=d/half;
+   // Natural river cross-section: gentle shallow wading margin near shore, deepening into main channel.
+   const shape=p<=1?(1-Math.pow(p,2.15))*.82+(1-smooth(.65,1,p))*.18:0;
+   const bed=head-dep*shape;
    const profile=p<=1?bed:mix(head,raw,smooth(0,1,(d-half)/bank));
-   const rank=d/half+.08*(head-raw);if(rank>=score)continue;score=rank;
-   const ground=mix(raw,profile,taper),waterHead=mix(raw-.025,head,taper);
+   const rank=p+(s.river?-.12:0)+.04*(head-raw);if(rank>=score)continue;score=rank;
+   const ground=mix(raw,profile,taper),waterHead=mix(Math.max(head,raw-.025),head,taper);
    const gap=Math.min(waterHead-ground,(half-d)*.45,taper-.025);
-   result={ground,head:waterHead,gap,depth:Math.max(0,waterHead-ground),bank:(1-smooth(half,half+bank,d))*taper,ux:s.ux,uz:s.uz,fast:s.fast,across:clamp(p,0,1)}
-  }return result
+   const speed=mix(s.A.speed,s.B.speed,t),fast=mix(s.A.fast,s.B.fast,t);
+   result={ground,head:waterHead,gap,depth:Math.max(0,waterHead-ground),bank:(1-smooth(half,half+bank,d))*taper,ux:s.ux,uz:s.uz,fast,speed,across:clamp(p,0,1),river:s.river}
+  }
+  return result
  }
  function regionalGroundColor(h,x,z,p){
   const base=rgb(h,x,z),v=coverNoise(x,z,3.5,845),stone=coverNoise(x,z,1.9,846);
-  const gravel=[.29+v*.16,.25+v*.14,.18+v*.12],wet=[.16+stone*.11,.145+stone*.10,.105+stone*.08];
-  const c=p.gap>0?wet:gravel;return base.map((b,i)=>{const v=mix(b,c[i],clamp(p.bank*.9,0,1));return Number.isFinite(v)?clamp(v,0,1):b})
+  const alluvial=p.river&&h<35?1:0;
+  const gravel=alluvial?[.36+v*.14,.31+v*.12,.22+v*.10]:[.29+v*.16,.25+v*.14,.18+v*.12];
+  const wet=alluvial?[.19+stone*.09,.17+stone*.08,.12+stone*.06]:[.16+stone*.11,.145+stone*.10,.105+stone*.08];
+  const c=p.gap>0?wet:gravel;return base.map((b,i)=>{const val=mix(b,c[i],clamp(p.bank*.92,0,1));return Number.isFinite(val)?clamp(val,0,1):b})
  }
  function regionalCell(data,ox,oz,x,z,win,list){
-  const h=new Float32Array(RIVER_N*RIVER_N),heads=new Float32Array(h.length),gaps=new Float32Array(h.length),positions=[],colors=[],indices=[],water=[],attrs=[],uv=[];
-  const points=[];
+  const N2=RIVER_N*RIVER_N;
+  const h=new Float32Array(N2),heads=new Float32Array(N2),gaps=new Float32Array(N2),uxArr=new Float32Array(N2),uzArr=new Float32Array(N2),spdArr=new Float32Array(N2),fastArr=new Float32Array(N2);
+  const positions=[],colors=[],indices=[],water=[],attrs=[],uv=[],points=[];
+  let cellRiver=null;
   for(let j=0;j<RIVER_N;j++)for(let i=0;i<RIVER_N;i++){
    const X=x+i,Z=z+j,raw=sampleTerrain(data,257,32,X-ox,Z-oz);if(raw===null)return null;
    const p=regionalProfile(X,Z,raw,list,win),k=j*RIVER_N+i;
-   h[k]=p.ground;heads[k]=p.head;gaps[k]=p.gap;
+   h[k]=p.ground;heads[k]=p.head;gaps[k]=p.gap;uxArr[k]=p.ux;uzArr[k]=p.uz;spdArr[k]=p.speed;fastArr[k]=p.fast;
+   if(p.river&&!cellRiver)cellRiver=p.river;
    const tone=regionalGroundColor(p.ground,X,Z,p);if(!Number.isFinite(p.ground)||!tone.every(Number.isFinite))return null;
    positions.push(X-ox,p.ground,Z-oz);colors.push(...tone);
-   points.push([X-ox,p.head+.012,Z-oz,p.gap,p.depth,p.ux,p.uz,p.fast,p.across])
+   points.push([X-ox,p.head+.015,Z-oz,p.gap,p.depth,p.ux,p.uz,p.fast,p.across,p.speed])
   }
   function clip(a,b,c){
    const tri=[points[a],points[b],points[c]],poly=[];
    for(let i=0;i<3;i++){const p=tri[i],q=tri[(i+1)%3],inside=p[3]>0,next=q[3]>0;if(inside)poly.push(p);if(inside!==next){const t=p[3]/(p[3]-q[3]);poly.push(p.map((v,j)=>mix(v,q[j],t)))}}
-   for(let i=1;i<poly.length-1;i++)for(const p of [poly[0],poly[i],poly[i+1]]){water.push(p[0],p[1],p[2]);attrs.push(p[5],p[6],p[7],p[4]);uv.push(p[8],0)}
+   for(let i=1;i<poly.length-1;i++)for(const p of [poly[0],poly[i],poly[i+1]]){water.push(p[0],p[1],p[2]);attrs.push(p[5],p[6],p[7],p[4]);uv.push(p[8],p[9])}
   }
   for(let j=0;j<32;j++)for(let i=0;i<32;i++){const a=j*RIVER_N+i,b=a+1,c=a+RIVER_N,d=c+1;indices.push(a,c,b,b,c,d);clip(a,c,b);clip(b,c,d)}
-  return {x,z,h,heads,gaps,positions,colors,indices,water,attrs,uv}
+  return {x,z,h,heads,gaps,ux:uxArr,uz:uzArr,speed:spdArr,fast:fastArr,river:cellRiver,positions,colors,indices,water,attrs,uv}
  }
  function regionalCellAt(x,z){
   const o=groups.get(tileKey(x,z));return o?.userData.regionalCells?.get(regionalCellKey(x,z))
@@ -3860,31 +4141,53 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  function regionalWaterAt(x,z){
   const c=regionalCellAt(x,z);if(!c)return null;
   const X=x-c.x,Z=z-c.z,gap=sampleTerrain(c.gaps,RIVER_N,1,X,Z);if(!(gap>.005))return null;
-  const head=sampleTerrain(c.heads,RIVER_N,1,X,Z),bed=sampleTerrain(c.h,RIVER_N,1,X,Z),depth=head-bed;
-  return depth>.015?{head,depth,regional:true}:null
+  const surge=riverRainStage*(c.river?c.river.rainSurge*.26:.12);
+  const head=sampleTerrain(c.heads,RIVER_N,1,X,Z)+surge,bed=sampleTerrain(c.h,RIVER_N,1,X,Z),depth=head-bed;
+  if(!(depth>.015))return null;
+  let ux=sampleTerrain(c.ux,RIVER_N,1,X,Z)??0,uz=sampleTerrain(c.uz,RIVER_N,1,X,Z)??1,ul=Math.hypot(ux,uz)||1;
+  ux/=ul;uz/=ul;
+  const baseSpeed=sampleTerrain(c.speed,RIVER_N,1,X,Z)??.35;
+  const speed=baseSpeed*(1+riverRainStage*.50);
+  const fast=clamp((sampleTerrain(c.fast,RIVER_N,1,X,Z)??0)+riverRainStage*.28,0,1);
+  return {head,depth,ux,uz,speed,fast,river:c.river,regional:true}
  }
  let sharedRegionalWaterMat=null;
  function regionalWaterMaterial(){
   if(sharedRegionalWaterMat)return sharedRegionalWaterMat;
-  return sharedRegionalWaterMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:true,uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),uTime:naturalWaterClock},vertexShader:`
- attribute vec4 riverData; varying vec4 vRiver; varying vec3 vWorld,vLocal; varying float vAcross;
+  return sharedRegionalWaterMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:true,uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),uTime:naturalWaterClock,uRainStage:riverRainStageUniform},vertexShader:`
+ attribute vec4 riverData; varying vec4 vRiver; varying vec3 vWorld,vLocal; varying float vAcross,vSpeed;
  #include <fog_pars_vertex>
- void main(){vRiver=riverData;vLocal=position;vWorld=(modelMatrix*vec4(position,1.)).xyz;vAcross=uv.x;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
+ void main(){vRiver=riverData;vLocal=position;vWorld=(modelMatrix*vec4(position,1.)).xyz;vAcross=uv.x;vSpeed=uv.y;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
  #include <fog_vertex>
  }`,fragmentShader:`
- uniform float uTime; varying vec4 vRiver; varying vec3 vWorld,vLocal; varying float vAcross;
+ uniform float uTime,uRainStage; varying vec4 vRiver; varying vec3 vWorld,vLocal; varying float vAcross,vSpeed;
  #include <fog_pars_fragment>
  float wh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y);}
- void main(){vec2 dir=normalize(vRiver.xy+vec2(.00001));float fast=clamp(vRiver.z,0.,1.),depth=max(0.,vRiver.w);
- vec2 p=vec2(dot(vLocal.xz,vec2(-dir.y,dir.x))*3.,dot(vLocal.xz,dir)*1.5-uTime*(.35+fast*2.2));
- float n=wn(p)+.45*wn(p*2.7),r=sin(p.y*6.+n*6.28);vec3 normal=normalize(vec3(.07*sin(n*6.28),1.,.06*r));vec3 eye=normalize(cameraPosition-vWorld);float fres=pow(1.-abs(dot(normal,eye)),3.);
- vec3 col=mix(vec3(.30,.39,.24),vec3(.035,.18,.14),smoothstep(.08,1.2,depth));col=mix(col,vec3(.46,.65,.67),fres*.48);
- float foam=fast*smoothstep(.69,.98,n)*smoothstep(.015,.16,depth);col=mix(col,vec3(.82,.90,.85),foam*.85);col+=vec3(.12,.16,.14)*smoothstep(.83,1.05,n*.76+.15*r);
- float alpha=smoothstep(.005,.075,depth)*clamp(.26+depth*.37+fres*.35+foam*.42,.0,.92);gl_FragColor=vec4(col,alpha);
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
- #include <fog_fragment>
+ void main(){
+  vec2 dir=normalize(vRiver.xy+vec2(.00001));
+  float fast=clamp(vRiver.z+uRainStage*.25,0.,1.),depth=max(0.,vRiver.w),spd=max(.15,vSpeed)*(1.+uRainStage*.45);
+  float across=dot(vLocal.xz,vec2(-dir.y,dir.x)),along=dot(vLocal.xz,dir);
+  vec2 p1=vec2(across*1.85,along*.95-uTime*(.26+spd*1.15));
+  vec2 p2=vec2(across*3.6,along*2.1-uTime*(.45+spd*1.75));
+  float n=wn(p1)*.62+wn(p2)*.48,r=sin(p1.y*5.5+n*6.28);
+  vec3 normal=normalize(vec3((.055+fast*.055)*sin(n*6.28),1.,(.05+fast*.05)*r));
+  vec3 eye=normalize(cameraPosition-vWorld);
+  float fres=pow(1.-abs(dot(normal,eye)),3.2);
+  vec3 shallow=mix(vec3(.32,.42,.27),vec3(.38,.31,.19),uRainStage*.65);
+  vec3 deep=mix(vec3(.04,.19,.15),vec3(.16,.18,.11),uRainStage*.55);
+  vec3 col=mix(shallow,deep,smoothstep(.10,1.65,depth));
+  col=mix(col,vec3(.48,.68,.72),fres*.54);
+  float edgeFoam=smoothstep(.82,1.,vAcross)*smoothstep(.02,.18,depth)*(.28+fast*.45)*smoothstep(.48,.88,n);
+  float rapidFoam=(fast*.88+.08)*smoothstep(.64,.96,n)*smoothstep(.03,.24,depth);
+  float foam=clamp(edgeFoam+rapidFoam,0.,1.);
+  col=mix(col,vec3(.86,.92,.88),foam*.82);
+  col+=vec3(.13,.17,.15)*smoothstep(.78,1.04,n*.78+.16*r);
+  float alpha=smoothstep(.005,.09,depth)*clamp(.28+depth*.34+fres*.36+foam*.38,.0,.93);
+  gl_FragColor=vec4(col,alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
  }`})
  }
  function removeRegionalMeshes(o){
@@ -3923,9 +4226,9 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
     for(const v of c.water)water.push(v);for(const v of c.attrs)attrs.push(v);for(const v of c.uv)uv.push(v)
    }
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('uv',new THREE.BufferAttribute(hydroUV(p,8192,8192),2));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();const land=new THREE.Mesh(g,terrainMaterial);land.receiveShadow=true;group.add(land);
-   if(water.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(water,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('riverData',new THREE.Float32BufferAttribute(attrs,4));g.computeBoundingSphere();const m=new THREE.Mesh(g,regionalWaterMaterial());m.renderOrder=2;group.add(m)}
+   if(water.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(water,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('riverData',new THREE.Float32BufferAttribute(attrs,4));g.computeBoundingSphere();const m=new THREE.Mesh(g,regionalWaterMaterial());m.renderOrder=3;group.add(m)}
    // Small rounded cobbles and gravel, kept decorative so they do not create phantom obstacles.
-   const stones=[];for(const c of cells.values())for(let j=2;j<32;j+=4)for(let i=2;i<32;i+=4){const X=c.x+i,Z=c.z+j,k=j*RIVER_N+i,wet=c.gaps[k]>.015,edge=!wet&&c.heads[k]-c.h[k]>-.16&&c.gaps[k]>-.22;if(!(wet||edge)||envRand(X,Z,851)>(wet?.22:.12))continue;const size=.07+.18*envRand(X,Z,852);stones.push({x:X-ox,z:Z-oz,y:c.h[k],size,seed:envRand(X,Z,853)})}
+   const stones=[];for(const c of cells.values())for(let j=2;j<32;j+=4)for(let i=2;i<32;i+=4){const X=c.x+i,Z=c.z+j,k=j*RIVER_N+i,wet=c.gaps[k]>.015,edge=!wet&&c.heads[k]-c.h[k]>-.16&&c.gaps[k]>-.22;if(!(wet||edge)||envRand(X,Z,851)>(wet?.20:.12))continue;const size=.07+.18*envRand(X,Z,852);stones.push({x:X-ox,z:Z-oz,y:c.h[k],size,seed:envRand(X,Z,853)})}
    if(stones.length){const geo=new THREE.IcosahedronGeometry(1,1),mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.88}),m=new THREE.InstancedMesh(geo,mat,stones.length),d=new THREE.Object3D();for(let i=0;i<stones.length;i++){const a=stones[i];d.position.set(a.x,a.y+a.size*.14,a.z);d.rotation.set(a.seed*.35,a.seed*6.283,a.seed*.24);d.scale.set(a.size,a.size*.48,a.size*.74);d.updateMatrix();m.setMatrixAt(i,d.matrix);m.setColorAt(i,new THREE.Color(0x8b8170).multiplyScalar(.75+a.seed*.37))}m.receiveShadow=true;m.computeBoundingSphere();group.add(m)}
    o.add(group);o.userData.regionalGroup=group
   }
@@ -3935,15 +4238,31 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
   if(standing&&previous!==null&&playerFeet!==null&&Math.abs(playerFeet-previous)<.18&&!excavation.has(excKey(focus.x,focus.z))){const h=localHeight(focus.x,focus.z);if(h!==null)playerFeet=h}
   return true
  }
+ async function loadRegionalTileIndex(k,o){
+  let a=naturalCache.get(k);
+  if(!a){
+   const r=await fetch(root+'hydro/tiles/'+k+'.json');
+   if(!r.ok)throw Error('Ríos HTTP '+r.status);
+   a=await r.json();
+   if(!Array.isArray(a))throw Error('Formato hidrográfico');
+   naturalCache.set(k,a);if(naturalCache.size>24)naturalCache.delete(naturalCache.keys().next().value);
+  }
+  if(groups.get(k)!==o)return;
+  const data=cache.get(k),ox=o.position.x,oz=o.position.z;if(!data)return;
+  o.userData.regionalIndex=regionalIndex(a,ox,oz,(x,z)=>sampleTerrain(data,257,32,x-ox,z-oz));
+  regionalRevision++;for(const q of groups.values())q.userData.regionalWindow=null;
+ }
  function requestNaturalRivers(k,o){
   if(!hydroManifest||!hydroManifest.tiles[k]||o.userData.regionalIndex||o.userData.stride!==1||naturalPending.has(k)||naturalPending.size>=2||Date.now()<(naturalFail.get(k)||0))return;
-  const task=(async()=>{await Promise.resolve();try{
-   let a=naturalCache.get(k);if(!a){const r=await fetch(root+'hydro/tiles/'+k+'.json');if(!r.ok)throw Error('Ríos HTTP '+r.status);a=await r.json();if(!Array.isArray(a))throw Error('Formato hidrográfico');naturalCache.set(k,a);if(naturalCache.size>24)naturalCache.delete(naturalCache.keys().next().value)}
-   if(groups.get(k)!==o)return;
-   const data=cache.get(k),ox=o.position.x,oz=o.position.z;if(!data)return;
-   o.userData.regionalIndex=regionalIndex(a,ox,oz,(x,z)=>sampleTerrain(data,257,32,x-ox,z-oz));
-   regionalRevision++;for(const q of groups.values())q.userData.regionalWindow=null;
-  }catch(e){console.warn('VERDANT regional hydro',k,e);naturalFail.set(k,Date.now()+20000)}finally{naturalPending.delete(k)}})();naturalPending.set(k,task)
+  const task=(async()=>{await Promise.resolve();try{await loadRegionalTileIndex(k,o)}catch(e){console.warn('VERDANT regional hydro',k,e);naturalFail.set(k,Date.now()+20000)}finally{naturalPending.delete(k)}})();naturalPending.set(k,task)
+ }
+ async function ensureNaturalRiversReady(k,o){
+  if(!o||o.userData.stride!==1||o.userData.regionalIndex)return;
+  if(hydroManifest&&!hydroManifest.tiles[k])return;
+  if(naturalPending.has(k)){try{await naturalPending.get(k)}catch{}return}
+  const task=(async()=>{try{await loadRegionalTileIndex(k,o)}catch{}})();
+  naturalPending.set(k,task);
+  try{await task}finally{naturalPending.delete(k)}
  }
  function updateRegionalRivers(t){
   if(t-lastRegionalBuild<400)return;lastRegionalBuild=t;const win=regionalWindow();
@@ -3953,6 +4272,16 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  function removeNaturalRivers(o){removeRegionalMeshes(o);delete o.userData.regionalCells;delete o.userData.regionalIndex}
  function nearestNaturalWater(x,z,r){
   if(regionalWaterAt(x,z))return true;for(let d=.5;d<=r+.01;d+=.5)for(let i=0;i<12;i++){const a=i*Math.PI/6;if(regionalWaterAt(x+Math.cos(a)*d,z+Math.sin(a)*d))return true}return false
+ }
+ function nearestRegionalRiver(x,z,maxD=55){
+  const list=regionalCandidates(x,z);if(!list.length)return null;
+  let best=null;
+  for(const s of list){
+   const dx=s.X-s.x,dz=s.Z-s.z,L2=dx*dx+dz*dz,t=clamp(((x-s.x)*dx+(z-s.z)*dz)/Math.max(.00001,L2),0,1);
+   const half=mix(s.A.width,s.B.width,t)/2,d=Math.max(0,Math.hypot(x-s.x-dx*t,z-s.z-dz*t)-half);
+   if(d<maxD&&(!best||d<best.d))best={d,fast:mix(s.A.fast,s.B.fast,t),speed:mix(s.A.speed,s.B.speed,t),river:s.river};
+  }
+  return best;
  }
 
 async function init(){try{let r=await fetch(root+'manifest.json',{cache:'no-cache'});if(!r.ok)throw Error('Atlas no publicado (HTTP '+r.status+')');manifest=validate(await r.json());let m=manifest.overview;overviewData=await bytes('overview.bin',m.width*m.height,m.sha256);THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');({OrbitControls}=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/controls/OrbitControls.js'));
@@ -3974,8 +4303,8 @@ async function init(){try{let r=await fetch(root+'manifest.json',{cache:'no-cach
  canvas.addEventListener('wheel',e=>{if(!playing()||uiPanelOpen())return;e.preventDefault();if(grabPose){rotatePinned(e.deltaY);return}if(travelMode){mobileZoom=clamp(mobileZoom*Math.exp(e.deltaY*.001),4,24);positionCamera();return}if(!e.deltaY)return;selectQuick(quickIndex+(e.deltaY>0?1:-1))},{passive:false});
 
  new ResizeObserver(()=>{let w=$('scene').clientWidth,h=$('scene').clientHeight;if(w&&h){renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}}).observe($('scene'));
- let last=performance.now(),tick=0,lastSave=last,frames=0,reportStart=last,cachedRiverProx=0;
- renderer.setAnimationLoop(t=>{let dt=clamp((t-last)/1000,0,.05);last=t;if(document.hidden||screenState==='menu'||screenState==='pause'){sound.update(dt,t*.001,{active:false});return}frames++;let elapsed=t*.001;if(mode!=='overview'){if(playing()){inputTick(dt,t);move(dt)}stream();updateRegionalRivers(t);updateAtlasVegetation();updateCeibaLODs(t);updateCeibaWind(elapsed,.7+(weatherState?.rain||0)*.6);advanceRiver(dt);updateAncestral(dt,elapsed);if(t-tick>300){tick=t;refreshHydro();paintMap();riverReadout();updateGameHUD();weatherHUD();cachedRiverProx=0;if(playing()){if(riverAt(focus.x,focus.z))cachedRiverProx=1;else if(riverModel&&insidePatch(riverModel.p,focus.x,focus.z)){let qr=nearestRiver(riverModel,focus.x-riverModel.p.x,focus.z-riverModel.p.z);if(qr&&qr.d<48)cachedRiverProx=clamp(1-qr.d/48,0,1)}else if(nearestNaturalWater(focus.x,focus.z,8))cachedRiverProx=.55}let h=localHeight(focus.x,focus.z);$('readout').textContent='Este UTM '+(manifest.west+focus.x).toFixed(0)+' m\nNorte UTM '+(manifest.north-focus.z).toFixed(0)+' m\nElevación '+(h===null?'cargando':h.toFixed(1)+' m')+'\nSectores '+groups.size+' / '+wanted.size+'\nResolución cercana '+resolutionAt(focus.x,focus.z);if(mode==='walk'||mode==='third')$('readout').textContent+='\n'+(mode==='walk'?'1ª persona':'3ª persona')+' · '+walkStatus;if(groups.has(tileKey(focus.x,focus.z))&&!loadingWalk&&!failed.has(tileKey(focus.x,focus.z))&&walkStatus!=='Esperando sector')msg('')}if(playing()&&t-lastSave>15000){lastSave=t;savePosition(false)}}else controls.update();updateEnvironment(dt,t);if(playing()){updateWeather(dt);if(t-lastCompassCheck>350){lastCompassCheck=t;updateCompass(true)}else updateCompass();updateBuildPreview(t)}let curH=localHeight(focus.x,focus.z)??overviewHeight(focus.x,focus.z)??20;let hab=habitat(curH,focus.x,focus.z);if(atmosphere)atmoState=atmosphere.update(dt,elapsed,{camera,focus,clock:gameClock,weather:weatherState,playing:playing(),mode,structures,groundHeight:localHeight,environmentSun,gameAmbient,dryness:hab.dry});sound.update(dt,elapsed,{active:playing(),altitude:curH,coastDist:chartCoastRead?.d??5000,riverProximity:cachedRiverProx,rain:weatherState?.rain||0,cloud:weatherState?.cloud||.15,night:atmoState.night,twilight:atmoState.twilight,dryness:hab.dry,fireDist:atmoState.nearFire?.dist??Infinity});renderer.render(scene,camera);if(t-reportStart>1500){$('perf').textContent=(frames*1000/(t-reportStart)).toFixed(0)+' FPS · '+cache.size+' tiles RAM · '+renderer.info.render.triangles.toLocaleString()+' triángulos';reportStart=t;frames=0}});
+ let last=performance.now(),tick=0,lastSave=last,frames=0,reportStart=last,cachedRiverProx=0,cachedRiverFast=0;
+ renderer.setAnimationLoop(t=>{let dt=clamp((t-last)/1000,0,.05);last=t;if(document.hidden||screenState==='menu'||screenState==='pause'){sound.update(dt,t*.001,{active:false});return}frames++;let elapsed=t*.001;if(mode!=='overview'){if(playing()){inputTick(dt,t);move(dt)}stream();updateRegionalRivers(t);updateAtlasVegetation();updateCeibaLODs(t);updateCeibaWind(elapsed,.7+(weatherState?.rain||0)*.6);advanceRiver(dt);updateAncestral(dt,elapsed);if(t-tick>300){tick=t;refreshHydro();paintMap();riverReadout();updateGameHUD();weatherHUD();cachedRiverProx=0;cachedRiverFast=0;if(playing()){const inW=riverAt(focus.x,focus.z);if(inW){cachedRiverProx=1;cachedRiverFast=inW.fast??.35}else if(riverModel&&insidePatch(riverModel.p,focus.x,focus.z)){let qr=nearestRiver(riverModel,focus.x-riverModel.p.x,focus.z-riverModel.p.z);if(qr&&qr.d<48){cachedRiverProx=clamp(1-qr.d/48,0,1);cachedRiverFast=.45}}else{let nr=nearestRegionalRiver(focus.x,focus.z,55);if(nr){cachedRiverProx=clamp(1-nr.d/55,0,1);cachedRiverFast=clamp(nr.fast+riverRainStage*.25,0,1)}else if(nearestNaturalWater(focus.x,focus.z,10)){cachedRiverProx=.55;cachedRiverFast=.3}}}let h=localHeight(focus.x,focus.z);$('readout').textContent='Este UTM '+(manifest.west+focus.x).toFixed(0)+' m\nNorte UTM '+(manifest.north-focus.z).toFixed(0)+' m\nElevación '+(h===null?'cargando':h.toFixed(1)+' m')+'\nSectores '+groups.size+' / '+wanted.size+'\nResolución cercana '+resolutionAt(focus.x,focus.z);if(mode==='walk'||mode==='third')$('readout').textContent+='\n'+(mode==='walk'?'1ª persona':'3ª persona')+' · '+walkStatus;if(groups.has(tileKey(focus.x,focus.z))&&!loadingWalk&&!failed.has(tileKey(focus.x,focus.z))&&walkStatus!=='Esperando sector')msg('')}if(playing()&&t-lastSave>15000){lastSave=t;savePosition(false)}}else controls.update();updateEnvironment(dt,t);if(playing()){updateWeather(dt);if(t-lastCompassCheck>350){lastCompassCheck=t;updateCompass(true)}else updateCompass();updateBuildPreview(t)}let curH=localHeight(focus.x,focus.z)??overviewHeight(focus.x,focus.z)??20;let hab=habitat(curH,focus.x,focus.z);if(atmosphere)atmoState=atmosphere.update(dt,elapsed,{camera,focus,clock:gameClock,weather:weatherState,playing:playing(),mode,structures,groundHeight:localHeight,environmentSun,gameAmbient,dryness:hab.dry});sound.update(dt,elapsed,{active:playing(),altitude:curH,coastDist:chartCoastRead?.d??5000,riverProximity:cachedRiverProx,riverFast:cachedRiverFast,rain:weatherState?.rain||0,cloud:weatherState?.cloud||.15,night:atmoState.night,twilight:atmoState.twilight,dryness:hab.dry,fireDist:atmoState.nearFire?.dist??Infinity});renderer.render(scene,camera);if(t-reportStart>1500){$('perf').textContent=(frames*1000/(t-reportStart)).toFixed(0)+' FPS · '+cache.size+' tiles RAM · '+renderer.info.render.triangles.toLocaleString()+' triángulos';reportStart=t;frames=0}});
  }catch(e){$('menuStatus').textContent='No se pudo cargar el mundo: '+e.message;msg(e.message)}}
 wireChart();$('map').onclick=mapTravelClick;$('mapClose').onclick=()=>setTravelMap(false);$('travelToggle').onclick=()=>setTravelMode(!travelMode);$('cancelTravel').onclick=()=>{cancelMobileWalk();notice('Viaje cancelado');focusWorld()};
 $('places').onchange=()=>{let p=manifest.landmarks.find(q=>q.name===$('places').value);if(p){fly(p.x,p.z);focusWorld()}};$('overview').onclick=()=>scene&&overview();$('fly').onclick=()=>{fly();focusWorld()};$('walk').onclick=()=>enterWalk('walk');$('third').onclick=()=>enterWalk('third');$('save').onclick=()=>savePosition();$('resume').onclick=()=>{if(saved){let p=saved;fly(p.x,p.z);enterWalk(p.mode==='third'?'third':'walk',p)}};
