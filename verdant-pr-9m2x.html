@@ -1,8 +1,58 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="robots" content="noindex,nofollow"><title>VERDANT Puerto Rico — Ancestral 0.12.0</title>
-<style>*{box-sizing:border-box}html,body,main,#scene{margin:0;width:100%;height:100%;overflow:hidden;background:#15241a;color:#eff0df;font:14px system-ui}#scene{position:relative}button,select,input{font:inherit;color:inherit;background:#273a2e;border:1px solid #89977b;border-radius:7px;padding:10px 14px}button,select{cursor:pointer}button:hover:not(:disabled){background:#4a6546}button:disabled{opacity:.45;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #e5d39d}[hidden]{display:none!important}#scene>canvas{position:absolute;inset:0;display:block;touch-action:none;z-index:0}#worldHud{position:absolute;inset:0;z-index:2;pointer-events:none}#worldHud button,#worldHud select,#worldHud input,#buildPanel,#inventoryPanel{pointer-events:auto}.glass{background:#18281ecc;border:1px solid #d0d8b944;border-radius:10px;box-shadow:0 4px 18px #0004;backdrop-filter:blur(5px)}#topLeft{position:absolute;top:16px;left:16px;display:grid;gap:7px;text-shadow:0 2px 5px #000}.eyebrow{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#d4ddc3}#biomeLabel{font-size:18px}#hudInfo,#gameVitals{font-size:11px;color:#d6e0cc}#vitals{padding:8px 10px;display:grid;gap:5px;max-width:215px}#vitals label{display:flex;gap:8px;align-items:center;font-size:11px}progress{width:96px;height:7px;accent-color:#7bc2db}#mini{position:absolute;right:16px;top:16px;width:222px;padding:5px;background:#42301e;border:1px solid #ba9a68;box-shadow:0 3px 16px #0008;border-radius:6px}#map{display:block;width:100%;height:auto;pointer-events:auto;cursor:pointer;touch-action:none;border-radius:4px}#mini footer{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;font:11px Georgia,serif;color:#f1d8a7;margin:4px 3px 1px}#pauseBtn{position:absolute;right:16px;top:170px;font-size:12px;padding:7px 11px;background:#1d3024d6;border-color:#97a88978}#hotbar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:7px;width:max-content;max-width:96vw}#gameNotice{margin:0;max-width:86vw;padding:6px 12px;background:#18281ea8;border-radius:6px;text-align:center;font-size:12px;text-shadow:0 2px 5px #000}.slots{display:flex;gap:5px;padding:6px}.item{width:65px;height:58px;display:grid;place-items:center;align-content:center;gap:3px;background:#344737;border:1px solid #889a7b80;border-radius:6px;position:relative;font-size:10px}.item svg{width:23px;height:23px;stroke:#d6cda8;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.item b{position:absolute;right:5px;top:3px;color:#fff;font-size:12px}.actionRow{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}.actionRow button{font-size:12px;padding:8px 11px}.actionRow kbd{color:#d9ca9a;font-size:10px;margin-right:4px}#buildPanel,#inventoryPanel{position:absolute;padding:15px}#buildPanel{pointer-events:auto;bottom:120px;left:auto;right:15px;transform:none;width:300px;max-height:70vh;overflow:auto}#buildPanel select{width:100%;margin:9px 0;font-size:11px}#buildPanel button{font-size:10px;padding:5px}#message{position:absolute;top:100px;left:50%;transform:translateX(-50%);z-index:3;background:#142a22e8;padding:10px;border-radius:6px;pointer-events:none;text-align:center;max-width:75vw;white-space:pre-wrap}#message:empty{display:none}#cross{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#fff;font:19px/1 monospace;pointer-events:none;z-index:2}#touch{position:absolute;bottom:115px;left:12px;display:grid;grid-template-columns:repeat(3,43px);gap:3px;z-index:4;touch-action:none}#touch button{height:42px;padding:0}#touch .forward,#touch .back{grid-column:2}#mainMenu,#pauseMenu{position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:24px;overflow:auto}#mainMenu{background:radial-gradient(ellipse at 75% 18%,#657b4355,transparent 53%),linear-gradient(135deg,#102118,#263e2b 65%,#111e17)}.menuContent{width:min(490px,100%);display:grid;gap:18px}.brand{font:400 clamp(35px,8vw,68px)/1.03 Georgia,serif;letter-spacing:.17em;margin:0;color:#e7ebd0}.subtitle{letter-spacing:.38em;font-size:14px;color:#c6ce9d;margin-top:12px}.menuText{line-height:1.6;color:#d1d8c7;margin:0}.menuButtons,.slotList{display:grid;gap:9px}.menuButtons button,.slotList button{text-align:left;padding:15px 18px;background:#283e30;font-size:16px}.menuButtons button small,.slotList small{display:block;font-size:11px;color:#c5d0bb;margin-top:4px}.menuButtons .primary{background:#697e4e;border-color:#aaba8c}.menuStatus,.version{font-size:12px;color:#bfcbb6;min-height:18px;margin:0}#originBox{display:grid;gap:6px;margin:4px 0 10px;padding:10px 12px;background:#1c3024;border:1px solid #95a78555;border-radius:8px}#originBox label{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#d6ddb9}#originBox select{width:100%;padding:8px 10px;font-size:13px}#originHint{font-size:11px;color:#c4d2bc;line-height:1.45;margin:0}#pauseMenu{background:#0b160fa8;backdrop-filter:blur(7px)}#pauseMenu .menuContent{width:min(335px,100%);padding:25px}#technical{display:none!important}#compass{position:absolute;top:15px;left:50%;transform:translateX(-50%);width:min(340px,36vw);height:59px;display:grid;grid-template-rows:40px 15px;align-items:center;justify-items:center;pointer-events:none;background:linear-gradient(90deg,transparent,#14251dc4 15%,#14251dc4 85%,transparent);color:#f1e5c4;text-shadow:0 1px 3px #000}#compassTape{display:block;width:100%;height:40px}#compassHeading{font:600 11px system-ui;letter-spacing:1.3px;line-height:1;text-align:center;color:#f3e4bb}#restFade{position:absolute;inset:0;z-index:11;background:#070d0a;opacity:0;pointer-events:none;transition:opacity .65s;display:grid;place-items:center;color:#e9dfc1;font:400 18px Georgia,serif;letter-spacing:.12em}#restFade.active{opacity:.94}#weatherHUD{padding:8px 10px;display:grid;gap:3px;font-size:11px;max-width:215px}#weatherNow{font-weight:600;color:#f1e3bc}#forecastLine{font-size:10px;color:#c5d4c3}#buildAngles{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:7px 0}#buildAngles button{padding:6px 3px;font-size:11px}#buildStatus{font-size:11px;color:#d8dfc3;margin:6px 0;min-height:16px}#buildHelp{font-size:11px;color:#c4d0bb;line-height:1.5}#digPanel{position:absolute;bottom:160px;left:50%;transform:translateX(-50%);width:min(345px,94vw);padding:13px;pointer-events:auto}#digPanel p{margin:6px 0;font-size:12px}#digPanel small{font-size:10px;color:#c5d4bb}#architectHint{font-size:11px;line-height:1.4;color:#e2d3ac}#quickSlots{gap:4px;padding:5px;pointer-events:auto}#quickSlots button{position:relative;width:57px;height:56px;padding:3px;display:grid;place-items:center;align-content:center;gap:2px;background:#25352eea;border:1px solid #9aa88a80;border-radius:4px;font-size:9px;line-height:1.05}#quickSlots button.active{border:2px solid #efdeaa;background:#53634a;box-shadow:0 0 0 1px #121a13}#quickSlots svg,#itemCatalog svg{width:24px;height:24px;fill:none;stroke:#dfd0a6;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#quickSlots .slotNum{position:absolute;left:4px;top:4px;font-size:10px;color:#c9d4be}#quickSlots .qty{position:absolute;right:4px;bottom:3px;font-size:10px;color:white}#quickSlots button.empty svg{opacity:.45}#selectedTool{font-size:11px;color:#f0e2bb;text-shadow:0 2px 3px #000}#hitStatus{position:fixed;left:50%;top:calc(50% + 22px);transform:translateX(-50%);display:grid;gap:4px;justify-items:center;background:#14281ebd;padding:5px 10px;border-radius:5px;font-size:11px}#hitStatus progress{height:6px;width:110px;accent-color:#f0cf90}#inventoryPanel{left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,95vw);max-height:80vh;overflow:auto;padding:18px;background:#18271ff5;z-index:8}#itemCatalog{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0}#itemCatalog button{display:grid;place-items:center;gap:4px;min-height:66px;padding:6px;font-size:10px}#itemCatalog small{font-size:10px;color:#b7c7b0}#advancedActions{margin:10px 0}#mobileActions{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:94vw}#mobileActions button{font-size:11px;padding:6px 9px}#pieceAdjust{position:fixed;left:50%;top:calc(50% + 35px);transform:translateX(-50%);background:#14281ee8;border:1px solid #c4d1aa70;padding:9px 14px;border-radius:6px;display:grid;gap:4px;justify-items:center;pointer-events:none;white-space:nowrap;color:#efe5c6;font-size:12px}#pieceAdjust small{font-size:10px;color:#c7d4bd}#adjustValues{font-variant-numeric:tabular-nums}#mini.travelExpanded{position:absolute;left:50%;top:50%;right:auto;transform:translate(-50%,-50%);width:min(92vw,960px,calc((100vh - 150px)*1.875));min-width:min(90vw,320px);z-index:15;padding:10px;pointer-events:auto}#mini.travelExpanded #map{cursor:grab}#mini.travelExpanded #map:active{cursor:grabbing}#mapClose{display:block;margin:6px auto 0}#mapClose[hidden],#cancelTravel[hidden],#travelRun[hidden]{display:none}#travelRun[aria-pressed=true],#travelToggle[aria-pressed=true]{background:#58794b;color:white}#travelControls{display:flex;justify-content:center;gap:5px;margin-bottom:4px}@media(pointer:coarse){#travelToggle{display:none}}#mapTools{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;margin:7px 0 2px}#mapTools button{padding:6px 10px;font-size:12px}#mapZoomLevel{min-width:30px;text-align:center;color:#f1d8a7}#mapInfo{font-size:12px;color:#e8d8b8;text-align:center;margin:5px 0}#mini.travelExpanded #mapClose{padding:6px 12px}#mini footer #mapOpen{padding:2px 5px;font:10px system-ui;border-color:#ba9a68;background:#5a4630;color:#f1d8a7}#mini.travelExpanded footer #mapHint{flex:1;text-align:right}#mini.travelExpanded #mapOpen{display:none}@media(max-width:650px){#mini{width:151px;right:8px;top:8px}#pauseBtn{right:8px;top:118px;font-size:11px;padding:6px 9px}#topLeft{top:8px;left:8px}#biomeLabel{font-size:14px}progress{width:65px}.item{width:51px;height:51px}.actionRow button{font-size:11px;padding:7px 8px}#hotbar{bottom:7px}#hudHint{display:none}#compass{top:94px;width:min(240px,46vw);height:48px;grid-template-rows:33px 13px}#compassTape{height:33px}#compassHeading{font-size:10px}#weatherHUD{max-width:155px;font-size:10px;padding:5px 7px}#forecastLine{font-size:9px}#quickSlots{gap:2px;padding:3px}#quickSlots button{width:calc((95vw - 24px)/9);height:43px;font-size:8px}#quickSlots svg{width:19px;height:19px}#itemCatalog{grid-template-columns:repeat(4,1fr)}#buildPanel{right:6px;max-width:90vw;bottom:115px;max-height:54vh}#quickSlots .slotNum{font-size:8px}#quickSlots .qty{font-size:9px}#pieceAdjust{font-size:10px;padding:6px 8px}#pieceAdjust small{font-size:9px}#mapTools button{font-size:10px;padding:5px 7px}#mini.travelExpanded{width:94vw}}</style></head>
-<body><main><div id="scene"><div id="worldHud" hidden><div id="compass" aria-label="Brújula de orientación"><canvas id="compassTape" width="680" height="80" aria-hidden="true"></canvas><span id="compassHeading">N · 000°</span></div><div id="topLeft"><span class="eyebrow">Puerto Rico ancestral</span><strong id="biomeLabel">Bosque húmedo</strong><span id="hudInfo"></span><div id="vitals" class="glass"><label>Agua <progress id="hydrationBar" value="100" max="100"></progress><span id="hydrationText">100</span></label><span id="gameVitals">Día 1 · Exploración pacífica</span></div><div id="weatherHUD" class="glass"><span id="altitudeLine">Altitud — m</span><span id="weatherNow">Clima —</span><span id="forecastLine">Pronóstico —</span></div></div><div id="mini" class="glass"><canvas id="map" width="960" height="512" aria-label="Mapa geográfico de la isla; flecha roja: jugador"></canvas><footer><span id="mapCoast">Costa —</span><button id="mapOpen" type="button" title="Abrir mapa ampliado [M]">Mapa [M]</button><span id="mapHint" hidden></span></footer><div id="mapTools" hidden><button id="mapMinus" aria-label="Alejar">−</button><span id="mapZoomLevel">1×</span><button id="mapPlus" aria-label="Acercar">+</button><button id="mapCenter">Mi ubicación</button><button id="mapReset">Isla</button><button id="mapTravel" disabled>Viajar al punto</button></div><p id="mapInfo" hidden></p><button id="mapClose" hidden>Cerrar mapa</button></div><button id="pauseBtn" type="button">Esc · Menú</button><div id="hotbar"><div id="travelControls"><button id="travelToggle" aria-pressed="false">Viaje [G]</button><button id="travelRun" hidden aria-pressed="false" title="Shift: alternar caminar y correr">Caminando [Shift]</button><button id="cancelTravel" hidden>Cancelar viaje</button></div><p id="gameNotice" aria-live="polite">Explora libremente.</p><div id="quickSlots" class="slots glass" aria-label="Barra rápida"></div><div id="selectedTool"></div><span id="magnetStatus" hidden style="color:#8bf3df;font-size:11px;text-shadow:0 2px 4px #000">ENCAJE MAGNÉTICO · SNAP</span><div id="pieceAdjust" hidden><strong id="adjustTitle">Ajuste de pieza</strong><span id="adjustValues"></span><small id="adjustHint">Izquierdo: fijar / agarrar · Derecho: colocar</small></div><div id="hitStatus" hidden><span id="hitLabel"></span><progress id="hitProgress" value="0" max="5"></progress></div><span id="hudHint" class="eyebrow">WASD · M mapa · B camp. · H descansar · G viaje · E inventario · Esc menú</span><div id="legacyActions" hidden><button id="gatherGame"></button><button id="drinkGame"></button><button id="buildToggle"></button><button id="inventoryToggle"></button><button id="cameraToggle"></button><button id="digToggle"></button><span id="countWood"></span><span id="countStone"></span><span id="countFiber"></span><span id="countFood"></span></div><div id="mobileActions" hidden><button id="mobileHit">Trabajar</button><button id="mobileUse">Usar</button><button id="mobileInv">Inventario</button><button id="mobileRun" aria-pressed="false">Correr: no</button><button id="mobileRotateLeft" hidden aria-label="Girar izquierda">↶</button><button id="mobileRotateRight" hidden aria-label="Girar derecha">↷</button></div></div><div id="buildPanel" class="glass" hidden><strong>Construcción</strong><select id="buildType"><option value="log">Tronco · 1 madera</option><option value="plank">Tablón · 1 madera</option><option value="rockBlock">Bloque · 2 piedra</option><option value="logPanel">Panel 5 troncos · 5 madera</option><option value="plankPanel">Panel 5 tablones · 5 madera</option><option value="door">Puerta · 3 madera, 1 fibra</option><option value="window">Ventana · 2 madera, 1 fibra</option><option value="fire">Fogata · 3 madera, 4 piedra</option><option value="shelter">Refugio · 8 madera, 6 fibra</option><option value="wall">Pared · 4 madera, 2 fibra</option></select><div id="buildAngles"><button id="rotYaw">Giro 0°</button><button id="rotPitch">Inclinación 0°</button><button id="rotRoll">Eje 0°</button></div><div class="actionRow"><button id="snapToggle">Imán / guía 5: sí</button><button id="undoBuild">Deshacer</button><button id="trimBuild">Recortar</button><button id="architectBtn">Arquitecto</button><button id="useFitting">Abrir/cerrar</button></div><p id="buildStatus"></p><div id="architectHint" hidden>Modo arquitecto: WASD desplaza, mouse orienta; K alterna la vista.</div><div id="buildHelp">Clic izquierdo fija el fantasma. Apunta a un punto y haz clic para agarrarlo; mueve el mouse arriba/abajo sin pulsar botones. Otro clic suelta. La rueda gira horizontalmente sobre el eje Y global, como un plato giratorio, sin cambiar la inclinación. El imán ajusta caras próximas sin cambiar los ángulos; la guía divide cada pieza en cinco tramos. Clic derecho coloca. Clic fuera de la pieza vuelve a ubicar.</div><div class="actionRow"><button id="buildGame" disabled>Colocar</button><button id="removeGame" disabled>Recuperar</button><button id="buildClose">Aplicar y volver</button></div></div><div id="digPanel" class="glass" hidden><strong>Excavación</strong><p id="digInfo">Tierra: 0</p><p>Apunta al suelo o a una pared de tierra.</p><div class="actionRow"><button id="digRemove">Excavar [J]</button><button id="digFill">Rellenar [U]</button><button id="digClose">Cerrar</button></div><small>Z deshace · Espacio: subir un escalón</small></div><div id="inventoryPanel" class="glass" hidden><strong>Inventario</strong><p id="gameInventory"></p><p id="assignHint">Selecciona un espacio de la barra y elige qué equipar.</p><div id="itemCatalog"></div><div class="actionRow" id="advancedActions"><button id="advancedBuild">Construcción avanzada</button><button id="inventoryView">Cambiar cámara</button><button id="inventoryArchitect">Arquitecto</button></div><button id="inventoryClose">Volver al juego</button></div></div><div id="message"></div><div id="cross" hidden>+</div><div id="touch" hidden><button class="forward" data-key="KeyW">↑</button><button data-key="KeyA">←</button><button data-key="KeyS">↓</button><button data-key="KeyD">→</button><button class="back" data-key="ShiftLeft">Run</button></div><div id="restFade" hidden><span id="restLabel">Descansando…</span></div><div id="mainMenu"><div class="menuContent"><div><h1 class="brand">VERDANT</h1><div class="subtitle">BORIKÉN ANCESTRAL</div></div><p class="menuText">Despiertas en una isla salvaje e intacta basada en la geografía real de Puerto Rico. Sin enemigos ni infraestructura moderna: camina sin final, levanta un campamento o vive como nómada, y descubre sus mitos antiguos.</p><div id="menuHome" class="menuButtons"><button class="primary" id="newGame" disabled>Nueva partida<small>Despierta en una costa o valle virgen</small></button><button id="loadGame" disabled>Cargar partida<small>Continúa tu travesía donde la dejaste</small></button></div><div id="slotMenu" hidden><h2 id="slotTitle"></h2><div id="originBox" hidden><label for="originSelect">Punto de despertar</label><select id="originSelect"></select><p id="originHint"></p></div><div class="slotList" id="slotList"></div><button id="slotBack" style="margin-top:12px">Volver</button></div><p id="menuStatus" class="menuStatus" role="status">Preparando el mundo…</p><span class="version">V0.12.0 · SANDBOX DE EXPLORACIÓN PACÍFICA · GUARDADO LOCAL</span></div></div><div id="pauseMenu" hidden><div class="menuContent glass"><h2 style="margin:0">Partida en pausa</h2><div class="menuButtons"><button class="primary" id="continueGame">Continuar</button><button id="pauseAudio">Sonido ambiental: activo</button><button id="saveGame">Guardar partida</button><button id="exitGame">Guardar y salir al menú</button></div><p id="pauseStatus" class="menuStatus"></p></div></div></div></main><div id="technical" hidden><button id="overview"></button><details><summary>Mapa y herramientas de exploración</summary><p><small>Pulsa el mapa o selecciona un lugar.</small></p><select id="places" disabled><option value="">Lugares de referencia</option></select><div class="buttons"><button id="hydroToggle" aria-pressed="false" disabled>Hidrografía</button></div><input id="hydroSearch" type="search" placeholder="Buscar río o lago" disabled><select id="hydroPlaces" disabled><option value="">Ríos y cuerpos de agua</option></select><div class="buttons"><button id="detailPilot" disabled>Río Mameyes · 4 m</button></div><div class="buttons"><button id="riverGate" disabled>Compuerta: abierta</button><button id="riverReset" disabled>Reiniciar agua</button></div><div class="buttons"><button id="riverRapid" disabled>Rápidos</button><button id="riverPool" disabled>Poza</button></div><p id="riverStats" style="font-size:11px;color:#a9dbe5">Hidráulica piloto: pendiente</p><p id="detailStatus" style="font-size:11px;color:#bedac5">Comprobando piloto CUDEM…</p><p id="hydroStatus">Hidrografía USGS · comprobando atlas…</p><p id="hydroLegend">Azul: red de agua · verde: humedal · ocre: presa. Simbología cartográfica, no caudal ni anchura medida.</p><div class="buttons"><button id="fly" disabled>Explorar aire</button><button id="walk" disabled>A pie</button><button id="third" disabled>3ª persona</button></div><div class="buttons"><button id="save" disabled>Guardar</button><button id="resume" disabled>Continuar</button></div><p id="saveStatus">Posición local independiente del laboratorio clásico.</p><p id="readout">Cargando atlas…</p><p id="perf"></p><p><small>WASD / flechas. Shift: correr. Mouse para mirar; rueda para acercar en vista aérea. Q/E: altura en vista aérea. A pie, el terreno debe estar cargado y no sumergido.</small></p><p><a href="https://www.ncei.noaa.gov/products/coastal-relief-model" target="_blank" rel="noopener">NOAA NCEI · Coastal Relief Model</a><br><small>32 m de resolución base; piloto CUDEM de 4 m con interpolación de 1 m junto al río. Vegetación y rocas decorativas reconstruidas. Sin exageración vertical. Capa hidrográfica USGS georreferenciada cuando esté disponible. Agua física experimental en Mameyes: sección estimada, sin medición de fondo ni inundaciones fuera del cauce. Reconstrucción ecológica inspirada en Puerto Rico anterior a la colonización europea; el relieve de referencia es moderno. Ríos regionales y cascadas aproximados; hidráulica física solo en el piloto Mameyes.</small></p></details></div>
+<style>*{box-sizing:border-box}html,body,main,#scene{margin:0;width:100%;height:100%;overflow:hidden;background:#15241a;color:#eff0df;font:14px system-ui}#scene{position:relative}button,select,input{font:inherit;color:inherit;background:#273a2e;border:1px solid #89977b;border-radius:7px;padding:10px 14px}button,select{cursor:pointer}button:hover:not(:disabled){background:#4a6546}button:disabled{opacity:.45;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #e5d39d}[hidden]{display:none!important}#scene>canvas{position:absolute;inset:0;display:block;touch-action:none;z-index:0}#worldHud{position:absolute;inset:0;z-index:2;pointer-events:none}#worldHud button,#worldHud select,#worldHud input,#buildPanel,#inventoryPanel{pointer-events:auto}.glass{background:#18281ecc;border:1px solid #d0d8b944;border-radius:10px;box-shadow:0 4px 18px #0004;backdrop-filter:blur(5px)}#topLeft{position:absolute;top:16px;left:16px;display:grid;gap:7px;text-shadow:0 2px 5px #000}.eyebrow{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#d4ddc3}#biomeLabel{font-size:18px}#hudInfo,#gameVitals{font-size:11px;color:#d6e0cc}#vitals{padding:8px 10px;display:grid;gap:5px;max-width:215px}#vitals label{display:flex;gap:8px;align-items:center;font-size:11px}progress{width:96px;height:7px;accent-color:#7bc2db}#mini{position:absolute;right:16px;top:16px;width:222px;padding:5px;background:#42301e;border:1px solid #ba9a68;box-shadow:0 3px 16px #0008;border-radius:6px}#map{display:block;width:100%;height:auto;pointer-events:auto;cursor:pointer;touch-action:none;border-radius:4px}#mini footer{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;font:11px Georgia,serif;color:#f1d8a7;margin:4px 3px 1px}#pauseBtn,#styleBtn{position:absolute;right:16px;top:170px;font-size:12px;padding:7px 11px;background:#1d3024d6;border-color:#97a88978}#styleBtn{top:208px}#hotbar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:7px;width:max-content;max-width:96vw}#gameNotice{margin:0;max-width:86vw;padding:6px 12px;background:#18281ea8;border-radius:6px;text-align:center;font-size:12px;text-shadow:0 2px 5px #000}.slots{display:flex;gap:5px;padding:6px}.item{width:65px;height:58px;display:grid;place-items:center;align-content:center;gap:3px;background:#344737;border:1px solid #889a7b80;border-radius:6px;position:relative;font-size:10px}.item svg{width:23px;height:23px;stroke:#d6cda8;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.item b{position:absolute;right:5px;top:3px;color:#fff;font-size:12px}.actionRow{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}.actionRow button{font-size:12px;padding:8px 11px}.actionRow kbd{color:#d9ca9a;font-size:10px;margin-right:4px}#buildPanel,#inventoryPanel{position:absolute;padding:15px}#buildPanel{pointer-events:auto;bottom:120px;left:auto;right:15px;transform:none;width:300px;max-height:70vh;overflow:auto}#buildPanel select{width:100%;margin:9px 0;font-size:11px}#buildPanel button{font-size:10px;padding:5px}#message{position:absolute;top:100px;left:50%;transform:translateX(-50%);z-index:3;background:#142a22e8;padding:10px;border-radius:6px;pointer-events:none;text-align:center;max-width:75vw;white-space:pre-wrap}#message:empty{display:none}#cross{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#fff;font:19px/1 monospace;pointer-events:none;z-index:2}#touch{position:absolute;bottom:115px;left:12px;display:grid;grid-template-columns:repeat(3,43px);gap:3px;z-index:4;touch-action:none}#touch button{height:42px;padding:0}#touch .forward,#touch .back{grid-column:2}#mainMenu,#pauseMenu{position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:24px;overflow:auto}#mainMenu{background:radial-gradient(ellipse at 75% 18%,#657b4355,transparent 53%),linear-gradient(135deg,#102118,#263e2b 65%,#111e17)}.menuContent{width:min(490px,100%);display:grid;gap:18px}.brand{font:400 clamp(35px,8vw,68px)/1.03 Georgia,serif;letter-spacing:.17em;margin:0;color:#e7ebd0}.subtitle{letter-spacing:.38em;font-size:14px;color:#c6ce9d;margin-top:12px}.menuText{line-height:1.6;color:#d1d8c7;margin:0}.menuButtons,.slotList{display:grid;gap:9px}.menuButtons button,.slotList button{text-align:left;padding:15px 18px;background:#283e30;font-size:16px}.menuButtons button small,.slotList small{display:block;font-size:11px;color:#c5d0bb;margin-top:4px}.menuButtons .primary{background:#697e4e;border-color:#aaba8c}.menuStatus,.version{font-size:12px;color:#bfcbb6;min-height:18px;margin:0}#originBox{display:grid;gap:6px;margin:4px 0 10px;padding:10px 12px;background:#1c3024;border:1px solid #95a78555;border-radius:8px}#originBox label{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#d6ddb9}#originBox select{width:100%;padding:8px 10px;font-size:13px}#originHint{font-size:11px;color:#c4d2bc;line-height:1.45;margin:0}#pauseMenu{background:#0b160fa8;backdrop-filter:blur(7px)}#pauseMenu .menuContent{width:min(335px,100%);padding:25px}#technical{display:none!important}#compass{position:absolute;top:15px;left:50%;transform:translateX(-50%);width:min(340px,36vw);height:59px;display:grid;grid-template-rows:40px 15px;align-items:center;justify-items:center;pointer-events:none;background:linear-gradient(90deg,transparent,#14251dc4 15%,#14251dc4 85%,transparent);color:#f1e5c4;text-shadow:0 1px 3px #000}#compassTape{display:block;width:100%;height:40px}#compassHeading{font:600 11px system-ui;letter-spacing:1.3px;line-height:1;text-align:center;color:#f3e4bb}#restFade{position:absolute;inset:0;z-index:11;background:#070d0a;opacity:0;pointer-events:none;transition:opacity .65s;display:grid;place-items:center;color:#e9dfc1;font:400 18px Georgia,serif;letter-spacing:.12em}#restFade.active{opacity:.94}#weatherHUD{padding:8px 10px;display:grid;gap:3px;font-size:11px;max-width:215px}#weatherNow{font-weight:600;color:#f1e3bc}#forecastLine{font-size:10px;color:#c5d4c3}#buildAngles{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:7px 0}#buildAngles button{padding:6px 3px;font-size:11px}#buildStatus{font-size:11px;color:#d8dfc3;margin:6px 0;min-height:16px}#buildHelp{font-size:11px;color:#c4d0bb;line-height:1.5}#digPanel{position:absolute;bottom:160px;left:50%;transform:translateX(-50%);width:min(345px,94vw);padding:13px;pointer-events:auto}#digPanel p{margin:6px 0;font-size:12px}#digPanel small{font-size:10px;color:#c5d4bb}#architectHint{font-size:11px;line-height:1.4;color:#e2d3ac}#quickSlots{gap:4px;padding:5px;pointer-events:auto}#quickSlots button{position:relative;width:57px;height:56px;padding:3px;display:grid;place-items:center;align-content:center;gap:2px;background:#25352eea;border:1px solid #9aa88a80;border-radius:4px;font-size:9px;line-height:1.05}#quickSlots button.active{border:2px solid #efdeaa;background:#53634a;box-shadow:0 0 0 1px #121a13}#quickSlots svg,#itemCatalog svg{width:24px;height:24px;fill:none;stroke:#dfd0a6;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#quickSlots .slotNum{position:absolute;left:4px;top:4px;font-size:10px;color:#c9d4be}#quickSlots .qty{position:absolute;right:4px;bottom:3px;font-size:10px;color:white}#quickSlots button.empty svg{opacity:.45}#selectedTool{font-size:11px;color:#f0e2bb;text-shadow:0 2px 3px #000}#hitStatus{position:fixed;left:50%;top:calc(50% + 22px);transform:translateX(-50%);display:grid;gap:4px;justify-items:center;background:#14281ebd;padding:5px 10px;border-radius:5px;font-size:11px}#hitStatus progress{height:6px;width:110px;accent-color:#f0cf90}#inventoryPanel{left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,95vw);max-height:80vh;overflow:auto;padding:18px;background:#18271ff5;z-index:8}#itemCatalog{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0}#itemCatalog button{display:grid;place-items:center;gap:4px;min-height:66px;padding:6px;font-size:10px}#itemCatalog small{font-size:10px;color:#b7c7b0}#advancedActions{margin:10px 0}#mobileActions{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:94vw}#mobileActions button{font-size:11px;padding:6px 9px}#pieceAdjust{position:fixed;left:50%;top:calc(50% + 35px);transform:translateX(-50%);background:#14281ee8;border:1px solid #c4d1aa70;padding:9px 14px;border-radius:6px;display:grid;gap:4px;justify-items:center;pointer-events:none;white-space:nowrap;color:#efe5c6;font-size:12px}#pieceAdjust small{font-size:10px;color:#c7d4bd}#adjustValues{font-variant-numeric:tabular-nums}#mini.travelExpanded{position:absolute;left:50%;top:50%;right:auto;transform:translate(-50%,-50%);width:min(92vw,960px,calc((100vh - 150px)*1.875));min-width:min(90vw,320px);z-index:15;padding:10px;pointer-events:auto}#mini.travelExpanded #map{cursor:grab}#mini.travelExpanded #map:active{cursor:grabbing}#mapClose{display:block;margin:6px auto 0}#mapClose[hidden],#cancelTravel[hidden],#travelRun[hidden]{display:none}#travelRun[aria-pressed=true],#travelToggle[aria-pressed=true]{background:#58794b;color:white}#travelControls{display:flex;justify-content:center;gap:5px;margin-bottom:4px}@media(pointer:coarse){#travelToggle{display:none}}#mapTools{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;margin:7px 0 2px}#mapTools button{padding:6px 10px;font-size:12px}#mapZoomLevel{min-width:30px;text-align:center;color:#f1d8a7}#mapInfo{font-size:12px;color:#e8d8b8;text-align:center;margin:5px 0}#mini.travelExpanded #mapClose{padding:6px 12px}#mini footer #mapOpen{padding:2px 5px;font:10px system-ui;border-color:#ba9a68;background:#5a4630;color:#f1d8a7}#mini.travelExpanded footer #mapHint{flex:1;text-align:right}#mini.travelExpanded #mapOpen{display:none}@media(max-width:650px){#mini{width:151px;right:8px;top:8px}#pauseBtn,#styleBtn{right:8px;top:118px;font-size:11px;padding:6px 9px}#styleBtn{top:150px}#topLeft{top:8px;left:8px}#biomeLabel{font-size:14px}progress{width:65px}.item{width:51px;height:51px}.actionRow button{font-size:11px;padding:7px 8px}#hotbar{bottom:7px}#hudHint{display:none}#compass{top:94px;width:min(240px,46vw);height:48px;grid-template-rows:33px 13px}#compassTape{height:33px}#compassHeading{font-size:10px}#weatherHUD{max-width:155px;font-size:10px;padding:5px 7px}#forecastLine{font-size:9px}#quickSlots{gap:2px;padding:3px}#quickSlots button{width:calc((95vw - 24px)/9);height:43px;font-size:8px}#quickSlots svg{width:19px;height:19px}#itemCatalog{grid-template-columns:repeat(4,1fr)}#buildPanel{right:6px;max-width:90vw;bottom:115px;max-height:54vh}#quickSlots .slotNum{font-size:8px}#quickSlots .qty{font-size:9px}#pieceAdjust{font-size:10px;padding:6px 8px}#pieceAdjust small{font-size:9px}#mapTools button{font-size:10px;padding:5px 7px}#mini.travelExpanded{width:94vw}}</style></head>
+<body><main><div id="scene"><div id="worldHud" hidden><div id="compass" aria-label="Brújula de orientación"><canvas id="compassTape" width="680" height="80" aria-hidden="true"></canvas><span id="compassHeading">N · 000°</span></div><div id="topLeft"><span class="eyebrow">Puerto Rico ancestral</span><strong id="biomeLabel">Bosque húmedo</strong><span id="hudInfo"></span><div id="vitals" class="glass"><label>Agua <progress id="hydrationBar" value="100" max="100"></progress><span id="hydrationText">100</span></label><span id="gameVitals">Día 1 · Exploración pacífica</span></div><div id="weatherHUD" class="glass"><span id="altitudeLine">Altitud — m</span><span id="weatherNow">Clima —</span><span id="forecastLine">Pronóstico —</span></div></div><div id="mini" class="glass"><canvas id="map" width="960" height="512" aria-label="Mapa geográfico de la isla; flecha roja: jugador"></canvas><footer><span id="mapCoast">Costa —</span><button id="mapOpen" type="button" title="Abrir mapa ampliado [M]">Mapa [M]</button><span id="mapHint" hidden></span></footer><div id="mapTools" hidden><button id="mapMinus" aria-label="Alejar">−</button><span id="mapZoomLevel">1×</span><button id="mapPlus" aria-label="Acercar">+</button><button id="mapCenter">Mi ubicación</button><button id="mapReset">Isla</button><button id="mapTravel" disabled>Viajar al punto</button></div><p id="mapInfo" hidden></p><button id="mapClose" hidden>Cerrar mapa</button></div><button id="pauseBtn" type="button">Esc · Menú</button><button id="styleBtn" type="button" title="Cambiar estilo visual [P]: Realista / BotW / Wind Waker">Estilo: Realista [P]</button><div id="hotbar"><div id="travelControls"><button id="travelToggle" aria-pressed="false">Viaje [G]</button><button id="travelRun" hidden aria-pressed="false" title="Shift: alternar caminar y correr">Caminando [Shift]</button><button id="cancelTravel" hidden>Cancelar viaje</button></div><p id="gameNotice" aria-live="polite">Explora libremente.</p><div id="quickSlots" class="slots glass" aria-label="Barra rápida"></div><div id="selectedTool"></div><span id="magnetStatus" hidden style="color:#8bf3df;font-size:11px;text-shadow:0 2px 4px #000">ENCAJE MAGNÉTICO · SNAP</span><div id="pieceAdjust" hidden><strong id="adjustTitle">Ajuste de pieza</strong><span id="adjustValues"></span><small id="adjustHint">Izquierdo: fijar / agarrar · Derecho: colocar</small></div><div id="hitStatus" hidden><span id="hitLabel"></span><progress id="hitProgress" value="0" max="5"></progress></div><span id="hudHint" class="eyebrow">WASD · P estilo · M mapa · B camp. · H descansar · G viaje · E inventario · Esc menú</span><div id="legacyActions" hidden><button id="gatherGame"></button><button id="drinkGame"></button><button id="buildToggle"></button><button id="inventoryToggle"></button><button id="cameraToggle"></button><button id="digToggle"></button><span id="countWood"></span><span id="countStone"></span><span id="countFiber"></span><span id="countFood"></span></div><div id="mobileActions" hidden><button id="mobileHit">Trabajar</button><button id="mobileUse">Usar</button><button id="mobileInv">Inventario</button><button id="mobileRun" aria-pressed="false">Correr: no</button><button id="mobileRotateLeft" hidden aria-label="Girar izquierda">↶</button><button id="mobileRotateRight" hidden aria-label="Girar derecha">↷</button></div></div><div id="buildPanel" class="glass" hidden><strong>Construcción</strong><select id="buildType"><option value="log">Tronco · 1 madera</option><option value="plank">Tablón · 1 madera</option><option value="rockBlock">Bloque · 2 piedra</option><option value="logPanel">Panel 5 troncos · 5 madera</option><option value="plankPanel">Panel 5 tablones · 5 madera</option><option value="door">Puerta · 3 madera, 1 fibra</option><option value="window">Ventana · 2 madera, 1 fibra</option><option value="fire">Fogata · 3 madera, 4 piedra</option><option value="shelter">Refugio · 8 madera, 6 fibra</option><option value="wall">Pared · 4 madera, 2 fibra</option></select><div id="buildAngles"><button id="rotYaw">Giro 0°</button><button id="rotPitch">Inclinación 0°</button><button id="rotRoll">Eje 0°</button></div><div class="actionRow"><button id="snapToggle">Imán / guía 5: sí</button><button id="undoBuild">Deshacer</button><button id="trimBuild">Recortar</button><button id="architectBtn">Arquitecto</button><button id="useFitting">Abrir/cerrar</button></div><p id="buildStatus"></p><div id="architectHint" hidden>Modo arquitecto: WASD desplaza, mouse orienta; K alterna la vista.</div><div id="buildHelp">Clic izquierdo fija el fantasma. Apunta a un punto y haz clic para agarrarlo; mueve el mouse arriba/abajo sin pulsar botones. Otro clic suelta. La rueda gira horizontalmente sobre el eje Y global, como un plato giratorio, sin cambiar la inclinación. El imán ajusta caras próximas sin cambiar los ángulos; la guía divide cada pieza en cinco tramos. Clic derecho coloca. Clic fuera de la pieza vuelve a ubicar.</div><div class="actionRow"><button id="buildGame" disabled>Colocar</button><button id="removeGame" disabled>Recuperar</button><button id="buildClose">Aplicar y volver</button></div></div><div id="digPanel" class="glass" hidden><strong>Excavación</strong><p id="digInfo">Tierra: 0</p><p>Apunta al suelo o a una pared de tierra.</p><div class="actionRow"><button id="digRemove">Excavar [J]</button><button id="digFill">Rellenar [U]</button><button id="digClose">Cerrar</button></div><small>Z deshace · Espacio: subir un escalón</small></div><div id="inventoryPanel" class="glass" hidden><strong>Inventario</strong><p id="gameInventory"></p><p id="assignHint">Selecciona un espacio de la barra y elige qué equipar.</p><div id="itemCatalog"></div><div class="actionRow" id="advancedActions"><button id="advancedBuild">Construcción avanzada</button><button id="inventoryView">Cambiar cámara</button><button id="inventoryArchitect">Arquitecto</button></div><button id="inventoryClose">Volver al juego</button></div></div><div id="message"></div><div id="cross" hidden>+</div><div id="touch" hidden><button class="forward" data-key="KeyW">↑</button><button data-key="KeyA">←</button><button data-key="KeyS">↓</button><button data-key="KeyD">→</button><button class="back" data-key="ShiftLeft">Run</button></div><div id="restFade" hidden><span id="restLabel">Descansando…</span></div><div id="mainMenu"><div class="menuContent"><div><h1 class="brand">VERDANT</h1><div class="subtitle">BORIKÉN ANCESTRAL</div></div><p class="menuText">Despiertas en una isla salvaje e intacta basada en la geografía real de Puerto Rico. Sin enemigos ni infraestructura moderna: camina sin final, levanta un campamento o vive como nómada, y descubre sus mitos antiguos.</p><div id="menuHome" class="menuButtons"><button class="primary" id="newGame" disabled>Nueva partida<small>Despierta en una costa o valle virgen</small></button><button id="loadGame" disabled>Cargar partida<small>Continúa tu travesía donde la dejaste</small></button></div><div id="slotMenu" hidden><h2 id="slotTitle"></h2><div id="originBox" hidden><label for="originSelect">Punto de despertar</label><select id="originSelect"></select><p id="originHint"></p></div><div class="slotList" id="slotList"></div><button id="slotBack" style="margin-top:12px">Volver</button></div><p id="menuStatus" class="menuStatus" role="status">Preparando el mundo…</p><span class="version">V0.12.0 · SANDBOX DE EXPLORACIÓN PACÍFICA · GUARDADO LOCAL</span></div></div><div id="pauseMenu" hidden><div class="menuContent glass"><h2 style="margin:0">Partida en pausa</h2><div class="menuButtons"><button class="primary" id="continueGame">Continuar</button><button id="pauseStyle">Estilo visual: Realista</button><button id="pauseAudio">Sonido ambiental: activo</button><button id="saveGame">Guardar partida</button><button id="exitGame">Guardar y salir al menú</button></div><p id="pauseStatus" class="menuStatus"></p></div></div></div></main><div id="technical" hidden><button id="overview"></button><details><summary>Mapa y herramientas de exploración</summary><p><small>Pulsa el mapa o selecciona un lugar.</small></p><select id="places" disabled><option value="">Lugares de referencia</option></select><div class="buttons"><button id="hydroToggle" aria-pressed="false" disabled>Hidrografía</button></div><input id="hydroSearch" type="search" placeholder="Buscar río o lago" disabled><select id="hydroPlaces" disabled><option value="">Ríos y cuerpos de agua</option></select><div class="buttons"><button id="detailPilot" disabled>Río Mameyes · 4 m</button></div><div class="buttons"><button id="riverGate" disabled>Compuerta: abierta</button><button id="riverReset" disabled>Reiniciar agua</button></div><div class="buttons"><button id="riverRapid" disabled>Rápidos</button><button id="riverPool" disabled>Poza</button></div><p id="riverStats" style="font-size:11px;color:#a9dbe5">Hidráulica piloto: pendiente</p><p id="detailStatus" style="font-size:11px;color:#bedac5">Comprobando piloto CUDEM…</p><p id="hydroStatus">Hidrografía USGS · comprobando atlas…</p><p id="hydroLegend">Azul: red de agua · verde: humedal · ocre: presa. Simbología cartográfica, no caudal ni anchura medida.</p><div class="buttons"><button id="fly" disabled>Explorar aire</button><button id="walk" disabled>A pie</button><button id="third" disabled>3ª persona</button></div><div class="buttons"><button id="save" disabled>Guardar</button><button id="resume" disabled>Continuar</button></div><p id="saveStatus">Posición local independiente del laboratorio clásico.</p><p id="readout">Cargando atlas…</p><p id="perf"></p><p><small>WASD / flechas. Shift: correr. Mouse para mirar; rueda para acercar en vista aérea. Q/E: altura en vista aérea. A pie, el terreno debe estar cargado y no sumergido.</small></p><p><a href="https://www.ncei.noaa.gov/products/coastal-relief-model" target="_blank" rel="noopener">NOAA NCEI · Coastal Relief Model</a><br><small>32 m de resolución base; piloto CUDEM de 4 m con interpolación de 1 m junto al río. Vegetación y rocas decorativas reconstruidas. Sin exageración vertical. Capa hidrográfica USGS georreferenciada cuando esté disponible. Agua física experimental en Mameyes: sección estimada, sin medición de fondo ni inundaciones fuera del cauce. Reconstrucción ecológica inspirada en Puerto Rico anterior a la colonización europea; el relieve de referencia es moderno. Ríos regionales y cascadas aproximados; hidráulica física solo en el piloto Mameyes.</small></p></details></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js"}}</script>
 <script type="module">
+const VISUAL_STYLES = [
+  { id: 'realistic', val: 0, label: 'Realista', short: 'Realista', desc: 'PBR naturalista con reflejos físicos y olas 3D' },
+  { id: 'botw', val: 1, label: 'BotW Híbrido', short: 'BotW', desc: 'Cel-shading pictórico luminoso (estilo Breath of the Wild · ~2× más ligero)' },
+  { id: 'windwaker', val: 2, label: 'Wind Waker puro', short: 'Wind Waker', desc: 'Cel-shading gráfico en bandas nítidas y agua caricaturesca (~3–4× más ligero)' }
+];
+const visualStyleUniform = { value: 0 };
+function applyStylizedCel(mat, keySuffix = 'cel') {
+  if (!mat || mat.userData?.celHooked) return mat;
+  mat.userData = mat.userData || {};
+  mat.userData.celHooked = true;
+  const prevCompile = mat.onBeforeCompile;
+  const prevKey = mat.customProgramCacheKey;
+  mat.onBeforeCompile = (shader, renderer) => {
+    if (prevCompile) prevCompile.call(mat, shader, renderer);
+    shader.uniforms.uStyle = visualStyleUniform;
+    if (!shader.fragmentShader.includes('uniform float uStyle;')) {
+      shader.fragmentShader = 'uniform float uStyle;\n' + shader.fragmentShader;
+    }
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      if (uStyle > 0.5) {
+        vec3 baseAlb = max(diffuseColor.rgb, vec3(0.004));
+        float albLum = max(0.004, dot(baseAlb, vec3(0.2126, 0.7152, 0.0722)));
+        float outLum = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+        float ratio = clamp(outLum / albLum, 0.0, 2.2);
+        if (uStyle > 1.5) {
+          // Pure Wind Waker: crisp 2-tone cel step, bold saturation, cool cerulean shadow tint
+          float band = smoothstep(0.34, 0.41, ratio);
+          float hiBand = smoothstep(0.95, 1.04, ratio);
+          vec3 satAlb = clamp(mix(vec3(albLum), baseAlb, 1.32), 0.0, 1.0);
+          vec3 shadowTint = satAlb * vec3(0.42, 0.52, 0.68);
+          vec3 litTint = satAlb * vec3(1.16, 1.13, 1.02);
+          outgoingLight = mix(shadowTint, litTint, band) + satAlb * vec3(0.16, 0.15, 0.10) * hiBand;
+        } else {
+          // Breath of the Wild hybrid: soft 3-band painterly cel ramp + warm sunlit lift
+          float b1 = smoothstep(0.16, 0.34, ratio);
+          float b2 = smoothstep(0.56, 0.78, ratio);
+          vec3 satAlb = clamp(mix(vec3(albLum), baseAlb, 1.16), 0.0, 1.0);
+          vec3 shCol = satAlb * vec3(0.46, 0.54, 0.66);
+          vec3 midCol = satAlb * vec3(0.94, 0.96, 0.90);
+          vec3 hiCol = satAlb * vec3(1.22, 1.18, 1.04);
+          vec3 celCol = mix(mix(shCol, midCol, b1), hiCol, b2);
+          outgoingLight = mix(outgoingLight, celCol, 0.86);
+        }
+      }
+      #include <opaque_fragment>
+    `);
+  };
+  mat.customProgramCacheKey = () => (prevKey ? prevKey.call(mat) : '') + '|' + keySuffix + '-cel-v1';
+  return mat;
+}
 const { createAtmosphere, createOceanMaterial, createFireFlameMaterial } = (() => {
 // Artistic Caribbean atmosphere: Rayleigh/Mie sky dome with sunlit trade-wind clouds,
 // animated Caribbean ocean shader, sculpted soaring seabirds with GPU wing flex,
@@ -81,7 +131,8 @@ function createOceanMaterial(THREE, sharedUniforms) {
       uNight: sharedUniforms.uNight,
       uTwilight: sharedUniforms.uTwilight,
       uHorizon: sharedUniforms.uHorizon,
-      uZenith: sharedUniforms.uZenith
+      uZenith: sharedUniforms.uZenith,
+      uStyle: visualStyleUniform
     },
     vertexShader: `
       varying vec3 vWorld;
@@ -96,6 +147,7 @@ function createOceanMaterial(THREE, sharedUniforms) {
     `,
     fragmentShader: `
       uniform float uTime;
+      uniform float uStyle;
       uniform vec3 uSunDir;
       uniform vec3 uMoonDir;
       uniform float uDay;
@@ -130,6 +182,52 @@ function createOceanMaterial(THREE, sharedUniforms) {
       void main() {
         vec2 p = vWorld.xz;
         float dist = length(cameraPosition - vWorld);
+
+        // Fast Wind Waker Great Sea cel-shaded ocean (early return, zero finite differences)
+        if (uStyle > 1.5) {
+          float s1 = n2(p * 0.085 + vec2(-uTime * 0.42, uTime * 0.22));
+          float s2 = n2(p * 0.17 + vec2(uTime * 0.28, -uTime * 0.35) + s1 * 1.1);
+          float swell = sin(dot(p, vec2(0.09, 0.05)) - uTime * 1.1 + s1 * 2.2);
+          float band = step(0.15, swell);
+          vec3 seaDay = mix(vec3(0.05, 0.39, 0.78), vec3(0.09, 0.54, 0.88), band);
+          vec3 seaCol = mix(vec3(0.02, 0.10, 0.24), seaDay, clamp(0.18 + 0.82 * uDay, 0.0, 1.0));
+          seaCol = mix(seaCol, mix(vec3(0.28, 0.76, 0.92), uHorizon, 0.55), smoothstep(140.0, 1800.0, dist) * 0.55);
+          // Iconic crisp white Wind Waker wave curl / foam rings
+          float curl = abs(s2 - 0.56);
+          float foamLine = (1.0 - smoothstep(0.022, 0.042, curl)) * step(0.45, s1) * (1.0 - smoothstep(220.0, 1200.0, dist));
+          vec3 foamCol = mix(vec3(0.65, 0.78, 0.90), vec3(0.96, 0.99, 1.0), clamp(0.2 + 0.8 * uDay, 0.0, 1.0));
+          vec3 col = mix(seaCol, foamCol, foamLine * 0.92);
+          gl_FragColor = vec4(col, 0.94);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          #include <fog_fragment>
+          return;
+        }
+
+        // Fast Breath of the Wild painterly tropical sea (early return, 1 pass)
+        if (uStyle > 0.5) {
+          vec3 V = normalize(cameraPosition - vWorld);
+          float ndotv = max(0.0, V.y);
+          float fres = pow(1.0 - ndotv, 3.2);
+          float n1 = n2(p * 0.11 + vec2(-uTime * 0.34, uTime * 0.16));
+          float n2v = n2(p * 0.34 + vec2(uTime * 0.26, -uTime * 0.22) + n1 * 0.8);
+          float wBand = smoothstep(0.32, 0.68, n1 * 0.65 + n2v * 0.35);
+          vec3 deepCol = mix(vec3(0.02, 0.12, 0.22), vec3(0.04, 0.32, 0.56), uDay);
+          vec3 midCol = mix(vec3(0.04, 0.22, 0.30), vec3(0.10, 0.62, 0.68), uDay);
+          vec3 col = mix(deepCol, midCol, clamp(wBand * 0.6 + (1.0 - ndotv) * 0.45, 0.0, 1.0));
+          col = mix(col, mix(uHorizon, uZenith, 0.45), fres * 0.65);
+          vec3 L = normalize(uSunDir);
+          float glint = pow(max(0.0, dot(normalize(vec3((n2v - 0.5) * 0.35, 1.0, (n1 - 0.5) * 0.35)), normalize(L + V))), 65.0) * smoothstep(-0.04, 0.14, L.y);
+          col += mix(vec3(1.0, 0.72, 0.42), vec3(1.0, 0.98, 0.88), uDay) * smoothstep(0.18, 0.55, glint) * 1.1;
+          float crest = smoothstep(0.74, 0.86, n1 * 0.55 + n2v * 0.55) * (1.0 - smoothstep(180.0, 1100.0, dist));
+          col = mix(col, vec3(0.94, 0.98, 0.97), crest * 0.65 * (0.25 + 0.75 * uDay));
+          gl_FragColor = vec4(col, clamp(0.82 + fres * 0.15, 0.82, 0.96));
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          #include <fog_fragment>
+          return;
+        }
+
         float detailFade = 1.0 - smoothstep(140.0, 1800.0, dist);
         float eps = mix(1.4, 0.35, detailFade);
 
@@ -232,7 +330,8 @@ function createAtmosphere(THREE, scene, { touch = false } = {}) {
     uTwilight: { value: 0 },
     uNight: { value: 0 },
     uCloud: { value: 0.18 },
-    uTime: { value: 0 }
+    uTime: { value: 0 },
+    uStyle: visualStyleUniform
   };
 
   // 1. Atmospheric Sky Dome (Early-Z far-plane .xyww)
@@ -262,6 +361,7 @@ function createAtmosphere(THREE, scene, { touch = false } = {}) {
       uniform float uNight;
       uniform float uCloud;
       uniform float uTime;
+      uniform float uStyle;
       varying vec3 vDir;
 
       float hash3(vec3 p) {
@@ -287,12 +387,47 @@ function createAtmosphere(THREE, scene, { touch = false } = {}) {
       void main() {
         vec3 d = normalize(vDir);
         float elev = clamp(d.y, -0.15, 1.0);
-        float hGrad = pow(1.0 - clamp(elev, 0.0, 1.0), 2.55);
-        vec3 col = mix(uZenith, uHorizon, hGrad);
-
-        // Warm Mie sunrise/sunset scattering band
         vec3 sDir = normalize(uSunDir);
         float sunDot = dot(d, sDir);
+
+        // Pure Wind Waker: crisp 3-band graphic sky + sharp flat-cut cartoon cumulus clouds
+        if (uStyle > 1.5) {
+          vec3 wwZen = mix(vec3(0.06, 0.13, 0.28), vec3(0.11, 0.52, 0.94), uDay);
+          vec3 wwMid = mix(vec3(0.12, 0.20, 0.36), vec3(0.32, 0.76, 0.98), uDay);
+          vec3 wwHor = mix(vec3(0.16, 0.25, 0.38), vec3(0.76, 0.96, 0.94), uDay);
+          float b1 = smoothstep(0.08, 0.12, elev);
+          float b2 = smoothstep(0.34, 0.39, elev);
+          vec3 col = mix(mix(wwHor, wwMid, b1), wwZen, b2);
+          col = mix(col, vec3(1.0, 0.60, 0.32), uTwilight * (1.0 - smoothstep(0.04, 0.26, elev)) * 0.85);
+          float sunVis = smoothstep(-0.06, 0.08, sDir.y);
+          // Crisp graphic sun disc & outer ring
+          col = mix(col, vec3(1.0, 0.96, 0.68), smoothstep(0.9968, 0.9974, sunDot) * sunVis);
+          col += vec3(1.0, 0.94, 0.68) * smoothstep(0.985, 0.996, sunDot) * 0.25 * sunVis;
+          if (d.y > 0.025) {
+            vec2 uv = d.xz / (d.y + 0.28) * 1.15 + vec2(uTime * 0.008, uTime * 0.002);
+            float c = noise2(uv) * 0.68 + noise2(uv * 2.1 + vec2(3.4, 1.2)) * 0.32;
+            float thr = 0.58 - uCloud * 0.24;
+            float mask = smoothstep(thr, thr + 0.028, c) * smoothstep(0.025, 0.14, d.y);
+            float lit = smoothstep(thr + 0.07, thr + 0.11, c);
+            vec3 cTop = mix(vec3(0.24, 0.32, 0.48), vec3(1.0, 0.99, 0.96), clamp(0.18 + 0.82 * uDay, 0.0, 1.0));
+            vec3 cBot = mix(vec3(0.14, 0.20, 0.34), vec3(0.74, 0.86, 0.96), clamp(0.18 + 0.82 * uDay, 0.0, 1.0));
+            vec3 cloudCol = mix(cBot, cTop, lit);
+            cloudCol = mix(cloudCol, vec3(1.0, 0.78, 0.56), uTwilight * 0.55);
+            col = mix(col, cloudCol, mask * 0.94);
+          }
+          if (d.y < 0.0) col = mix(col, wwHor * 0.92, smoothstep(0.0, -0.15, d.y));
+          gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          return;
+        }
+
+        float hGrad = pow(1.0 - clamp(elev, 0.0, 1.0), uStyle > 0.5 ? 2.1 : 2.55);
+        vec3 zen = uStyle > 0.5 ? mix(uZenith, vec3(0.14, 0.48, 0.86), uDay * 0.55) : uZenith;
+        vec3 hor = uStyle > 0.5 ? mix(uHorizon, vec3(0.78, 0.93, 0.92), uDay * 0.45) : uHorizon;
+        vec3 col = mix(zen, hor, hGrad);
+
+        // Warm Mie sunrise/sunset scattering band
         float sunHalo = pow(max(0.0, sunDot), 6.0);
         float mie = pow(max(0.0, sunDot), 32.0);
         float sunsetGlow = uTwilight * pow(1.0 - abs(clamp(elev, 0.0, 1.0)), 3.0) * (0.30 + 0.70 * pow(max(0.0, sunDot * 0.5 + 0.5), 2.5));
@@ -307,16 +442,21 @@ function createAtmosphere(THREE, scene, { touch = false } = {}) {
         // Sunlit Caribbean trade-wind clouds with directional shadow offset
         if (d.y > 0.015) {
           vec2 uv = d.xz / (d.y + 0.22) * 1.35 + vec2(uTime * 0.007, uTime * 0.0025);
-          float c = fbm(uv);
-          float cLit = fbm(uv + sDir.xz * 0.12);
-          float cover = smoothstep(0.58 - uCloud * 0.34, 0.88 - uCloud * 0.18, c);
+          float c = uStyle > 0.5 ? (noise2(uv) * 0.65 + noise2(uv * 2.2 + vec2(4.1, 1.7)) * 0.35) : fbm(uv);
+          float cLit = uStyle > 0.5 ? (noise2(uv + sDir.xz * 0.14) * 0.65 + noise2((uv + sDir.xz * 0.14) * 2.2 + vec2(4.1, 1.7)) * 0.35) : fbm(uv + sDir.xz * 0.12);
+          float cover = uStyle > 0.5
+            ? smoothstep(0.56 - uCloud * 0.30, 0.68 - uCloud * 0.22, c)
+            : smoothstep(0.58 - uCloud * 0.34, 0.88 - uCloud * 0.18, c);
           float shade = clamp(0.55 + (c - cLit) * 2.4, 0.18, 1.0);
-          vec3 cloudBright = mix(vec3(0.98, 0.97, 0.94), uSunset * 1.12, uTwilight * 0.72);
-          vec3 cloudDark = mix(vec3(0.62, 0.69, 0.74), vec3(0.42, 0.46, 0.52), uCloud);
+          if (uStyle > 0.5) shade = smoothstep(0.28, 0.72, shade);
+          vec3 cloudBright = mix(vec3(0.99, 0.98, 0.94), uSunset * 1.12, uTwilight * 0.72);
+          vec3 cloudDark = uStyle > 0.5
+            ? mix(vec3(0.68, 0.78, 0.88), vec3(0.48, 0.56, 0.68), uCloud)
+            : mix(vec3(0.62, 0.69, 0.74), vec3(0.42, 0.46, 0.52), uCloud);
           vec3 cloudCol = mix(cloudDark, cloudBright, shade);
           cloudCol = mix(cloudCol, vec3(0.08, 0.12, 0.18), uNight * 0.90);
           float cloudFade = smoothstep(0.015, 0.18, d.y);
-          col = mix(col, cloudCol, cover * cloudFade * (0.34 + uCloud * 0.50));
+          col = mix(col, cloudCol, cover * cloudFade * (uStyle > 0.5 ? (0.48 + uCloud * 0.42) : (0.34 + uCloud * 0.50)));
         }
 
         // Moon & subtle multi-magnitude starfield at night
@@ -1915,32 +2055,32 @@ function createBotanicalAssets(THREE, windUniforms) {
   const grassTex = makeGrassTexture(THREE);
   const fernTex = makeFernTexture(THREE);
 
-  const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex, color: 0xffffff, roughness: 0.90, metalness: 0 });
-  const crownMat = applyWindSway(
+  const trunkMat = applyStylizedCel(new THREE.MeshStandardMaterial({ map: barkTex, color: 0xffffff, roughness: 0.90, metalness: 0 }), 'trunk');
+  const crownMat = applyStylizedCel(applyWindSway(
     new THREE.MeshStandardMaterial({ map: leafTex, color: 0xffffff, alphaTest: 0.40, side: THREE.DoubleSide, roughness: 0.74, metalness: 0 }),
     windUniforms, 0.055, 1.75, 'verdant-crown-wind-v1'
-  );
-  const bloomMat = applyWindSway(
+  ), 'crown');
+  const bloomMat = applyStylizedCel(applyWindSway(
     new THREE.MeshStandardMaterial({ map: bloomTex, color: 0xffffff, alphaTest: 0.38, side: THREE.DoubleSide, roughness: 0.68, metalness: 0 }),
     windUniforms, 0.06, 1.9, 'verdant-bloom-wind-v1'
-  );
-  const frondMat = applyWindSway(
+  ), 'bloom');
+  const frondMat = applyStylizedCel(applyWindSway(
     new THREE.MeshStandardMaterial({ map: palmTex, color: 0xffffff, alphaTest: 0.38, side: THREE.DoubleSide, roughness: 0.66, metalness: 0 }),
     windUniforms, 0.095, 1.6, 'verdant-palm-wind-v1'
-  );
-  const leafMat = applyWindSway(
+  ), 'palm');
+  const leafMat = applyStylizedCel(applyWindSway(
     new THREE.MeshStandardMaterial({ map: yagrumoTex, color: 0xffffff, alphaTest: 0.38, side: THREE.DoubleSide, roughness: 0.68, metalness: 0 }),
     windUniforms, 0.075, 2.1, 'verdant-yagrumo-wind-v1'
-  );
-  const rockMat = makeRockMaterial(THREE);
-  const grassMat = applyWindSway(
+  ), 'yagrumo');
+  const rockMat = applyStylizedCel(makeRockMaterial(THREE), 'rock');
+  const grassMat = applyStylizedCel(applyWindSway(
     new THREE.MeshStandardMaterial({ map: grassTex, color: 0xffffff, alphaTest: 0.38, side: THREE.DoubleSide, roughness: 0.82, metalness: 0 }),
     windUniforms, 0.14, 2.35, 'verdant-grass-wind-v1'
-  );
-  const fernMat = applyWindSway(
+  ), 'grass');
+  const fernMat = applyStylizedCel(applyWindSway(
     new THREE.MeshStandardMaterial({ map: fernTex, color: 0xffffff, alphaTest: 0.38, side: THREE.DoubleSide, roughness: 0.76, metalness: 0 }),
     windUniforms, 0.09, 1.95, 'verdant-fern-wind-v1'
-  );
+  ), 'fern');
 
   return {
     trunk: [new THREE.CylinderGeometry(0.56, 1, 1, 9), trunkMat],
@@ -2413,7 +2553,7 @@ function bakeCeibaGround(geo,s){
  p.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere()
 }
 
-function getCeibaMaterials(){if(ceibaMaterials)return ceibaMaterials;let bark=ceibaBarkSlopeShader(new THREE.MeshStandardMaterial({map:ceibaBarkTexture(),roughness:.9,metalness:0})),barkDepth=ceibaBarkSlopeShader(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking})),map=ceibaLeafTexture(),leaf=ceibaWindShader(new THREE.MeshStandardMaterial({map,alphaTest:.42,side:THREE.DoubleSide,roughness:.72,metalness:0,vertexColors:true})),depth=ceibaWindShader(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map,alphaTest:.42,side:THREE.DoubleSide}));ceibaMaterials={bark,barkDepth,leaf,depth,pbrStatus:'loading'};void applyCeibaPBR(ceibaMaterials);return ceibaMaterials}
+function getCeibaMaterials(){if(ceibaMaterials)return ceibaMaterials;let bark=applyStylizedCel(ceibaBarkSlopeShader(new THREE.MeshStandardMaterial({map:ceibaBarkTexture(),roughness:.9,metalness:0})),'ceiba-bark'),barkDepth=ceibaBarkSlopeShader(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking})),map=ceibaLeafTexture(),leaf=applyStylizedCel(ceibaWindShader(new THREE.MeshStandardMaterial({map,alphaTest:.42,side:THREE.DoubleSide,roughness:.72,metalness:0,vertexColors:true})),'ceiba-leaf'),depth=ceibaWindShader(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map,alphaTest:.42,side:THREE.DoubleSide}));ceibaMaterials={bark,barkDepth,leaf,depth,pbrStatus:'loading'};void applyCeibaPBR(ceibaMaterials);return ceibaMaterials}
 // Coordinate seed is stable across sector loads, saves, platform and harvesting.
 function ceibaSeedAt(x,z){let h=(Math.imul(Math.round(x*10),374761393)^Math.imul(Math.round(z*10),668265263))>>>0;h=Math.imul(h^(h>>>13),1274126177)>>>0;return (h^(h>>>16))>>>0}
 function ceibaIdentity(a){let seed=a.ceibaSeed??ceibaSeedAt(a.x??0,a.z??0),rand=ceibaRNG(seed^0xa5a5a5a5);return {variant:seed%CEIBA_VARIANTS,sx:.92+rand()*.16,sz:.92+rand()*.16,tint:.92+rand()*.16,turn:(rand()-.5)*.45}}
@@ -3119,30 +3259,60 @@ function buildRiverModel(p,base,profiles){
  function detailVisualMesh(m,x,z){let d=refinedTerrain(m),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(d.positions,3));g.setAttribute('color',new THREE.BufferAttribute(d.colors,3));g.setIndex(new THREE.BufferAttribute(d.indices,1));g.computeVertexNormals();g.computeBoundingSphere();let o=new THREE.Mesh(g,terrainMaterial);o.position.set(x,0,z);o.receiveShadow=true;return o}
  function naturalTerrainMaterial(mat){
    mat.onBeforeCompile=shader=>{
+     shader.uniforms.uStyle=visualStyleUniform;
      shader.vertexShader='varying vec3 vGroundPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGroundPos=(modelMatrix*vec4(position,1.0)).xyz;');
-     shader.fragmentShader=`varying vec3 vGroundPos;
+     shader.fragmentShader=`uniform float uStyle;
+varying vec3 vGroundPos;
 float gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}
 `+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-float macro=gn(vGroundPos.xz*.018);
-float mid=gn(vGroundPos.xz*.095+vec2(11.3,7.7));
-float micro=gn(vGroundPos.xz*.72+vec2(3.1,19.4));
 vec3 face=cross(dFdx(vGroundPos),dFdy(vGroundPos));
 float up=abs(face.y)/max(length(face),.00001);
-float cliff=(1.-smoothstep(.52,.82,up))*smoothstep(.5,5.5,vGroundPos.y);
-float strata=.5+.5*sin(vGroundPos.y*1.35+macro*4.8+mid*1.4);
-vec3 rock=mix(vec3(.24,.22,.19),vec3(.44,.40,.34),strata*.65+macro*.35);
-rock*=mix(.86,1.12,micro);
-float mossLedge=smoothstep(.42,.74,up)*smoothstep(10.,45.,vGroundPos.y)*smoothstep(.35,.78,mid);
-rock=mix(rock,vec3(.13,.27,.09),mossLedge*.52);
-float sandBand=(1.-smoothstep(.4,3.4,vGroundPos.y))*smoothstep(.65,.92,up)*smoothstep(-1.2,.05,vGroundPos.y);
-vec3 wetSand=vec3(.38,.32,.21),drySand=vec3(.74,.65,.46);
-vec3 sand=mix(wetSand,drySand,smoothstep(.15,1.65,vGroundPos.y))*mix(.91,1.08,micro);
-diffuseColor.rgb=mix(diffuseColor.rgb,sand,sandBand*.78);
-diffuseColor.rgb=mix(diffuseColor.rgb,rock,cliff*.78);
-diffuseColor.rgb*=mix(.90,1.09,macro*.45+mid*.35+micro*.20);
+if(uStyle>1.5){
+ // Pure Wind Waker: fast clean flat-cut biome colors, zero micro-noise
+ float macro=gn(vGroundPos.xz*.022);
+ float cliff=step(.55,1.-up)*step(1.2,vGroundPos.y);
+ float strata=step(.5,fract(vGroundPos.y*.22+macro*.55));
+ vec3 rock=mix(vec3(.34,.30,.24),vec3(.48,.43,.34),strata);
+ float sandBand=(1.-smoothstep(.4,2.8,vGroundPos.y))*step(.68,up)*step(-.8,vGroundPos.y);
+ vec3 sand=mix(vec3(.68,.58,.36),vec3(.88,.80,.56),step(.6,vGroundPos.y));
+ vec3 grass=mix(diffuseColor.rgb*vec3(.92,1.18,.78),diffuseColor.rgb*vec3(1.12,1.32,.86),step(.48,macro));
+ diffuseColor.rgb=mix(grass,sand,sandBand*.88);
+ diffuseColor.rgb=mix(diffuseColor.rgb,rock,cliff*.88);
+}else if(uStyle>0.5){
+ // Breath of the Wild hybrid: painterly soft broad strokes, warm sunlit meadows & mossy cliffs
+ float macro=gn(vGroundPos.xz*.018);
+ float mid=gn(vGroundPos.xz*.075+vec2(11.3,7.7));
+ float cliff=(1.-smoothstep(.52,.80,up))*smoothstep(.6,5.0,vGroundPos.y);
+ float strata=smoothstep(.35,.68,.5+.5*sin(vGroundPos.y*1.1+macro*4.0));
+ vec3 rock=mix(vec3(.28,.26,.23),vec3(.49,.45,.38),strata*.7+macro*.3);
+ float mossLedge=smoothstep(.44,.74,up)*smoothstep(8.,40.,vGroundPos.y)*smoothstep(.35,.72,mid);
+ rock=mix(rock,vec3(.18,.38,.14),mossLedge*.58);
+ float sandBand=(1.-smoothstep(.4,3.4,vGroundPos.y))*smoothstep(.65,.92,up)*smoothstep(-1.2,.05,vGroundPos.y);
+ vec3 sand=mix(vec3(.48,.40,.26),vec3(.82,.74,.52),smoothstep(.15,1.65,vGroundPos.y));
+ diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.96,1.10,.88),sand,sandBand*.82);
+ diffuseColor.rgb=mix(diffuseColor.rgb,rock,cliff*.80);
+ diffuseColor.rgb*=mix(.92,1.12,smoothstep(.25,.75,macro*.6+mid*.4));
+}else{
+ float macro=gn(vGroundPos.xz*.018);
+ float mid=gn(vGroundPos.xz*.095+vec2(11.3,7.7));
+ float micro=gn(vGroundPos.xz*.72+vec2(3.1,19.4));
+ float cliff=(1.-smoothstep(.52,.82,up))*smoothstep(.5,5.5,vGroundPos.y);
+ float strata=.5+.5*sin(vGroundPos.y*1.35+macro*4.8+mid*1.4);
+ vec3 rock=mix(vec3(.24,.22,.19),vec3(.44,.40,.34),strata*.65+macro*.35);
+ rock*=mix(.86,1.12,micro);
+ float mossLedge=smoothstep(.42,.74,up)*smoothstep(10.,45.,vGroundPos.y)*smoothstep(.35,.78,mid);
+ rock=mix(rock,vec3(.13,.27,.09),mossLedge*.52);
+ float sandBand=(1.-smoothstep(.4,3.4,vGroundPos.y))*smoothstep(.65,.92,up)*smoothstep(-1.2,.05,vGroundPos.y);
+ vec3 wetSand=vec3(.38,.32,.21),drySand=vec3(.74,.65,.46);
+ vec3 sand=mix(wetSand,drySand,smoothstep(.15,1.65,vGroundPos.y))*mix(.91,1.08,micro);
+ diffuseColor.rgb=mix(diffuseColor.rgb,sand,sandBand*.78);
+ diffuseColor.rgb=mix(diffuseColor.rgb,rock,cliff*.78);
+ diffuseColor.rgb*=mix(.90,1.09,macro*.45+mid*.35+micro*.20);
+}
 `);
-   };mat.customProgramCacheKey=()=> 'verdant-natural-terrain-v2'
+   };mat.customProgramCacheKey=()=> 'verdant-natural-terrain-v3';
+   applyStylizedCel(mat,'terrain');
  }
  function nearestRiver(m,x,z){
    if(x<0||z<0||x>m.p.size||z>m.p.size)return null;let N=m.p.samples,k=Math.round(z/m.p.step)*N+Math.round(x/m.p.step);if(k<0||k>=m.near.length||!Number.isFinite(m.near[k]))return null;
@@ -3217,7 +3387,7 @@ diffuseColor.rgb*=mix(.90,1.09,macro*.45+mid*.35+micro*.20);
  }
  function removeEnvironment(o){let g=o?.userData.env;if(!g)return;o.userData.detail.remove(g);for(let m of g.userData.materials)m.dispose();for(let q of g.userData.geometries)q.dispose();for(let c of g.children)c.dispose?.();delete o.userData.env}
  function createHuman(){
-   let g=new THREE.Group(),H=PLAYER_HEIGHT,skin=new THREE.MeshStandardMaterial({color:0xb98762,roughness:.84}),shirt=new THREE.MeshStandardMaterial({color:0x52654c,roughness:.95}),pants=new THREE.MeshStandardMaterial({color:0x423f39,roughness:.9}),shoe=new THREE.MeshStandardMaterial({color:0x34312c}),hair=new THREE.MeshStandardMaterial({color:0x32271f});
+   let g=new THREE.Group(),H=PLAYER_HEIGHT,skin=applyStylizedCel(new THREE.MeshStandardMaterial({color:0xb98762,roughness:.84}),'human'),shirt=applyStylizedCel(new THREE.MeshStandardMaterial({color:0x52654c,roughness:.95}),'human'),pants=applyStylizedCel(new THREE.MeshStandardMaterial({color:0x423f39,roughness:.9}),'human'),shoe=applyStylizedCel(new THREE.MeshStandardMaterial({color:0x34312c}),'human'),hair=applyStylizedCel(new THREE.MeshStandardMaterial({color:0x32271f}),'human');
    function add(parent,geo,mat,x,y,z){let m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=!touch;m.receiveShadow=true;parent.add(m);return m}
    let body=new THREE.Group();body.position.y=-H/2;g.add(body);
    function ell(parent,mat,x,y,z,sx,sy,sz){let q=add(parent,new THREE.SphereGeometry(1,12,8),mat,x,y,z);q.scale.set(sx,sy,sz);return q}
@@ -3688,6 +3858,30 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
 
  function syncAudioUI(){let m=sound.isMuted();$('pauseAudio').textContent=m?'Sonido ambiental: silenciado':'Sonido ambiental: activo'}
  function toggleAudio(){sound.unlock();sound.setMuted(!sound.isMuted());syncAudioUI();notice(sound.isMuted()?'Sonido ambiental silenciado':'Sonido ambiental activo');if(activeSlot)void savePosition(false)}
+ let currentVisualStyle='realistic',liveFps=0;
+ function syncStyleUI(){
+  const st=VISUAL_STYLES.find(s=>s.id===currentVisualStyle)||VISUAL_STYLES[0];
+  $('styleBtn').textContent='Estilo: '+st.short+' [P]';
+  $('pauseStyle').textContent='Estilo visual: '+st.label;
+ }
+ function applyVisualStyle(id,silent=false){
+  const st=VISUAL_STYLES.find(s=>s.id===id)||VISUAL_STYLES[0];
+  currentVisualStyle=st.id;
+  visualStyleUniform.value=st.val;
+  if(renderer&&THREE){
+   renderer.toneMapping=st.id==='windwaker'?THREE.LinearToneMapping:THREE.ACESFilmicToneMapping;
+   renderer.toneMappingExposure=st.id==='botw'?1.14:st.id==='windwaker'?1.06:1.05;
+  }
+  try{localStorage.setItem('verdant-visual-style',st.id)}catch{}
+  syncStyleUI();
+  if(!silent&&playing())notice('Estilo: '+st.label+' — '+st.desc);
+ }
+ function cycleVisualStyle(){
+  const idx=VISUAL_STYLES.findIndex(s=>s.id===currentVisualStyle);
+  const next=VISUAL_STYLES[(idx+1)%VISUAL_STYLES.length];
+  applyVisualStyle(next.id,false);
+  if(playing())focusWorld();
+ }
 
  function recordDiscovery(item){
    if(discoveries.has(item.id))return;
@@ -3811,7 +4005,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
    $('compassHeading').textContent=compassCardinal(deg)+' · '+String(Math.round(deg)%360).padStart(3,'0')+'°'
  }
 
- function updateGameHUD(){if(!manifest)return;refreshQuick();let h=localHeight(focus.x,focus.z)??overviewHeight(focus.x,focus.z)??0,b=ancestralBiome(h,focus.x,focus.z),w=playing()?riverAt(focus.x,focus.z):null;if(playing()){visitedBiomes.add(b);if(h>maxAltitude)maxAltitude=h}$('biomeLabel').textContent=w?.river?.name?w.river.name+' · '+b:b;$('gameInventory').textContent='Madera '+gameInventory.wood+' · Piedra '+gameInventory.stone+' · Fibra '+gameInventory.fiber+' · Fruta '+gameInventory.food+' · Tierra '+gameInventory.dirt;$('digInfo').textContent='Tierra: '+gameInventory.dirt+' · Volúmenes excavados: '+digCount;$('hydrationBar').value=waterNeed;$('hydrationText').textContent=Math.round(waterNeed);let mood=w&&w.depth>SWIM_DEPTH?'Nadando · corriente '+(w.speed||0).toFixed(1)+' m/s':w&&w.depth>.18?'Vadeando ('+w.depth.toFixed(1)+' m)':atmoState.nearFire?'Junto al fuego · [H] descansar':atmoState.nearShelter?'Bajo refugio · [H] descansar':'Exploración pacífica';$('gameVitals').textContent='Día '+(weatherDay+1)+' · '+mood;for(let [id,k] of [['countWood','wood'],['countStone','stone'],['countFiber','fiber'],['countFood','food']])$(id).textContent=gameInventory[k];$('hudInfo').textContent=Math.floor(gameClock/60).toString().padStart(2,'0')+':'+Math.floor(gameClock%60).toString().padStart(2,'0')+(mobileGoal?' · '+walkStatus:'')}
+ function updateGameHUD(){if(!manifest)return;refreshQuick();let h=localHeight(focus.x,focus.z)??overviewHeight(focus.x,focus.z)??0,b=ancestralBiome(h,focus.x,focus.z),w=playing()?riverAt(focus.x,focus.z):null;if(playing()){visitedBiomes.add(b);if(h>maxAltitude)maxAltitude=h}$('biomeLabel').textContent=w?.river?.name?w.river.name+' · '+b:b;$('gameInventory').textContent='Madera '+gameInventory.wood+' · Piedra '+gameInventory.stone+' · Fibra '+gameInventory.fiber+' · Fruta '+gameInventory.food+' · Tierra '+gameInventory.dirt;$('digInfo').textContent='Tierra: '+gameInventory.dirt+' · Volúmenes excavados: '+digCount;$('hydrationBar').value=waterNeed;$('hydrationText').textContent=Math.round(waterNeed);let mood=w&&w.depth>SWIM_DEPTH?'Nadando · corriente '+(w.speed||0).toFixed(1)+' m/s':w&&w.depth>.18?'Vadeando ('+w.depth.toFixed(1)+' m)':atmoState.nearFire?'Junto al fuego · [H] descansar':atmoState.nearShelter?'Bajo refugio · [H] descansar':'Exploración pacífica';$('gameVitals').textContent='Día '+(weatherDay+1)+' · '+mood;for(let [id,k] of [['countWood','wood'],['countStone','stone'],['countFiber','fiber'],['countFood','food']])$(id).textContent=gameInventory[k];$('hudInfo').textContent=Math.floor(gameClock/60).toString().padStart(2,'0')+':'+Math.floor(gameClock%60).toString().padStart(2,'0')+(liveFps?' · '+liveFps+' FPS':'')+(mobileGoal?' · '+walkStatus:'')}
  function initGame(){for(let [id,fn] of [['gatherGame',gatherGame],['drinkGame',drinkGame]])$(id).onclick=()=>{fn();focusWorld()};const seaMat=atmosphere?createOceanMaterial(THREE,atmosphere.shared):new THREE.MeshStandardMaterial({color:0x318c99,transparent:true,opacity:.76,roughness:.30,metalness:.05,depthWrite:false,side:THREE.DoubleSide});sea=new THREE.Mesh(new THREE.PlaneGeometry(8192*5,8192*5),seaMat);sea.rotation.x=-Math.PI/2;sea.renderOrder=2;sea.visible=false;scene.add(sea);updateGameHUD()}
 
  let screenState='menu',activeSlot=0,saveSlots=[null,null,null,null],slotMode='new',confirmSlot=0,gameReady=false,detailInitPromise=null;
@@ -3827,8 +4021,8 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  function toggleCamera(){if(!playing())return;cancelMobileWalk();clearPlacement();if(archMode){archMode=0;$('architectHint').hidden=true;$('architectBtn').textContent='Arquitecto [K]'}mode=mode==='walk'?'third':'walk';if(mode==='walk'&&travelMode)setTravelMode(false);if(touch&&mode==='third')pitch=clamp(pitch,-1.28,-.22);buttons();positionCamera();focusWorld()}
  function pauseGame(){if(!playing())return;setScreen('pause');$('pauseStatus').textContent='';void savePosition(false)}
  async function returnToMenu(){if(screenState!=='pause')return;$('exitGame').disabled=true;let ok=await savePosition(false);$('exitGame').disabled=false;if(!ok){$('pauseStatus').textContent='No se pudo guardar. Continúa y vuelve a intentarlo.';return}activeSlot=0;overview();setScreen('menu');showHome();$('menuStatus').textContent='Partida guardada.'}
- async function startAncestral(){let ok=await readPosition();populateOrigins();syncAudioUI();gameReady=true;showHome();$('menuStatus').textContent=ok?'Elige una aventura.':'El guardado local no está disponible. Puedes jugar, pero no guardar.';setScreen('menu')}
- function wireMenu(){$('digToggle').onclick=toggleDig;$('digClose').onclick=toggleDig;$('digRemove').onclick=()=>{digAction();focusWorld()};$('digFill').onclick=()=>{digAction(true);focusWorld()};$('trimBuild').onclick=()=>{trimMaterial();focusWorld()};$('architectBtn').onclick=architectToggle;$('useFitting').onclick=()=>{toggleFitting();focusWorld()};for(let [i,id] of [[0,'rotYaw'],[1,'rotPitch'],[2,'rotRoll']])$(id).onclick=()=>{rotateBuild(i);focusWorld()};$('snapToggle').onclick=()=>{fiveSnap=!fiveSnap;syncBuildRotation();focusWorld()};$('undoBuild').onclick=()=>{undoConstruction();focusWorld()};$('newGame').onclick=()=>showSlots('new');$('loadGame').onclick=()=>showSlots('load');$('slotBack').onclick=()=>{showHome();$('menuStatus').textContent='Elige una aventura.'};$('pauseBtn').onclick=pauseGame;$('pauseAudio').onclick=toggleAudio;$('saveGame').onclick=async()=>{$('pauseStatus').textContent=await savePosition(false)?'Partida guardada.':'No se pudo guardar.'};$('exitGame').onclick=returnToMenu;$('buildToggle').onclick=toggleBuild;$('inventoryToggle').onclick=toggleInventory;$('cameraToggle').onclick=toggleCamera}
+ async function startAncestral(){let ok=await readPosition();populateOrigins();syncAudioUI();try{const st=localStorage.getItem('verdant-visual-style');if(st)applyVisualStyle(st,true);else syncStyleUI()}catch{syncStyleUI()}gameReady=true;showHome();$('menuStatus').textContent=ok?'Elige una aventura.':'El guardado local no está disponible. Puedes jugar, pero no guardar.';setScreen('menu')}
+ function wireMenu(){$('digToggle').onclick=toggleDig;$('digClose').onclick=toggleDig;$('digRemove').onclick=()=>{digAction();focusWorld()};$('digFill').onclick=()=>{digAction(true);focusWorld()};$('trimBuild').onclick=()=>{trimMaterial();focusWorld()};$('architectBtn').onclick=architectToggle;$('useFitting').onclick=()=>{toggleFitting();focusWorld()};for(let [i,id] of [[0,'rotYaw'],[1,'rotPitch'],[2,'rotRoll']])$(id).onclick=()=>{rotateBuild(i);focusWorld()};$('snapToggle').onclick=()=>{fiveSnap=!fiveSnap;syncBuildRotation();focusWorld()};$('undoBuild').onclick=()=>{undoConstruction();focusWorld()};$('newGame').onclick=()=>showSlots('new');$('loadGame').onclick=()=>showSlots('load');$('slotBack').onclick=()=>{showHome();$('menuStatus').textContent='Elige una aventura.'};$('pauseBtn').onclick=pauseGame;$('styleBtn').onclick=cycleVisualStyle;$('pauseStyle').onclick=cycleVisualStyle;$('pauseAudio').onclick=toggleAudio;$('saveGame').onclick=async()=>{$('pauseStatus').textContent=await savePosition(false)?'Partida guardada.':'No se pudo guardar.'};$('exitGame').onclick=returnToMenu;$('buildToggle').onclick=toggleBuild;$('inventoryToggle').onclick=toggleInventory;$('cameraToggle').onclick=toggleCamera}
 
  function clearVegetationChunk(key,c){c.removeFromParent();for(let m of c.children)m.dispose();vegetationChunks.delete(key)}
  function gatherGame(){workClick()}
@@ -4228,7 +4422,8 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
    uNight:sh?sh.uNight:{value:0},
    uTwilight:sh?sh.uTwilight:{value:0},
    uHorizon:sh?sh.uHorizon:{value:new THREE.Color(0xbad9df)},
-   uZenith:sh?sh.uZenith:{value:new THREE.Color(0x286999)}
+   uZenith:sh?sh.uZenith:{value:new THREE.Color(0x286999)},
+   uStyle:visualStyleUniform
   },vertexShader:`
  uniform float uTime,uRainStage;
  attribute vec4 riverData; varying vec4 vRiver; varying vec3 vWorld,vLocal; varying float vAcross,vSpeed;
@@ -4249,7 +4444,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
   gl_Position=projectionMatrix*mvPosition;
   #include <fog_vertex>
  }`,fragmentShader:`
- uniform float uTime,uRainStage,uDay,uNight,uTwilight;
+ uniform float uTime,uRainStage,uDay,uNight,uTwilight,uStyle;
  uniform vec3 uSunDir,uMoonDir,uHorizon,uZenith;
  uniform vec4 uPlayer;
  varying vec4 vRiver; varying vec3 vWorld,vLocal; varying float vAcross,vSpeed;
@@ -4278,6 +4473,92 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
   float across=dot(vLocal.xz,side), along=dot(vLocal.xz,dir);
   float camDist=length(cameraPosition-vWorld);
   float detailFade=1.-smoothstep(55.,260.,camDist);
+
+  // Fast Pure Wind Waker cel-shaded river (early return, zero finite differences)
+  if(uStyle>1.5){
+   float f1=wn(vec2(across*.58,along*.24-uTime*(.45+spd*1.45)));
+   float f2=wn(vec2(across*1.45+f1*1.1,along*.58-uTime*(.72+spd*1.95)));
+   float band=step(.72,depth+f1*.22);
+   vec3 shallowWW=mix(vec3(.20,.78,.78),vec3(.42,.56,.44),uRainStage*.55);
+   vec3 deepWW=mix(vec3(.06,.48,.76),vec3(.18,.42,.46),uRainStage*.55);
+   vec3 col=mix(shallowWW,deepWW,band);
+   col=mix(col*.24,col,clamp(.22+.78*uDay,0.,1.));
+   // Iconic crisp white Wind Waker current swirls & flowing streak arcs
+   float swirl=1.-smoothstep(.026,.048,abs(f2-.55));
+   float streak=step(.74,wn(vec2(across*2.8+sin(along*.25)*.3,along*.26-uTime*(.55+spd*1.75))));
+   float shoreFoam=step(.80,vAcross+f1*.14)*step(.02,depth);
+   float rapidWhite=step(.62,f2+.32*fast)*step(.18,fast);
+   float pWake=0.;
+   if(uPlayer.w>.05){
+    vec2 rel=vWorld.xz-uPlayer.xy;
+    float pDist=length(rel);
+    if(pDist<8.5){
+     float pAlong=dot(rel,dir), pAcross=abs(dot(rel,side));
+     float ring=step(.72,sin(pDist*7.5-uTime*(5.5+uPlayer.z*1.5)))*exp(-pDist*.55)*uPlayer.w;
+     float wW=.28+max(0.,pAlong)*.26;
+     float vLine=step(abs(pAcross-wW),.16)*step(-.15,pAlong)*step(pAlong,6.5)*(1.-pAlong/6.5)*uPlayer.w;
+     pWake=clamp(ring+vLine,0.,1.);
+    }
+   }
+   float whiteMask=clamp(swirl*step(.38,f1)*.85+streak*(1.-vAcross*.5)*.78+shoreFoam+rapidWhite+pWake,0.,1.);
+   vec3 foamCol=mix(vec3(.65,.78,.90),vec3(.98,1.,1.),clamp(.22+.78*uDay,0.,1.));
+   col=mix(col,foamCol,whiteMask*.94);
+   float alpha=smoothstep(.005,.07,depth)*clamp(.78+band*.14+whiteMask*.18,0.,.96);
+   gl_FragColor=vec4(col,alpha);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+   #include <fog_fragment>
+   return;
+  }
+
+  // Fast Breath of the Wild painterly hybrid river (early return, 1 lightweight pass)
+  if(uStyle>0.5){
+   float n1=wn(vec2(across*1.15,along*.52-uTime*(.42+spd*1.45)));
+   float n2=wn(vec2(across*2.65+n1*.75,along*1.18-uTime*(.70+spd*1.95)));
+   float absorb=1.-exp(-depth*(1.15+uRainStage*1.1));
+   float dBand=smoothstep(.22,.52,absorb)*.55+smoothstep(.58,.86,absorb)*.45;
+   vec3 shCol=mix(vec3(.24,.64,.55),vec3(.40,.42,.26),uRainStage*.60);
+   vec3 mdCol=mix(vec3(.08,.44,.48),vec3(.22,.32,.22),uRainStage*.55);
+   vec3 dpCol=mix(vec3(.03,.24,.34),vec3(.12,.22,.18),uRainStage*.55);
+   vec3 col=mix(mix(shCol,mdCol,smoothstep(.15,.55,dBand)),dpCol,smoothstep(.50,.92,dBand));
+   col=mix(col*.22,col,clamp(.20+.80*uDay,0.,1.));
+   // Painterly shallow caustics (single pass)
+   float caust=smoothstep(.64,.82,n2)*(1.-smoothstep(.15,1.15,depth))*uDay*(1.-uRainStage*.65);
+   col+=vec3(.28,.40,.30)*caust*.65;
+   // Soft sky Fresnel & crisp stylized sun glint dots
+   vec3 V=normalize(cameraPosition-vWorld);
+   vec3 N=normalize(vec3(side.x*(n1-.5)*.28+dir.x*(n2-.5)*.28,1.,side.y*(n1-.5)*.28+dir.y*(n2-.5)*.28));
+   float fres=pow(1.-max(0.,dot(N,V)),3.4);
+   col=mix(col,mix(uHorizon,uZenith,.42),fres*.64);
+   vec3 L=normalize(uSunDir);
+   float spec=pow(max(0.,dot(N,normalize(L+V))),75.)*smoothstep(-.04,.14,L.y);
+   col+=mix(vec3(1.,.72,.42),vec3(1.,.98,.88),uDay)*smoothstep(.18,.52,spec)*1.15;
+   // Clean painterly current ribbons, shore foam & player wake
+   float ribbon=smoothstep(.66,.84,wn(vec2(across*3.4+sin(along*.22)*.35,along*.34-uTime*(.45+spd*1.58)))*.68+n2*.42)*smoothstep(.08,.35,depth)*(1.-vAcross*.45)*clamp(.30+spd*.36+fast*.45,0.,1.);
+   float shore=smoothstep(.76,.96,vAcross+n1*.10)*smoothstep(.015,.16,depth)*smoothstep(.35,.72,n2);
+   float rapid=smoothstep(.58,.82,n1*.45+n2*.65)*clamp(fast*.95+smoothstep(.95,2.2,spd)*.35,0.,1.)*smoothstep(.04,.22,depth);
+   float pWake=0.;
+   if(uPlayer.w>.05){
+    vec2 rel=vWorld.xz-uPlayer.xy;
+    float pDist=length(rel);
+    if(pDist<9.0){
+     float pAlong=dot(rel,dir), pAcross=abs(dot(rel,side));
+     float ring=smoothstep(.45,.88,sin(pDist*8.0-uTime*(5.5+uPlayer.z*1.4)))*exp(-pDist*.52)*uPlayer.w*.65;
+     float wW=.28+max(0.,pAlong)*.26;
+     float vLine=exp(-pow((pAcross-wW)/(.24+max(0.,pAlong)*.10),2.))*smoothstep(-.2,.3,pAlong)*(1.-smoothstep(2.2,7.5,pAlong))*uPlayer.w*.85;
+     pWake=clamp(ring+vLine,0.,1.);
+    }
+   }
+   float foam=clamp(ribbon*.65+shore*.85+rapid*.90+pWake,0.,1.);
+   vec3 foamCol=mix(vec3(.60,.72,.76),vec3(.95,.99,.97),clamp(.22+.78*uDay,0.,1.));
+   col=mix(col,foamCol,foam*.86);
+   float alpha=smoothstep(.005,.085,depth)*clamp(.38+absorb*.48+fres*.32+foam*.38,0.,.95);
+   gl_FragColor=vec4(col,alpha);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+   #include <fog_fragment>
+   return;
+  }
 
   // Finite-difference 3D flow-advected surface normal
   float eps=mix(.36,.13,detailFade);
@@ -4484,11 +4765,11 @@ async function init(){try{let r=await fetch(root+'manifest.json',{cache:'no-cach
 
  new ResizeObserver(()=>{let w=$('scene').clientWidth,h=$('scene').clientHeight;if(w&&h){renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}}).observe($('scene'));
  let last=performance.now(),tick=0,lastSave=last,frames=0,reportStart=last,cachedRiverProx=0,cachedRiverFast=0;
- renderer.setAnimationLoop(t=>{let dt=clamp((t-last)/1000,0,.05);last=t;if(document.hidden||screenState==='menu'||screenState==='pause'){sound.update(dt,t*.001,{active:false});return}frames++;let elapsed=t*.001;if(mode!=='overview'){if(playing()){inputTick(dt,t);move(dt)}stream();updateRegionalRivers(t);updateAtlasVegetation();updateCeibaLODs(t);updateCeibaWind(elapsed,.7+(weatherState?.rain||0)*.6);advanceRiver(dt);updateAncestral(dt,elapsed);if(t-tick>300){tick=t;refreshHydro();paintMap();riverReadout();updateGameHUD();weatherHUD();cachedRiverProx=0;cachedRiverFast=0;if(playing()){const inW=riverAt(focus.x,focus.z);if(inW){cachedRiverProx=1;cachedRiverFast=inW.fast??.35}else if(riverModel&&insidePatch(riverModel.p,focus.x,focus.z)){let qr=nearestRiver(riverModel,focus.x-riverModel.p.x,focus.z-riverModel.p.z);if(qr&&qr.d<48){cachedRiverProx=clamp(1-qr.d/48,0,1);cachedRiverFast=.45}}else{let nr=nearestRegionalRiver(focus.x,focus.z,55);if(nr){cachedRiverProx=clamp(1-nr.d/55,0,1);cachedRiverFast=clamp(nr.fast+riverRainStage*.25,0,1)}else if(nearestNaturalWater(focus.x,focus.z,10)){cachedRiverProx=.55;cachedRiverFast=.3}}}let h=localHeight(focus.x,focus.z);$('readout').textContent='Este UTM '+(manifest.west+focus.x).toFixed(0)+' m\nNorte UTM '+(manifest.north-focus.z).toFixed(0)+' m\nElevación '+(h===null?'cargando':h.toFixed(1)+' m')+'\nSectores '+groups.size+' / '+wanted.size+'\nResolución cercana '+resolutionAt(focus.x,focus.z);if(mode==='walk'||mode==='third')$('readout').textContent+='\n'+(mode==='walk'?'1ª persona':'3ª persona')+' · '+walkStatus;if(groups.has(tileKey(focus.x,focus.z))&&!loadingWalk&&!failed.has(tileKey(focus.x,focus.z))&&walkStatus!=='Esperando sector')msg('')}if(playing()&&t-lastSave>15000){lastSave=t;savePosition(false)}}else controls.update();updateEnvironment(dt,t);if(playing()){updateWeather(dt);if(t-lastCompassCheck>350){lastCompassCheck=t;updateCompass(true)}else updateCompass();updateBuildPreview(t)}let curH=localHeight(focus.x,focus.z)??overviewHeight(focus.x,focus.z)??20;let hab=habitat(curH,focus.x,focus.z);if(atmosphere)atmoState=atmosphere.update(dt,elapsed,{camera,focus,clock:gameClock,weather:weatherState,playing:playing(),mode,structures,groundHeight:localHeight,environmentSun,gameAmbient,dryness:hab.dry});sound.update(dt,elapsed,{active:playing(),altitude:curH,coastDist:chartCoastRead?.d??5000,riverProximity:cachedRiverProx,riverFast:cachedRiverFast,rain:weatherState?.rain||0,cloud:weatherState?.cloud||.15,night:atmoState.night,twilight:atmoState.twilight,dryness:hab.dry,fireDist:atmoState.nearFire?.dist??Infinity});renderer.render(scene,camera);if(t-reportStart>1500){$('perf').textContent=(frames*1000/(t-reportStart)).toFixed(0)+' FPS · '+cache.size+' tiles RAM · '+renderer.info.render.triangles.toLocaleString()+' triángulos';reportStart=t;frames=0}});
+ renderer.setAnimationLoop(t=>{let dt=clamp((t-last)/1000,0,.05);last=t;if(document.hidden||screenState==='menu'||screenState==='pause'){sound.update(dt,t*.001,{active:false});return}frames++;let elapsed=t*.001;if(mode!=='overview'){if(playing()){inputTick(dt,t);move(dt)}stream();updateRegionalRivers(t);updateAtlasVegetation();updateCeibaLODs(t);updateCeibaWind(elapsed,.7+(weatherState?.rain||0)*.6);advanceRiver(dt);updateAncestral(dt,elapsed);if(t-tick>300){tick=t;refreshHydro();paintMap();riverReadout();updateGameHUD();weatherHUD();cachedRiverProx=0;cachedRiverFast=0;if(playing()){const inW=riverAt(focus.x,focus.z);if(inW){cachedRiverProx=1;cachedRiverFast=inW.fast??.35}else if(riverModel&&insidePatch(riverModel.p,focus.x,focus.z)){let qr=nearestRiver(riverModel,focus.x-riverModel.p.x,focus.z-riverModel.p.z);if(qr&&qr.d<48){cachedRiverProx=clamp(1-qr.d/48,0,1);cachedRiverFast=.45}}else{let nr=nearestRegionalRiver(focus.x,focus.z,55);if(nr){cachedRiverProx=clamp(1-nr.d/55,0,1);cachedRiverFast=clamp(nr.fast+riverRainStage*.25,0,1)}else if(nearestNaturalWater(focus.x,focus.z,10)){cachedRiverProx=.55;cachedRiverFast=.3}}}let h=localHeight(focus.x,focus.z);$('readout').textContent='Este UTM '+(manifest.west+focus.x).toFixed(0)+' m\nNorte UTM '+(manifest.north-focus.z).toFixed(0)+' m\nElevación '+(h===null?'cargando':h.toFixed(1)+' m')+'\nSectores '+groups.size+' / '+wanted.size+'\nResolución cercana '+resolutionAt(focus.x,focus.z);if(mode==='walk'||mode==='third')$('readout').textContent+='\n'+(mode==='walk'?'1ª persona':'3ª persona')+' · '+walkStatus;if(groups.has(tileKey(focus.x,focus.z))&&!loadingWalk&&!failed.has(tileKey(focus.x,focus.z))&&walkStatus!=='Esperando sector')msg('')}if(playing()&&t-lastSave>15000){lastSave=t;savePosition(false)}}else controls.update();updateEnvironment(dt,t);if(playing()){updateWeather(dt);if(t-lastCompassCheck>350){lastCompassCheck=t;updateCompass(true)}else updateCompass();updateBuildPreview(t)}let curH=localHeight(focus.x,focus.z)??overviewHeight(focus.x,focus.z)??20;let hab=habitat(curH,focus.x,focus.z);if(atmosphere)atmoState=atmosphere.update(dt,elapsed,{camera,focus,clock:gameClock,weather:weatherState,playing:playing(),mode,structures,groundHeight:localHeight,environmentSun,gameAmbient,dryness:hab.dry});sound.update(dt,elapsed,{active:playing(),altitude:curH,coastDist:chartCoastRead?.d??5000,riverProximity:cachedRiverProx,riverFast:cachedRiverFast,rain:weatherState?.rain||0,cloud:weatherState?.cloud||.15,night:atmoState.night,twilight:atmoState.twilight,dryness:hab.dry,fireDist:atmoState.nearFire?.dist??Infinity});renderer.render(scene,camera);if(t-reportStart>1500){liveFps=Math.round(frames*1000/(t-reportStart));$('perf').textContent=liveFps+' FPS · '+cache.size+' tiles RAM · '+renderer.info.render.triangles.toLocaleString()+' triángulos';reportStart=t;frames=0}});
  }catch(e){$('menuStatus').textContent='No se pudo cargar el mundo: '+e.message;msg(e.message)}}
 wireChart();$('map').onclick=mapTravelClick;$('mapClose').onclick=()=>setTravelMap(false);$('travelToggle').onclick=()=>setTravelMode(!travelMode);$('cancelTravel').onclick=()=>{cancelMobileWalk();notice('Viaje cancelado');focusWorld()};
 $('places').onchange=()=>{let p=manifest.landmarks.find(q=>q.name===$('places').value);if(p){fly(p.x,p.z);focusWorld()}};$('overview').onclick=()=>scene&&overview();$('fly').onclick=()=>{fly();focusWorld()};$('walk').onclick=()=>enterWalk('walk');$('third').onclick=()=>enterWalk('third');$('save').onclick=()=>savePosition();$('resume').onclick=()=>{if(saved){let p=saved;fly(p.x,p.z);enterWalk(p.mode==='third'?'third':'walk',p)}};
-window.addEventListener('keydown',e=>{sound.unlock();if(e.code==='Escape'&&!e.repeat){if(travelMapOpen){setTravelMap(false);return}if(screenState==='pause'){setScreen('play');if(!travelMode)requestMouse()}else if(playing()){if(inventoryOpen)closeInventory();else if(!$('buildPanel').hidden)closeAdvanced();else if(!$('digPanel').hidden){$('digPanel').hidden=true;digMode=false;focusWorld();if(!travelMode)requestMouse()}else pauseGame()}return}if(!playing())return;if(['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName))return;if(!e.repeat&&e.code==='KeyE'&&(!archMode||uiPanelOpen())){e.preventDefault();if(inventoryOpen)closeInventory();else if(!$('buildPanel').hidden)closeAdvanced();else openInventory();return}if(!e.repeat&&/^Digit[1-9]$/.test(e.code)){e.preventDefault();selectQuick(Number(e.code.at(-1))-1);return}if(uiPanelOpen())return;let runAction=runKeyAction(e.code,e.repeat,travelMode,touch);if(runAction!=='normal'){e.preventDefault();keys.delete(e.code);if(runAction==='toggle')toggleTravelRun();return}if(!e.repeat&&e.code==='KeyM'){e.preventDefault();setTravelMap(!travelMapOpen);return}if(!e.repeat&&e.code==='KeyG'&&!touch){e.preventDefault();setTravelMode(!travelMode);return}if(!e.repeat&&e.code==='KeyB'){e.preventDefault();setCampHere('',true);return}if(!e.repeat&&e.code==='KeyH'){e.preventDefault();restAction();return}if(!e.repeat&&e.code==='KeyN'){e.preventDefault();toggleAudio();return}if(!e.repeat&&e.code==='Space'){e.preventDefault();climbStep();return}if(!e.repeat&&e.code==='KeyV'){toggleCamera();return}if(!e.repeat&&e.code==='KeyK'){architectToggle();return}if(!e.repeat&&e.code==='KeyC'&&RECIPES[activeItem()]&&!gestureEdit){trimMaterial();return}if(!e.repeat&&e.code==='KeyZ'){if(grabPose){if(gestureEdit)finishPieceGesture(true);else releasePinnedToAim();return}if(!undoDig())undoConstruction();return}if(!e.repeat&&RECIPES[activeItem()]&&['KeyR','KeyT','KeyY'].includes(e.code)){rotateBuild(['KeyR','KeyT','KeyY'].indexOf(e.code),e.shiftKey?-1:1);return}if(!acceptsMovement(e.code,e.target?.tagName,mode))return;e.preventDefault();keys.add(e.code)});window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',clearExternalInput);document.addEventListener('visibilitychange',externalVisibilityChanged);window.addEventListener('pageshow',syncBackgroundTravel);
+window.addEventListener('keydown',e=>{sound.unlock();if(e.code==='Escape'&&!e.repeat){if(travelMapOpen){setTravelMap(false);return}if(screenState==='pause'){setScreen('play');if(!travelMode)requestMouse()}else if(playing()){if(inventoryOpen)closeInventory();else if(!$('buildPanel').hidden)closeAdvanced();else if(!$('digPanel').hidden){$('digPanel').hidden=true;digMode=false;focusWorld();if(!travelMode)requestMouse()}else pauseGame()}return}if(!playing())return;if(['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName))return;if(!e.repeat&&e.code==='KeyE'&&(!archMode||uiPanelOpen())){e.preventDefault();if(inventoryOpen)closeInventory();else if(!$('buildPanel').hidden)closeAdvanced();else openInventory();return}if(!e.repeat&&/^Digit[1-9]$/.test(e.code)){e.preventDefault();selectQuick(Number(e.code.at(-1))-1);return}if(uiPanelOpen())return;let runAction=runKeyAction(e.code,e.repeat,travelMode,touch);if(runAction!=='normal'){e.preventDefault();keys.delete(e.code);if(runAction==='toggle')toggleTravelRun();return}if(!e.repeat&&e.code==='KeyM'){e.preventDefault();setTravelMap(!travelMapOpen);return}if(!e.repeat&&e.code==='KeyP'){e.preventDefault();cycleVisualStyle();return}if(!e.repeat&&e.code==='KeyG'&&!touch){e.preventDefault();setTravelMode(!travelMode);return}if(!e.repeat&&e.code==='KeyB'){e.preventDefault();setCampHere('',true);return}if(!e.repeat&&e.code==='KeyH'){e.preventDefault();restAction();return}if(!e.repeat&&e.code==='KeyN'){e.preventDefault();toggleAudio();return}if(!e.repeat&&e.code==='Space'){e.preventDefault();climbStep();return}if(!e.repeat&&e.code==='KeyV'){toggleCamera();return}if(!e.repeat&&e.code==='KeyK'){architectToggle();return}if(!e.repeat&&e.code==='KeyC'&&RECIPES[activeItem()]&&!gestureEdit){trimMaterial();return}if(!e.repeat&&e.code==='KeyZ'){if(grabPose){if(gestureEdit)finishPieceGesture(true);else releasePinnedToAim();return}if(!undoDig())undoConstruction();return}if(!e.repeat&&RECIPES[activeItem()]&&['KeyR','KeyT','KeyY'].includes(e.code)){rotateBuild(['KeyR','KeyT','KeyY'].indexOf(e.code),e.shiftKey?-1:1);return}if(!acceptsMovement(e.code,e.target?.tagName,mode))return;e.preventDefault();keys.add(e.code)});window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',clearExternalInput);document.addEventListener('visibilitychange',externalVisibilityChanged);window.addEventListener('pageshow',syncBackgroundTravel);
 for(let b of document.querySelectorAll('#touch [data-key]')){b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)});for(let event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>keys.delete(b.dataset.key))}
 init();
 </script></body></html>
