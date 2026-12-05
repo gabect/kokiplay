@@ -1088,7 +1088,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
                 <h4>Opciones de partida</h4>
                 <div class="stoneBtns one">
                   <button id="setSaveBtn" type="button">Guardar partida ahora</button>
-                  <button id="styleBtn" type="button" title="Cambiar estilo visual [P]: Realista / BotW / Wind Waker">Estilo: Realista [P]</button>
+                  <button id="styleBtn" type="button" title="Cambiar estilo visual [P]: Realista / BotW / Borikén Ilustrado (Wind Waker)">Estilo: Realista [P]</button>
                   <button id="setTravelBtn" type="button">Alternar modo Viaje [G]</button>
                   <button id="setCamBtn" type="button">Cambiar cámara 1ª / 3ª [V]</button>
                   <button id="setAudioBtn" type="button">Sonido ambiental [N]</button>
@@ -1189,13 +1189,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 </div></main><div id="technical" hidden><button id="overview"></button><details><summary>Mapa y herramientas de exploración</summary><p><small>Pulsa el mapa o selecciona un lugar.</small></p><select id="places" disabled><option value="">Lugares de referencia</option></select><div class="buttons"><button id="hydroToggle" aria-pressed="false" disabled>Hidrografía</button></div><input id="hydroSearch" type="search" placeholder="Buscar río o lago" disabled><select id="hydroPlaces" disabled><option value="">Ríos y cuerpos de agua</option></select><div class="buttons"><button id="detailPilot" disabled>Río Mameyes · 4 m</button></div><div class="buttons"><button id="riverGate" disabled>Compuerta: abierta</button><button id="riverReset" disabled>Reiniciar agua</button></div><div class="buttons"><button id="riverRapid" disabled>Rápidos</button><button id="riverPool" disabled>Poza</button></div><p id="riverStats" style="font-size:11px;color:#a9dbe5">Hidráulica piloto: pendiente</p><p id="detailStatus" style="font-size:11px;color:#bedac5">Comprobando piloto CUDEM…</p><p id="hydroStatus">Hidrografía USGS · comprobando atlas…</p><p id="hydroLegend">Azul: red de agua · verde: humedal · ocre: presa. Simbología cartográfica, no caudal ni anchura medida.</p><div class="buttons"><button id="fly" disabled>Explorar aire</button><button id="walk" disabled>A pie</button><button id="third" disabled>3ª persona</button></div><div class="buttons"><button id="save" disabled>Guardar</button><button id="resume" disabled>Continuar</button></div><p id="saveStatus">Posición local independiente del laboratorio clásico.</p><p id="readout">Cargando atlas…</p><p id="perf"></p><p><small>WASD / flechas. Shift: correr. Mouse para mirar; rueda para acercar en vista aérea. Q/E: altura en vista aérea. A pie, el terreno debe estar cargado y no sumergido.</small></p><p><a href="https://www.ncei.noaa.gov/products/coastal-relief-model" target="_blank" rel="noopener">NOAA NCEI · Coastal Relief Model</a><br><small>32 m de resolución base; piloto CUDEM de 4 m con interpolación de 1 m junto al río. Vegetación y rocas decorativas reconstruidas. Sin exageración vertical. Capa hidrográfica USGS georreferenciada cuando esté disponible. Agua física experimental en Mameyes: sección estimada, sin medición de fondo ni inundaciones fuera del cauce. Reconstrucción ecológica inspirada en Puerto Rico anterior a la colonización europea; el relieve de referencia es moderno. Ríos regionales y cascadas aproximados; hidráulica física solo en el piloto Mameyes.</small></p></details></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js"}}</script>
 <script type="module">
+import {createWindWakerArt, createPaintedSeaGeometry, paintedDay, addPaintLighting, paintLight, paintedWaterGLSL, paintedCloudsGLSL} from './assets/verdant-windwaker.js';
 const VISUAL_STYLES = [
   { id: 'realistic', val: 0, label: 'Realista', short: 'Realista', desc: 'PBR naturalista con reflejos físicos y olas 3D' },
   { id: 'botw', val: 1, label: 'BotW Híbrido', short: 'BotW', desc: 'Cel-shading pictórico luminoso (estilo Breath of the Wild · ~2× más ligero)' },
-  { id: 'windwaker', val: 2, label: 'Wind Waker puro', short: 'Wind Waker', desc: 'Cel-shading gráfico en bandas nítidas y agua caricaturesca (~3–4× más ligero)' }
+  { id: 'windwaker', val: 2, label: 'Borikén Ilustrado (Wind Waker)', short: 'Borikén Ilustrado', desc: 'Modelos ilustrados, sombras de dos tonos y espuma dibujada' }
 ];
 const visualStyleUniform = { value: 0 };
-function applyStylizedCel(mat, keySuffix = 'cel') {
+function applyStylizedCel(mat, keySuffix = 'cel', paintedOnly = false) {
   if (!mat || mat.userData?.celHooked) return mat;
   mat.userData = mat.userData || {};
   mat.userData.celHooked = true;
@@ -1204,23 +1205,18 @@ function applyStylizedCel(mat, keySuffix = 'cel') {
   mat.onBeforeCompile = (shader, renderer) => {
     if (prevCompile) prevCompile.call(mat, shader, renderer);
     shader.uniforms.uStyle = visualStyleUniform;
+    addPaintLighting(shader);
     if (!shader.fragmentShader.includes('uniform float uStyle;')) {
       shader.fragmentShader = 'uniform float uStyle;\n' + shader.fragmentShader;
     }
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
-      if (uStyle > 0.5) {
+      if (uStyle > ${paintedOnly ? "1.5" : "0.5"}) {
         vec3 baseAlb = max(diffuseColor.rgb, vec3(0.004));
         float albLum = max(0.004, dot(baseAlb, vec3(0.2126, 0.7152, 0.0722)));
         float outLum = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
         float ratio = clamp(outLum / albLum, 0.0, 2.2);
         if (uStyle > 1.5) {
-          // Pure Wind Waker: crisp 2-tone cel step, bold saturation, cool cerulean shadow tint
-          float band = smoothstep(0.34, 0.41, ratio);
-          float hiBand = smoothstep(0.95, 1.04, ratio);
-          vec3 satAlb = clamp(mix(vec3(albLum), baseAlb, 1.32), 0.0, 1.0);
-          vec3 shadowTint = satAlb * vec3(0.42, 0.52, 0.68);
-          vec3 litTint = satAlb * vec3(1.16, 1.13, 1.02);
-          outgoingLight = mix(shadowTint, litTint, band) + satAlb * vec3(0.16, 0.15, 0.10) * hiBand;
+          ${paintLight}
         } else {
           // Breath of the Wild hybrid: soft 3-band painterly cel ramp + warm sunlit lift
           float b1 = smoothstep(0.16, 0.34, ratio);
@@ -1236,7 +1232,7 @@ function applyStylizedCel(mat, keySuffix = 'cel') {
       #include <opaque_fragment>
     `);
   };
-  mat.customProgramCacheKey = () => (prevKey ? prevKey.call(mat) : '') + '|' + keySuffix + '-cel-v1';
+  mat.customProgramCacheKey = () => (prevKey ? prevKey.call(mat) : '') + '|' + keySuffix + (paintedOnly ? '-ink' : '-cel') + '-v2';
   return mat;
 }
 const { createAtmosphere, createOceanMaterial, createFireFlameMaterial } = (() => {
@@ -1302,6 +1298,16 @@ function makeSculptedBirdGeometry(THREE) {
   return g;
 }
 
+const paintedShoreGLSL = `
+  uniform sampler2D uShoreHeights;
+  uniform vec2 uShoreOrigin;
+  uniform float uShoreSpan;
+  float shoreDepth(vec2 p){
+    vec2 uv=(p-uShoreOrigin)/max(1.,uShoreSpan);
+    if(uShoreSpan<1.||any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))return 24.;
+    return max(0.,16.-32.*texture2D(uShoreHeights,(uv*768.+.5)/769.).r);
+  }
+`;
 function createOceanMaterial(THREE, sharedUniforms) {
   return new THREE.ShaderMaterial({
     transparent: true,
@@ -1310,6 +1316,8 @@ function createOceanMaterial(THREE, sharedUniforms) {
     fog: true,
     uniforms: {
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+      ...paintWaterUniforms(),
+      uShoreHeights:{value:null},uShoreOrigin:{value:new THREE.Vector2()},uShoreSpan:{value:0},
       uTime: sharedUniforms.uTime,
       uSunDir: sharedUniforms.uSunDir,
       uMoonDir: sharedUniforms.uMoonDir,
@@ -1321,10 +1329,19 @@ function createOceanMaterial(THREE, sharedUniforms) {
       uStyle: visualStyleUniform
     },
     vertexShader: `
+      uniform float uStyle,uTime;
+      ${paintedShoreGLSL}
       varying vec3 vWorld;
       #include <fog_pars_vertex>
       void main() {
         vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        if(uStyle>1.5){
+          vec2 p=worldPos.xz;
+          float nearPatch=1.-smoothstep(125.,192.,length(position.xy));
+          float swell=sin(dot(p,vec2(.205,.126))-uTime*.92+.43*sin(p.y*.082+uTime*.21));
+          float chop=sin(dot(p,vec2(-.107,.263))+uTime*.63);
+          worldPos.y+=nearPatch*smoothstep(.30,3.4,shoreDepth(p))*(.19*swell+.085*chop+.038*swell*swell);
+        }
         vWorld = worldPos.xyz;
         vec4 mvPosition = viewMatrix * worldPos;
         gl_Position = projectionMatrix * mvPosition;
@@ -1344,6 +1361,9 @@ function createOceanMaterial(THREE, sharedUniforms) {
       varying vec3 vWorld;
       #include <fog_pars_fragment>
 
+      uniform vec4 uPlayer;
+      ${paintedWaterGLSL}
+      ${paintedShoreGLSL}
       float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
       float n2(vec2 p) {
         vec2 i = floor(p), f = fract(p);
@@ -1369,21 +1389,22 @@ function createOceanMaterial(THREE, sharedUniforms) {
         vec2 p = vWorld.xz;
         float dist = length(cameraPosition - vWorld);
 
-        // Fast Wind Waker Great Sea cel-shaded ocean (early return, zero finite differences)
         if (uStyle > 1.5) {
-          float s1 = n2(p * 0.085 + vec2(-uTime * 0.42, uTime * 0.22));
-          float s2 = n2(p * 0.17 + vec2(uTime * 0.28, -uTime * 0.35) + s1 * 1.1);
-          float swell = sin(dot(p, vec2(0.09, 0.05)) - uTime * 1.1 + s1 * 2.2);
-          float band = step(0.15, swell);
-          vec3 seaDay = mix(vec3(0.05, 0.39, 0.78), vec3(0.09, 0.54, 0.88), band);
-          vec3 seaCol = mix(vec3(0.02, 0.10, 0.24), seaDay, clamp(0.18 + 0.82 * uDay, 0.0, 1.0));
-          seaCol = mix(seaCol, mix(vec3(0.28, 0.76, 0.92), uHorizon, 0.55), smoothstep(140.0, 1800.0, dist) * 0.55);
-          // Iconic crisp white Wind Waker wave curl / foam rings
-          float curl = abs(s2 - 0.56);
-          float foamLine = (1.0 - smoothstep(0.022, 0.042, curl)) * step(0.45, s1) * (1.0 - smoothstep(220.0, 1200.0, dist));
-          vec3 foamCol = mix(vec3(0.65, 0.78, 0.90), vec3(0.96, 0.99, 1.0), clamp(0.2 + 0.8 * uDay, 0.0, 1.0));
-          vec3 col = mix(seaCol, foamCol, foamLine * 0.92);
-          gl_FragColor = vec4(col, 0.94);
+          float depth=shoreDepth(p);
+          vec2 wind=normalize(vec2(-.78,.48));
+          vec3 sea=mix(vec3(.028,.48,.60),vec3(.009,.222,.55),smoothstep(.5,6.,depth));
+          sea=mix(sea,vec3(.065,.43,.75),smoothstep(320.,3500.,dist)*.65);
+          vec2 cells=p*vec2(.115,.15)+vec2(-uTime*.053,uTime*.018);
+          float net=foamCells(cells,uTime);
+          float openWater=smoothstep(.23,.79,n2(p*.019+vec2(uTime*.022,0.)));
+          float pattern=net*mix(.84,.15,openWater)*(1.-smoothstep(52.,240.,dist));
+          float crest=waveMarks(p,wind,uTime,16.)*(1.-smoothstep(90.,430.,dist));
+          float tide=.38+.17*sin(dot(p,vec2(.12,.19))-uTime*1.26);
+          float rim=inkStroke(abs(depth-tide),.14)*(1.-smoothstep(180.,650.,dist));
+          float foam=max(max(pattern,crest),max(rim,swimmerInk(p,uPlayer,uTime)));
+          vec3 ink=mix(vec3(.39,.54,.68),vec3(.92,1.,1.),uDay);
+          vec3 col=mix(sea*mix(vec3(.18,.28,.46),vec3(1.),uDay),ink,foam);
+          gl_FragColor=vec4(col,.98);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           #include <fog_fragment>
@@ -1566,6 +1587,7 @@ function createAtmosphere(THREE, scene, { touch = false } = {}) {
           f.y
         );
       }
+      ${paintedCloudsGLSL}
       float fbm(vec2 p) {
         return noise2(p) * 0.56 + noise2(p * 2.13 + vec2(4.1, 1.7)) * 0.29 + noise2(p * 4.45 - vec2(2.3, 6.2)) * 0.15;
       }
@@ -1576,33 +1598,21 @@ function createAtmosphere(THREE, scene, { touch = false } = {}) {
         vec3 sDir = normalize(uSunDir);
         float sunDot = dot(d, sDir);
 
-        // Pure Wind Waker: crisp 3-band graphic sky + sharp flat-cut cartoon cumulus clouds
-        if (uStyle > 1.5) {
-          vec3 wwZen = mix(vec3(0.06, 0.13, 0.28), vec3(0.11, 0.52, 0.94), uDay);
-          vec3 wwMid = mix(vec3(0.12, 0.20, 0.36), vec3(0.32, 0.76, 0.98), uDay);
-          vec3 wwHor = mix(vec3(0.16, 0.25, 0.38), vec3(0.76, 0.96, 0.94), uDay);
-          float b1 = smoothstep(0.08, 0.12, elev);
-          float b2 = smoothstep(0.34, 0.39, elev);
-          vec3 col = mix(mix(wwHor, wwMid, b1), wwZen, b2);
-          col = mix(col, vec3(1.0, 0.60, 0.32), uTwilight * (1.0 - smoothstep(0.04, 0.26, elev)) * 0.85);
-          float sunVis = smoothstep(-0.06, 0.08, sDir.y);
-          // Crisp graphic sun disc & outer ring
-          col = mix(col, vec3(1.0, 0.96, 0.68), smoothstep(0.9968, 0.9974, sunDot) * sunVis);
-          col += vec3(1.0, 0.94, 0.68) * smoothstep(0.985, 0.996, sunDot) * 0.25 * sunVis;
-          if (d.y > 0.025) {
-            vec2 uv = d.xz / (d.y + 0.28) * 1.15 + vec2(uTime * 0.008, uTime * 0.002);
-            float c = noise2(uv) * 0.68 + noise2(uv * 2.1 + vec2(3.4, 1.2)) * 0.32;
-            float thr = 0.58 - uCloud * 0.24;
-            float mask = smoothstep(thr, thr + 0.028, c) * smoothstep(0.025, 0.14, d.y);
-            float lit = smoothstep(thr + 0.07, thr + 0.11, c);
-            vec3 cTop = mix(vec3(0.24, 0.32, 0.48), vec3(1.0, 0.99, 0.96), clamp(0.18 + 0.82 * uDay, 0.0, 1.0));
-            vec3 cBot = mix(vec3(0.14, 0.20, 0.34), vec3(0.74, 0.86, 0.96), clamp(0.18 + 0.82 * uDay, 0.0, 1.0));
-            vec3 cloudCol = mix(cBot, cTop, lit);
-            cloudCol = mix(cloudCol, vec3(1.0, 0.78, 0.56), uTwilight * 0.55);
-            col = mix(col, cloudCol, mask * 0.94);
-          }
-          if (d.y < 0.0) col = mix(col, wwHor * 0.92, smoothstep(0.0, -0.15, d.y));
-          gl_FragColor = vec4(col, 1.0);
+        if(uStyle>1.5){
+          vec3 horizon=mix(vec3(.065,.12,.21),vec3(.58,.92,.93),uDay);
+          vec3 top=mix(vec3(.017,.035,.105),vec3(.012,.32,.81),uDay);
+          vec3 middle=mix(vec3(.032,.075,.175),vec3(.025,.50,.83),uDay);
+          vec3 col=mix(mix(horizon,middle,smoothstep(-.01,.19,elev)),top,smoothstep(.15,.70,elev));
+          col=mix(col,vec3(.98,.55,.24),uTwilight*(1.-smoothstep(.0,.31,elev))*.58);
+          float sun=smoothstep(-.04,.08,sDir.y);
+          col=mix(col,vec3(1.,.96,.70),sun*smoothstep(.9975,.9980,sunDot));
+          vec3 lit=mix(vec3(.20,.29,.45),vec3(.99,.98,.89),uDay);
+          vec3 shade=mix(vec3(.11,.16,.31),vec3(.57,.78,.87),uDay);
+          vec3 farBank=cloudBank(d,16.,.11,.155,uTime*.50,uCloud,.7);
+          vec3 nearBank=cloudBank(d,8.,.31,.42,uTime*.35,uCloud+.08,4.3);
+          col=mix(col,mix(lit,shade,farBank.y*.7),farBank.x*.82);
+          col=mix(col,mix(lit,shade,nearBank.y),nearBank.x);
+          gl_FragColor=vec4(col,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           return;
@@ -1884,6 +1894,7 @@ function createAtmosphere(THREE, scene, { touch = false } = {}) {
     shared.uSunDir.value.copy(sunDir);
     shared.uMoonDir.value.copy(moonDir);
     shared.uDay.value = day;
+    paintedDay.value = day;
     shared.uTwilight.value = twilight;
     shared.uNight.value = night;
     shared.uCloud.value = cloud;
@@ -1904,7 +1915,10 @@ function createAtmosphere(THREE, scene, { touch = false } = {}) {
     scene.background.copy(shared.uHorizon.value);
     scene.fog.color.copy(shared.uHorizon.value);
     if (playing) {
-      scene.fog.density = 0.0011 + fogW * 0.0052 + twilight * 0.00032;
+      scene.fog.density = visualStyleUniform.value===2
+        ? .00050 + fogW*.0016 + twilight*.00020
+        : .0011 + fogW*.0052 + twilight*.00032;
+      if(visualStyleUniform.value===2)scene.fog.color.lerp(new THREE.Color(0x9edfdc),day*.64);
     }
 
     if (gameAmbient) {
@@ -2674,6 +2688,8 @@ function createShrineManager(THREE, scene) {
       roughness: 0.90,
       metalness: 0.02
     });
+    applyStylizedCel(stoneMat,'petroglifo',true);
+    applyStylizedCel(ringStoneMat,'piedra',true);
     const body = new THREE.Mesh(major ? majorGeo : minorGeo, stoneMat);
     const scale = major ? 1.18 : 0.72;
     body.scale.setScalar(scale);
@@ -3328,10 +3344,10 @@ function createBotanicalAssets(THREE, windUniforms) {
 
 // Populate ecologically matched understory (grass, ferns, agave rosettes) into a chunk (zero collision)
 function addGroundCoverToChunk(THREE, chunk, {
-  a, b, span, tilePos, patch, insidePatch, localHeight, regionalWaterAt, habitat, sampleEcology, touch
+  a, b, span, tilePos, patch, insidePatch, localHeight, regionalWaterAt, habitat, sampleEcology, touch, painted=false
 }) {
-  const step = touch ? 6 : 4;
-  const cells = Math.floor(span / step);
+  const cells = Math.floor(span / (painted ? (touch?4:3.2) : touch?6:4));
+  const step = painted ? span/cells : touch?6:4;
   const grasses = [];
   const ferns = [];
   const agaves = [];
@@ -3341,6 +3357,7 @@ function addGroundCoverToChunk(THREE, chunk, {
       const v = b * cells + j;
       const wx = (u + 0.12 + 0.76 * hash2i(u, v, 602)) * step;
       const wz = (v + 0.12 + 0.76 * hash2i(u, v, 603)) * step;
+      if (painted && coverNoise(wx,wz,11,610)<.32) continue;
       if (patch && insidePatch(patch, wx, wz)) continue;
       if (regionalWaterAt(wx, wz)) continue;
       const y = localHeight(wx, wz);
@@ -3380,7 +3397,7 @@ function addGroundCoverToChunk(THREE, chunk, {
       const scaleMult = comm === 'matorral_seco' ? 0.72 : comm === 'luquillo_enano' ? 0.78 : (comm === 'luquillo_tabonuco' || comm === 'luquillo_palma_sierra') ? 1.25 : 1.0;
       const item = {
         x: wx - tilePos.x,
-        y: y - 0.04,
+        y: y - (painted?.016:.04),
         z: wz - tilePos.z,
         s: (isFern ? (0.58 + r2 * 0.72) : (0.45 + r2 * 0.66)) * scaleMult,
         ang: r3 * 6.283,
@@ -3520,7 +3537,22 @@ function walkStep(height,x,z,dx,dz){let a=height(x,z),b=height(x+dx,z+dz);if(a==
 function validPosition(p,m){return !!p&&p.atlas===m.id&&[p.x,p.z,p.yaw,p.pitch].every(Number.isFinite)&&p.x>=0&&p.z>=0&&p.x<(m.width-1)*m.step&&p.z<(m.height-1)*m.step}
 
 const vegetationChunks=new Map(), vegetationSpan=128;
-let vegetationAssets;
+let vegetationAssets, illustratedArt;
+function paintedWorld(){return visualStyleUniform.value===2}
+function illustration(){
+ if(!illustratedArt)illustratedArt=createWindWakerArt(THREE,ceibaWind,{
+   source:ceibaSource,identity:ceibaIdentity,ground:ceibaGroundFor,localSlope:ceibaLocalSlope
+ },!touch);
+ return illustratedArt;
+}
+function redrawPlantGroup(group){
+ if(!group?.userData.drawPlants)return;
+ for(const m of [...group.children]){group.remove(m);m.dispose?.()}
+ delete group.userData.ceibaLOD;
+ delete group.userData.robleLOD;
+ delete group.userData.paintLOD;
+ group.userData.drawPlants();
+}
 function removeAtlasVegetation(tile){
  for(const [key,chunk] of vegetationChunks){
   if(chunk.parent!==tile)continue;
@@ -3859,7 +3891,10 @@ function updateCeibaGroup(group){
  }
 }
 let lastCeibaLOD=0;
-function updateCeibaLODs(t){if(t-lastCeibaLOD<300)return;lastCeibaLOD=t;for(let g of vegetationChunks.values()){updateCeibaGroup(g);updateRobleGroup(g)}for(let o of groups.values()){updateCeibaGroup(o.userData.env);updateRobleGroup(o.userData.env)}}
+function updateCeibaLODs(t){if(t-lastCeibaLOD<300)return;lastCeibaLOD=t;const update=g=>{
+ if(paintedWorld())illustratedArt?.updateGroup(g,camera.position);
+ else{updateCeibaGroup(g);updateRobleGroup(g)}
+ };for(const g of vegetationChunks.values())update(g);for(const o of groups.values())update(o.userData.env)}
 
 // Tabebuia heterophylla: original GLB asset, shared geometry and sector-instanced LODs.
 let robleModels=null;
@@ -3884,6 +3919,7 @@ async function loadRobleModels(){
   }));
   robleModels=loaded;console.info('VERDANT: Tabebuia heterophylla LOD0–2 loaded');
   if(vegetationAssets){vegetationAssets.robleBark=robleModels[0][0];vegetationAssets.robleCanopy=robleModels[0][1]}
+  if(paintedWorld())return;
   for(const [k,c] of [...vegetationChunks])clearVegetationChunk(k,c);
   for(const o of groups.values())if(o.userData.env){removeEnvironment(o);addEnvironment(o)}
  }catch(e){console.warn('VERDANT: roble GLB unavailable; retaining original procedural trees',e)}
@@ -4464,7 +4500,8 @@ function treeParts(a,palm=false){
  return out;
 }
 
-function renderStyledTrees(group,trees,palms,cast=false){
+function renderStyledTrees(group,trees,palms,cast,origin){
+ if(paintedWorld()){illustration().trees(group,trees,palms,cast,origin);return}
  const assets=ensureVegetationAssets(),dummy=new THREE.Object3D();
  const parts=[
   ...trees.filter(a=>a.style!==0&&!(robleModels&&a.style===3)).flatMap(a=>treeParts(a)),
@@ -4487,7 +4524,6 @@ function renderStyledTrees(group,trees,palms,cast=false){
 // World-coordinate, multi-scale clumped vegetation placement (zero per-parcel pattern resets)
 function createVegetationChunk(a,b,tile){
  const chunk=new THREE.Group(),trees=[],shrubs=[],palms=[],rocks=[],dummy=new THREE.Object3D();
- ensureVegetationAssets();
  const step=6.4,size=Math.round(vegetationSpan/step),patch=tile.userData.patch;
  for(let j=0;j<size;j++)for(let i=0;i<size;i++){
   const u=a*size+i,v=b*size+j;
@@ -4556,25 +4592,34 @@ function createVegetationChunk(a,b,tile){
   }
  }
 
+ const paintTint=new THREE.Color();
  function batch([geometry,material],items,part){
   if(!items.length)return;
   const mesh=new THREE.InstancedMesh(geometry,material,items.length);
+  if(paintedWorld()){mesh.name="Ilustrado · "+part;mesh.customDepthMaterial=illustration().depth}
   for(let i=0;i<items.length;i++){
    const {x,y,z,h,color,angle}=items[i];
    dummy.position.set(x,y+h*(part==='rock'?.36:.44),z);
    dummy.rotation.set(0,angle,0);
    if(part==='rock'){dummy.scale.set(h*.86,h*.64,h*.73);mesh.setColorAt(i,color)}
    else{dummy.scale.set(h*.38,h*.50,h*.34);mesh.setColorAt(i,color)}
+   if(paintedWorld())mesh.setColorAt(i,paintTint.setScalar(.88+.13*Math.sin(angle)));
    dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
   }
   mesh.receiveShadow=true;mesh.computeBoundingSphere();chunk.add(mesh);
  }
- renderStyledTrees(chunk,trees,palms.map(a=>({...a,isPalm:true})),!touch&&Math.max(Math.abs(a-Math.floor(focus.x/vegetationSpan)),Math.abs(b-Math.floor(focus.z/vegetationSpan)))<=1);
- batch(vegetationAssets.crown,shrubs,'shrub');batch(vegetationAssets.rock,rocks,'rock');
- const gc=addGroundCoverToChunk(THREE,chunk,{a,b,span:vegetationSpan,tilePos:tile.position,patch,insidePatch,localHeight,regionalWaterAt,habitat,sampleEcology,touch});
- attachGroundCoverMeshes(THREE,chunk,vegetationAssets,gc.grasses,gc.ferns,gc.agaves);
- chunk.userData.resources=[...trees.map(a=>({...a,kind:'wood',isPalm:false})),...palms.map(a=>({...a,kind:'wood',isPalm:true})),...shrubs.map(a=>({...a,kind:'fiber'})),...rocks.map(a=>({...a,kind:'stone'}))];
- return chunk;
+ const palmRows=palms.map(a=>({...a,isPalm:true})),coverByStyle=new Map();
+ chunk.userData.drawPlants=()=>{
+   const painted=paintedWorld(),assets=painted?illustration().props:ensureVegetationAssets();
+   const cast=!touch&&Math.max(Math.abs(a-Math.floor(focus.x/vegetationSpan)),Math.abs(b-Math.floor(focus.z/vegetationSpan)))<=1;
+   renderStyledTrees(chunk,trees,palmRows,cast,tile.position);
+   batch(assets.crown,shrubs,'shrub');batch(assets.rock,rocks,'rock');
+   if(!coverByStyle.has(painted))coverByStyle.set(painted,addGroundCoverToChunk(THREE,chunk,{a,b,span:vegetationSpan,tilePos:tile.position,patch,insidePatch,localHeight,regionalWaterAt,habitat,sampleEcology,touch,painted}));
+   const {grasses,ferns,agaves}=coverByStyle.get(painted);
+   if(painted){illustration().cover(chunk,grasses,ferns,tile.position,agaves);illustration().updateGroup(chunk,camera.position,true)}else attachGroundCoverMeshes(THREE,chunk,assets,grasses,ferns,agaves);
+ };
+ chunk.userData.drawPlants();
+ chunk.userData.resources=[...trees.map(a=>({...a,kind:'wood',isPalm:false})),...palms.map(a=>({...a,kind:'wood',isPalm:true})),...shrubs.map(a=>({...a,kind:'fiber'})),...rocks.map(a=>({...a,kind:'stone'}))];return chunk;
 }
 
 const $=id=>document.getElementById(id),root='./verdant-pr-atlas/data/',msg=t=>$('message').textContent=t,touch=matchMedia('(pointer:coarse)').matches;
@@ -4939,7 +4984,40 @@ function mobilePointerEnd(e,cancel=false){
  mobileTouches.delete(e.pointerId);mobilePinch=null;if(!mobileTouches.size){mobileGesture=false;if(tap)mobileTap(e.clientX,e.clientY)}
 }
 
-function positionCamera(){let h=playerFeet??localHeight(focus.x,focus.z);if(h===null)return;let water=riverAt(focus.x,focus.z),swimming=water&&water.depth>SWIM_DEPTH,bob=swimming?Math.sin(naturalWaterClock.value*2.3)*.035:0,eye=swimming?Math.max(h+PLAYER_EYE_HEIGHT,water.head+.24+bob):h+PLAYER_EYE_HEIGHT,dir=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));let underground=digBase(focus.x,focus.z)!==null&&h+PLAYER_EYE_HEIGHT<(digBase(focus.x,focus.z)??h)-.12;avatar.visible=mode==='third'&&!underground;avatar.position.set(focus.x,swimming?eye-PLAYER_EYE_HEIGHT+PLAYER_HEIGHT/2:h+PLAYER_HEIGHT/2,focus.z);avatar.rotation.y=-((touch||mobileGoal||travelMode)&&mobileHeading!==null?mobileHeading:yaw);if(mode==='walk'||underground){camera.position.set(focus.x,eye,focus.z);camera.lookAt(camera.position.clone().add(dir))}else{let target=new THREE.Vector3(focus.x,eye,focus.z),p=target.clone().addScaledVector(dir,-((touch||travelMode)?mobileZoom:5.5));let ground=localHeight(p.x,p.z);if(ground!==null)p.y=Math.max(p.y,ground+.55);let cameraRay=p.clone().sub(target),length=cameraRay.length();if(length>.1){let d=cameraRay.clone().normalize();let hit=groundDigRay(target.toArray(),d.toArray(),length);if(hit)p=target.clone().addScaledVector(d,Math.max(.08,hit.t-.12))}camera.position.copy(p);camera.lookAt(target)}}
+function positionCamera(){
+ const h=playerFeet??localHeight(focus.x,focus.z);
+ if(h===null)return;
+ const water=riverAt(focus.x,focus.z),swimming=Boolean(water&&water.depth>SWIM_DEPTH);
+ const painted=paintedWorld(),bob=swimming?Math.sin(naturalWaterClock.value*2.3)*.035:0;
+ const eye=swimming?Math.max(h+PLAYER_EYE_HEIGHT,water.head+.24+bob):h+PLAYER_EYE_HEIGHT;
+ const dir=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+ const surface=digBase(focus.x,focus.z),underground=surface!==null&&h+PLAYER_EYE_HEIGHT<surface-.12;
+ avatar.visible=mode==='third'&&!underground;
+ let center=(swimming?eye-PLAYER_EYE_HEIGHT:h)+PLAYER_HEIGHT/2;
+ if(painted&&swimming){
+   const cartoon=avatar.userData.cartoon;
+   const headOffset=cartoon.head.position.y*cartoon.body.scale.y-PLAYER_HEIGHT/2;
+   center=water.head+.095+bob-headOffset*Math.cos(avatar.rotation.x);
+ }
+ avatar.position.set(focus.x,center,focus.z);
+ avatar.rotation.y=-((touch||mobileGoal||travelMode)&&mobileHeading!==null?mobileHeading:yaw);
+ if(mode==='walk'||underground){
+   camera.position.set(focus.x,eye,focus.z);camera.lookAt(camera.position.clone().add(dir));return;
+ }
+ const target=new THREE.Vector3(focus.x,swimming&&painted?water.head+.25+bob:eye,focus.z);
+ let distance=(touch||travelMode)?mobileZoom:5.5;
+ if(painted)distance=Math.max(swimming?1.35:3,distance*(swimming?.245:.73));
+ const p=target.clone().addScaledVector(dir,-distance),ground=localHeight(p.x,p.z);
+ if(ground!==null)p.y=Math.max(p.y,ground+.55);
+ if(swimming&&painted)p.y=Math.max(p.y,water.head+.19);
+ const ray=p.clone().sub(target),length=ray.length();
+ if(length>.1){
+   ray.normalize();
+   const hit=groundDigRay(target.toArray(),ray.toArray(),length);
+   if(hit)p.copy(target).addScaledVector(ray,Math.max(.08,hit.t-.12));
+ }
+ camera.position.copy(p);camera.lookAt(target);
+}
 function buttons(){let on=mode==='walk'||mode==='third';for(let id of ['gatherGame','drinkGame','buildGame','removeGame'])$(id).disabled=!on;for(let [id,v] of [['fly',mode==='fly'],['walk',mode==='walk'],['third',mode==='third']])$(id).setAttribute('aria-pressed',String(v));$('cross').hidden=!playing();$('touch').hidden=true;$('save').disabled=!on;$('resume').disabled=!saved;controls.enabled=!on;avatar.visible=mode==='third';camera.near=mode==='overview'?50:on?.08:2;camera.far=mode==='overview'?900000:45000;camera.updateProjectionMatrix()}
 function resetView(){cancelMobileWalk();mobileTouches.clear();mobileHeading=null;epoch++;wanted.clear();loadingWalk=false;walkStatus='';for(let o of groups.values())dispose(o);groups.clear();keys.clear();drag=null}
 function overview(){if(gameAmbient)gameAmbient.intensity=1.35;if(environmentSun)environmentSun.intensity=2;scene.background.set(0xa7c8d4);scene.fog.color.copy(scene.background);if(sea)sea.visible=false;for(let g of structureMeshes.values())g.visible=false;resetView();mode='overview';overviewMesh.visible=true;refreshHydro();focus={x:(manifest.width-1)*16,z:(manifest.height-1)*16};controls.target.set(focus.x,0,focus.z);camera.position.set(focus.x,135000,focus.z+110000);controls.maxDistance=400000;controls.minDistance=120;buttons();controls.update();paintMap();msg('Vista general · escala 1:1 · norte arriba en el mapa')}
@@ -5123,16 +5201,25 @@ float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i)
 vec3 face=cross(dFdx(vGroundPos),dFdy(vGroundPos));
 float up=abs(face.y)/max(length(face),.00001);
 if(uStyle>1.5){
- // Pure Wind Waker: fast clean flat-cut biome colors, zero micro-noise
- float macro=gn(vGroundPos.xz*.022);
- float cliff=step(.55,1.-up)*step(1.2,vGroundPos.y);
- float strata=step(.5,fract(vGroundPos.y*.22+macro*.55));
- vec3 rock=mix(vec3(.34,.30,.24),vec3(.48,.43,.34),strata);
- float sandBand=(1.-smoothstep(.4,2.8,vGroundPos.y))*step(.68,up)*step(-.8,vGroundPos.y);
- vec3 sand=mix(vec3(.68,.58,.36),vec3(.88,.80,.56),step(.6,vGroundPos.y));
- vec3 grass=mix(diffuseColor.rgb*vec3(.92,1.18,.78),diffuseColor.rgb*vec3(1.12,1.32,.86),step(.48,macro));
- diffuseColor.rgb=mix(grass,sand,sandBand*.88);
- diffuseColor.rgb=mix(diffuseColor.rgb,rock,cliff*.88);
+ // Use camera-relative derivatives: metre coordinates of the island lose subpixel detail near the feet.
+ vec3 eyeFace=cross(dFdx(vViewPosition),dFdy(vViewPosition));
+ up=abs(dot(eyeFace,viewMatrix[1].xyz))/max(length(eyeFace),1e-10);
+ float macro=gn(vGroundPos.xz*.035),large=gn(vGroundPos.xz*.009);
+ float cliff=(1.-smoothstep(.69,.82,up))*smoothstep(.6,3.,vGroundPos.y);
+ float seams=fract(vGroundPos.y*.088+.24*macro+.13*sin(vGroundPos.x*.047+vGroundPos.z*.024));
+ vec3 cliffCol=mix(vec3(.205,.264,.251),vec3(.29,.35,.322),step(.55,seams));
+ cliffCol=mix(cliffCol,vec3(.109,.164,.161),1.-smoothstep(.026,.065,seams));
+ float wet=1.-smoothstep(.12,1.75,vGroundPos.y);
+ vec3 sand=mix(vec3(.86,.705,.373),vec3(.52,.429,.239),wet);
+ float canopy=1.-smoothstep(.355,.565,diffuseColor.r/max(.025,diffuseColor.g));
+ vec3 grass=mix(vec3(.327,.537,.084),vec3(.060,.255,.077),canopy);
+ float clearing=smoothstep(.40,.52,macro*.60+large*.40);
+ grass*=mix(.86,1.065,clearing);
+ float beach=(1.-smoothstep(1.05+macro*1.6,1.55+macro*1.6,vGroundPos.y))*smoothstep(.62,.90,up);
+ // Keep the atlas' ochre and gravel shorefields along inland rivers.
+ float bank=1.-smoothstep(-.035,.055,diffuseColor.g-diffuseColor.r);
+ grass=mix(grass,mix(vec3(.61,.401,.184),vec3(.77,.642,.33),large),bank*mix(.32,.83,smoothstep(7.,20.,vGroundPos.y)));
+ diffuseColor.rgb=mix(mix(grass,sand,beach),cliffCol,cliff);
 }else if(uStyle>0.5){
  // Breath of the Wild hybrid: painterly soft broad strokes, warm sunlit meadows & mossy cliffs
  float macro=gn(vGroundPos.xz*.018);
@@ -5185,8 +5272,8 @@ if(uStyle>1.5){
    return {positions:new Float32Array(positions),attrs:new Float32Array(attrs),effects:new Float32Array(effects)}
  }
  function realWaterGeometry(m){let d=waterVisualArrays(m),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(d.positions,3));g.setAttribute('waterInfo',new THREE.BufferAttribute(d.attrs,4));g.setAttribute('riverEffect',new THREE.BufferAttribute(d.effects,2));return g}
- function waterMaterial(){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uTime:{value:0}},vertexShader:'attribute vec4 waterInfo; attribute vec2 riverEffect; varying vec4 vWater; varying vec2 vFx; varying vec3 vWorld; varying vec2 vLocal; void main(){vWater=waterInfo;vFx=riverEffect;vLocal=position.xz;vWorld=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.);}',fragmentShader:
- 'uniform float uTime; varying vec4 vWater; varying vec2 vFx; varying vec3 vWorld; varying vec2 vLocal;\nfloat hash2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash2(i),hash2(i+vec2(1,0)),f.x),mix(hash2(i+vec2(0,1)),hash2(i+vec2(1,1)),f.x),f.y);}\nvoid main(){float d=vWater.x;vec2 dir=normalize(vWater.yz+vec2(.00001));float speed=vWater.w;float along=dot(vLocal,dir),across=dot(vLocal,vec2(-dir.y,dir.x));float adv=uTime*speed;vec2 p=vec2(across*2.4,along*.95-adv);float n=noise2(p)+.45*noise2(p*2.7+vec2(13.,4.));float fast=smoothstep(.12,.8,abs(speed));float amp=.025+.065*fast+.11*vFx.x;vec3 normal=normalize(vec3(dir.x*sin(n*6.28)*amp,1.,dir.y*cos(n*6.28)*amp));vec3 eye=normalize(cameraPosition-vWorld);float fres=pow(1.-abs(dot(normal,eye)),4.);vec3 col=mix(vec3(.20,.36,.22),vec3(.025,.19,.13),smoothstep(.25,2.,d));col=mix(col,vec3(.38,.58,.60),fres*.36);float bubbles=smoothstep(.67,.93,n);float foam=fast*clamp(vFx.x*1.4+vFx.y*.5,0.,1.)*bubbles;col=mix(col,vec3(.82,.90,.87),foam*.88);float alpha=clamp(.12+d*.30+fres*.30+foam*.54,.13,.84);gl_FragColor=vec4(col,alpha);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'})}
+ function waterMaterial(){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{...paintWaterUniforms(),uStyle:visualStyleUniform,uDay:paintedDay,uTime:{value:0}},vertexShader:'attribute vec4 waterInfo; attribute vec2 riverEffect; varying vec4 vWater; varying vec2 vFx; varying vec3 vWorld; varying vec2 vLocal; void main(){vWater=waterInfo;vFx=riverEffect;vLocal=position.xz;vWorld=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.);}',fragmentShader:
+ 'uniform float uStyle,uDay; uniform vec4 uPlayer;\n'+paintedWaterGLSL+'\nuniform float uTime; varying vec4 vWater; varying vec2 vFx; varying vec3 vWorld; varying vec2 vLocal;\nfloat hash2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash2(i),hash2(i+vec2(1,0)),f.x),mix(hash2(i+vec2(0,1)),hash2(i+vec2(1,1)),f.x),f.y);}\nvoid main(){float d=vWater.x;vec2 dir=normalize(vWater.yz+vec2(.00001));float speed=vWater.w;if(uStyle>1.5){gl_FragColor=paintedRiver(vWorld.xz,dir,d,abs(speed),clamp(vFx.x+vFx.y*.55,0.,1.),1.-smoothstep(.05,.60,d),uDay,0.,uTime,length(cameraPosition-vWorld),uPlayer);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\nreturn;}float along=dot(vLocal,dir),across=dot(vLocal,vec2(-dir.y,dir.x));float adv=uTime*speed;vec2 p=vec2(across*2.4,along*.95-adv);float n=noise2(p)+.45*noise2(p*2.7+vec2(13.,4.));float fast=smoothstep(.12,.8,abs(speed));float amp=.025+.065*fast+.11*vFx.x;vec3 normal=normalize(vec3(dir.x*sin(n*6.28)*amp,1.,dir.y*cos(n*6.28)*amp));vec3 eye=normalize(cameraPosition-vWorld);float fres=pow(1.-abs(dot(normal,eye)),4.);vec3 col=mix(vec3(.20,.36,.22),vec3(.025,.19,.13),smoothstep(.25,2.,d));col=mix(col,vec3(.38,.58,.60),fres*.36);float bubbles=smoothstep(.67,.93,n);float foam=fast*clamp(vFx.x*1.4+vFx.y*.5,0.,1.)*bubbles;col=mix(col,vec3(.82,.90,.87),foam*.88);float alpha=clamp(.12+d*.30+fres*.30+foam*.54,.13,.84);gl_FragColor=vec4(col,alpha);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'})}
 
  let environmentSun=null,envShadowX=Infinity,envShadowZ=Infinity;
  function environmentLayout(m){
@@ -5202,7 +5289,8 @@ if(uStyle>1.5){
  }
  function addEnvironment(o){
    if(!riverModel||!o.userData.detail)return;let m=riverModel,base=m.envLayout||(m.envLayout=environmentLayout(m)),layout=Object.fromEntries(Object.entries(base).map(([k,items])=>[k,k==='riverRocks'?items:items.filter(a=>!harvested.has(pilotResourceId(pilotKind(k),a)))])),group=new THREE.Group();o.userData.detail.add(group);o.userData.env=group;
-   let assets=ensureVegetationAssets(),dummy=new THREE.Object3D(),col=new THREE.Color();
+   group.userData.drawPlants=()=>{
+   const painted=paintedWorld(),assets=painted?illustration().props:ensureVegetationAssets(),dummy=new THREE.Object3D(),col=new THREE.Color();
    function instShared([geo,mat],baseHex,items,trans,variation=.18,cast=!touch){
      if(!items.length)return;
      let mesh=new THREE.InstancedMesh(geo,mat,items.length);
@@ -5211,21 +5299,23 @@ if(uStyle>1.5){
        dummy.position.set(...p.pos);dummy.rotation.set(...(p.rot||[0,a.r,0]));dummy.scale.set(...p.scale);dummy.updateMatrix();
        mesh.setMatrixAt(i,dummy.matrix);
        let shade=.82+envRand(Math.floor(a.x),Math.floor(a.z),34)*variation;
-       mesh.setColorAt(i,col.set(baseHex).multiplyScalar(shade));
+       mesh.setColorAt(i,painted?col.setScalar(.85+shade*.14):col.set(baseHex).multiplyScalar(shade));
      }
      mesh.castShadow=cast;mesh.receiveShadow=true;mesh.computeBoundingSphere();group.add(mesh);
    }
-   renderStyledTrees(group,layout.trees.map(a=>({...a,...pilotAppearance(a,m)})),layout.palms.map(a=>({...a,pilotPalm:true,...pilotAppearance(a,m)})),!touch);
+   renderStyledTrees(group,layout.trees.map(a=>({...a,...pilotAppearance(a,m)})),layout.palms.map(a=>({...a,pilotPalm:true,...pilotAppearance({...a,pilotPalm:true},m)})),!touch,m.p);
    instShared(assets.crown,0x4e8e38,layout.shrubs,a=>({pos:[a.x,a.y+a.h*.44,a.z],scale:[a.h*.78,a.h*.58,a.h*.70]}),.34,false);
    instShared(assets.rock,0x7d796f,layout.rocks,a=>({pos:[a.x,a.y+a.h*.24,a.z],scale:[a.h*1.15,a.h*.64,a.h*.92],rot:[.20,a.r,.15]}),.36,!touch);
    instShared(assets.rock,0x747264,layout.riverRocks,a=>({pos:[a.x,a.y+a.h*.28,a.z],scale:[a.r,a.h*.66,a.r*.82],rot:[.14,a.angle,.12]}),.40,!touch);
    instShared(assets.rock,0x8a8270,layout.gravel,a=>({pos:[a.x,a.y+a.h*.26,a.z],scale:[a.h*1.18,a.h*.58,a.h*.96],rot:[.12,a.r,.10]}),.45,false);
-   if(!m.envGroundCover){
-     let grasses=[],ferns=[],N=m.p.samples,S=m.p.step,step=touch?7:4.5;
+   const coverKey=painted?'paintedGroundCover':'envGroundCover';
+   if(!m[coverKey]){
+     let grasses=[],ferns=[],N=m.p.samples,S=m.p.step,step=painted?(touch?4.5:3.2):touch?7:4.5;
      for(let z=10;z<m.p.size-10;z+=step)for(let x=10;x<m.p.size-10;x+=step){
        let ix=Math.floor(x),iz=Math.floor(z);
        if(envRand(ix,iz,641)>(touch?.42:.62))continue;
        let X=x+(envRand(ix,iz,642)-.5)*step*.8,Z=z+(envRand(ix,iz,643)-.5)*step*.8;
+       if(painted&&coverNoise(m.p.x+X,m.p.z+Z,11,610)<.32)continue;
        let q=nearestRiver(m,X,Z);
        if(q){let st=channelStyle(q.s);if(q.d<st.b*.55+1.4)continue}
        let y=sampleTerrain(m.terrain,N,S,X,Z),ex=sampleTerrain(m.terrain,N,S,X+2,Z),ez=sampleTerrain(m.terrain,N,S,X,Z+2);
@@ -5234,9 +5324,12 @@ if(uStyle>1.5){
        let item={x:X,y:y-.04,z:Z,s:isFern?(.62+r2*.75):(.52+r2*.70),ang:r1*6.283,dry:.05,canopy:.78,r2};
        if(isFern)ferns.push(item);else grasses.push(item);
      }
-     m.envGroundCover={grasses,ferns};
+     m[coverKey]={grasses,ferns};
    }
-   attachGroundCoverMeshes(THREE,group,assets,m.envGroundCover.grasses,m.envGroundCover.ferns);
+   const {grasses,ferns}=m[coverKey];
+   if(painted){illustration().cover(group,grasses,ferns,m.p);illustration().updateGroup(group,camera.position,true)}else attachGroundCoverMeshes(THREE,group,assets,grasses,ferns);
+   };
+   group.userData.drawPlants();
    Object.assign(group.userData,{materials:[],geometries:[]});
  }
  function removeEnvironment(o){let g=o?.userData.env;if(!g)return;o.userData.detail.remove(g);for(let m of g.userData.materials)m.dispose();for(let q of g.userData.geometries)q.dispose();for(let c of g.children)c.dispose?.();delete o.userData.env}
@@ -5252,12 +5345,24 @@ if(uStyle>1.5){
    let limbs=[];
    for(let sign of [-1,1]){let leg=new THREE.Group();leg.position.set(sign*.095,.86,0);body.add(leg);add(leg,new THREE.CapsuleGeometry(.073,.33,4,8),pants,0,-.23,0);let shin=new THREE.Group();shin.position.y=-.43;leg.add(shin);add(shin,new THREE.CapsuleGeometry(.057,.24,4,8),pants,0,-.19,0);ell(shin,shoe,0,-.38,-.045,.072,.05,.132);
      let arm=new THREE.Group();arm.position.set(sign*.225,1.37,0);body.add(arm);arm.rotation.z=sign*.12;add(arm,new THREE.CapsuleGeometry(.057,.17,4,8),shirt,0,-.13,0);add(arm,new THREE.CapsuleGeometry(.044,.20,4,8),skin,0,-.37,0);ell(arm,skin,0,-.51,0,.049,.072,.04);limbs.push({leg,shin,arm,sign})}
-   g.userData.limbs=limbs;return g
+   g.userData.classic={body,limbs};g.userData.limbs=limbs;return g
+ }
+ function selectTraveler(){
+   if(!avatar)return;
+   const data=avatar.userData,painted=paintedWorld();
+   if(painted&&!data.cartoon){data.cartoon=illustration().traveler(PLAYER_HEIGHT);avatar.add(data.cartoon.body)}
+   data.classic.body.visible=!painted;
+   if(data.cartoon)data.cartoon.body.visible=painted;
+   data.limbs=(painted?data.cartoon:data.classic).limbs;
  }
  let avatarPhase=0,prevHuman=null,splashClock=0;
  function updateEnvironment(dt,t){
    let on=mode==='walk'||mode==='third';if(!on)scene.fog.density=mode==='fly'?.000035:0;
    let speed=prevHuman&&on?Math.min(9,Math.hypot(focus.x-prevHuman.x,focus.z-prevHuman.z)/Math.max(.001,dt)):0;
+   if(on&&prevHuman&&paintHeading.value){
+     const dx=focus.x-prevHuman.x,dz=focus.z-prevHuman.z,d=Math.hypot(dx,dz);
+     if(d>.002&&d<3)paintHeading.value.set(dx/d,dz/d);
+   }
    prevHuman={x:focus.x,z:focus.z};
    const water=on?riverAt(focus.x,focus.z):null,swimming=Boolean(water&&water.depth>SWIM_DEPTH);
    if(riverPlayerUniform?.value)riverPlayerUniform.value.set(focus.x,focus.z,speed,water&&water.depth>.10?clamp(water.depth/.55,.35,1):0);
@@ -5267,11 +5372,14 @@ if(uStyle>1.5){
    }else splashClock=Math.min(splashClock,.15);
    if(avatar?.userData.limbs){
      avatarPhase+=dt*(swimming?(speed>.4?6.2:3.4):(speed>5?10:7));
-     avatar.rotation.x=swimming?mix(avatar.rotation.x,-.55,Math.min(1,dt*6)):mix(avatar.rotation.x,0,Math.min(1,dt*8));
+     const illustrated=paintedWorld();
+     const swimPitch=illustrated?-.92:-.55;
+     avatar.rotation.x=mix(avatar.rotation.x,swimming?swimPitch:0,Math.min(1,dt*(swimming?6:8)));
+     if(illustrated&&avatar.userData.cartoon)avatar.userData.cartoon.head.rotation.x=-avatar.rotation.x*.65;
      for(let l of avatar.userData.limbs){
        if(swimming){
          const stroke=Math.sin(avatarPhase)*l.sign,kick=Math.sin(avatarPhase*1.8)*l.sign;
-         l.arm.rotation.x=-1.15+stroke*(speed>.4?.75:.32);
+         l.arm.rotation.x=illustrated?2.18+stroke*(speed>.4?1.12:.60):-1.15+stroke*(speed>.4?.75:.32);
          l.arm.rotation.z=l.sign*(.55+.35*Math.cos(avatarPhase));
          l.leg.rotation.x=.35+kick*(speed>.4?.42:.18);
          l.shin.rotation.x=.22+Math.max(0,-kick*.28);
@@ -5364,7 +5472,7 @@ function fittingParts(o){let a=o.rot||0,cs=Math.cos(a),sn=Math.sin(a),door=o.typ
  function solidsOf(s){let p=solidCache.get(s);if(!p){p=solidParts(s);solidCache.set(s,p)}return p}
  function solidOverlap(actor,q){return overlapBoxes(actor,q.b,.009)&&polyVolume(clipSolid(boxPolys(actor),q.ps))>1e-7}
  function makePolyMesh(parts,origin,color=0x9b7148){let pos=[];for(let {poly} of parts){let c=polyCenter(poly);for(let f of poly){let p=f.p.slice();if(dot(cross(sub(p[1],p[0]),sub(p[2],p[0])),sub(c,p[0]))>0)p.reverse();for(let i=1;i+1<p.length;i++)for(let q of [p[0],p[i],p[i+1]])pos.push(q[0]-origin[0],q[1]-origin[1],q[2]-origin[2])}}
-   let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));g.computeVertexNormals();let mat=new THREE.MeshStandardMaterial({color,roughness:.70,side:THREE.DoubleSide}),mesh=new THREE.Mesh(g,mat),group=new THREE.Group();group.position.set(...origin);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);group.userData.mats=[mat];return group
+   let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));g.computeVertexNormals();let mat=new THREE.MeshStandardMaterial({color,roughness:.70,side:THREE.DoubleSide}),mesh=new THREE.Mesh(g,mat),group=new THREE.Group();group.position.set(...origin);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);applyStylizedCel(mat,'construction',true);group.userData.mats=[mat];return group
  }
  function needsCutMesh(s){return isFitting(s.type)||s.trimCuts?.length||((directType(s.type)||s.type==='wall')&&structures.some(o=>o!==s&&isFitting(o.type)&&Math.hypot(o.x-s.x,o.z-s.z)<4))}
  let jointCenter=null;
@@ -5630,7 +5738,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  function effectivePlacement(){return {angles:buildRotation,lift:placementLift}}
  function currentCandidate(){let v=effectivePlacement(),t=grabPose?null:anchorTarget(),p=grabPose?.type===$('buildType').value?copyPose(grabPose):snappedPosition($('buildType').value,t,v.angles,fiveSnap),feet=playerFeet??localHeight(focus.x,focus.z);if(!p||feet===null)return null;if(!grabPose)p.y+=v.lift;let existing=nearbyBoxes(p.x,p.z,6),actor=actorBox(focus.x,focus.z,feet,PLAYER_HEIGHT,PLAYER_RADIUS),obstacles=naturalObstacles(p.x,p.z),payable=canPay(gameInventory,RECIPES[p.type]);let valid=q=>(archMode||Math.hypot(q.x-focus.x,q.y-feet-PLAYER_EYE_HEIGHT,q.z-focus.z)<=9.5)&&candidateValid(q,(x,z)=>digSupport(x,z,q.y),existing,actor,obstacles);if(fiveSnap)for(let c of magneticCandidates(p,existing))if(valid(c.p))return {p:c.p,valid:payable,magnet:c.target};return {p,valid:valid(p)&&payable,magnet:null}}
  function pieceMesh(s,ghost=false){let group=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:ghost?0x87d89a:s.type==='rockBlock'?0x979084:0xb07e46,roughness:.69,transparent:ghost,opacity:ghost?.42:1,depthWrite:!ghost});let end=new THREE.MeshStandardMaterial({color:ghost?0x87d89a:0xd6ad70,roughness:.70,transparent:ghost,opacity:ghost?.42:1,depthWrite:!ghost});group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(...materialAxes(s).map(v=>new THREE.Vector3(...v))));group.position.set(s.x,s.y,s.z);
-   let count=panelType(s.type)?5:1,kind=s.type==='logPanel'?'log':s.type==='plankPanel'?'plank':s.type;for(let i=0;i<count;i++){let h=materialSizes[kind],m;if(kind==='log'){let g=new THREE.CylinderGeometry(.19,.19,2.5,12);g.rotateZ(-Math.PI/2);m=new THREE.Mesh(g,[mat,end,end])}else m=new THREE.Mesh(new THREE.BoxGeometry(...h.map(v=>v*2)),mat);m.position.z=count===1?0:(i-2)*(kind==='log'?.36:.46);m.castShadow=!ghost;m.receiveShadow=!ghost;group.add(m)}group.userData.mats=[mat,end];return group}
+   let count=panelType(s.type)?5:1,kind=s.type==='logPanel'?'log':s.type==='plankPanel'?'plank':s.type;for(let i=0;i<count;i++){let h=materialSizes[kind],m;if(kind==='log'){let g=new THREE.CylinderGeometry(.19,.19,2.5,12);g.rotateZ(-Math.PI/2);m=new THREE.Mesh(g,[mat,end,end])}else m=new THREE.Mesh(new THREE.BoxGeometry(...h.map(v=>v*2)),mat);m.position.z=count===1?0:(i-2)*(kind==='log'?.36:.46);m.castShadow=!ghost;m.receiveShadow=!ghost;group.add(m)}if(!ghost)for(const m of [mat,end])applyStylizedCel(m,'construction',true);group.userData.mats=[mat,end];return group}
  function disposePiece(g){scene.remove(g);for(let m of g.children)m.geometry.dispose();for(let m of g.userData.mats)m.dispose()}
  function updateBuildGuide(target,p,magnet=false){
    if(!fiveSnap||!p){if(buildGuide)buildGuide.visible=false;return}
@@ -5673,7 +5781,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
    if(ck!==lastCatalogKey||!$('itemCatalog').children.length){lastCatalogKey=ck;renderCatalog()}
  }
  function selectQuick(i){let next=((i%9)+9)%9;if(next!==quickIndex){clearPlacement();holdHit=false}quickIndex=next;let k=activeItem();if(RECIPES[k])$('buildType').value=k;hitWork=null;$('hitStatus').hidden=true;refreshQuick();if(!uiPanelOpen())focusWorld()}
- function restoreQuick(g){clearPlacement();if(riverModel)riverModel.collisionBins=null;quickSlots=Array.isArray(g?.quickSlots)&&g.quickSlots.length===9?g.quickSlots.map((k,i)=>Object.hasOwn(ITEM_INFO,k)?k:DEFAULT_SLOTS[i]):DEFAULT_SLOTS.slice();quickIndex=Number.isInteger(g?.quickIndex)?clamp(g.quickIndex,0,8):0;hitWork=null;holdHit=false;hitClock=0;for(let a of fallingTrees)disposePiece(a.g);fallingTrees=[];selectQuick(quickIndex)}
+ function restoreQuick(g){clearPlacement();if(riverModel)riverModel.collisionBins=null;quickSlots=Array.isArray(g?.quickSlots)&&g.quickSlots.length===9?g.quickSlots.map((k,i)=>Object.hasOwn(ITEM_INFO,k)?k:DEFAULT_SLOTS[i]):DEFAULT_SLOTS.slice();quickIndex=Number.isInteger(g?.quickIndex)?clamp(g.quickIndex,0,8):0;hitWork=null;holdHit=false;hitClock=0;for(let a of fallingTrees)releaseFalling(a.g);fallingTrees=[];selectQuick(quickIndex)}
  function renderCatalog(){let host=$('itemCatalog');host.replaceChildren();for(let k of Object.keys(ITEM_INFO)){let b=document.createElement('button'),n=recipeCount(k,gameInventory);b.type='button';b.innerHTML=itemSvg(k)+'<strong>'+ITEM_INFO[k][0]+'</strong><small>'+(n===null?'Inicial':n)+'</small>';b.title=ITEM_INFO[k][0]+(n===null?' · Herramienta inicial':' · '+n+' disponibles');b.onclick=()=>{quickSlots[quickIndex]=k;selectQuick(quickIndex);renderCatalog();void savePosition(false)};host.append(b)}}
  function uiPanelOpen(){return resting}
  function releaseMouse(){cancelMobileWalk();mobileTouches.clear();finishPieceGesture(true);clearPlacement();holdHit=false;keys.clear();lookLast=null;if(document.pointerLockElement===renderer?.domElement){intentionalUnlock=true;document.exitPointerLock()}}
@@ -5689,11 +5797,18 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  function resourceTarget(ray,limit){if(!ray)return null;let best=null;
    function check(q){if(harvested.has(q.id)||Math.hypot(q.x-focus.x,q.z-focus.z)>ray.max+4&&!archMode)return;let hit=boxRay(resourceBox(q),ray.o,ray.d,best?best.t:limit);if(hit&&hit.t>.04&&hit.t<limit)best={...q,t:hit.t}}
    for(let [key,c] of vegetationChunks){let p=c.parent?.position;if(!p||Math.hypot(p.x-focus.x,p.z-focus.z)>12000)continue;for(let a of c.userData.resources||[])check({id:a.kind+':'+a.id,kind:a.kind,x:p.x+a.x,z:p.z+a.z,y:a.y,h:a.h,r:a.kind==='stone'?a.r:a.kind==='wood'?Math.max(.18,treeRadius(a,a.isPalm)):a.h*.65,key,c,species:a.species,style:a.style,angle:a.angle,dry:a.dry,isPalm:a.isPalm,ceibaSeed:a.ceibaSeed})}
-   let m=riverModel,o=m&&groups.get(m.p.baseTile);if(o?.userData.env){for(let kind of ['trees','palms','shrubs','rocks','gravel'])for(let a of m.envLayout[kind]||[]){let k=pilotKind(kind);check({id:pilotResourceId(k,a),kind:k,x:m.p.x+a.x,z:m.p.z+a.z,y:a.y,h:a.h,r:kind==='palms'?.17:k==='wood'?Math.max(.18,treeRadius({...a,...pilotAppearance(a,m)})):k==='fiber'?a.h*.7:a.h*1.1,pilot:o,...pilotAppearance(a,m),angle:a.r,isPalm:kind==='palms',pilotPalm:kind==='palms'})}}
+   let m=riverModel,o=m&&groups.get(m.p.baseTile);if(o?.userData.env){for(let kind of ['trees','palms','shrubs','rocks','gravel'])for(let a of m.envLayout[kind]||[]){let k=pilotKind(kind);check({id:pilotResourceId(k,a),kind:k,x:m.p.x+a.x,z:m.p.z+a.z,y:a.y,h:a.h,r:kind==='palms'?.17:k==='wood'?Math.max(.18,treeRadius({...a,...pilotAppearance(a,m)})):k==='fiber'?a.h*.7:a.h*1.1,pilot:o,...pilotAppearance(kind==='palms'?{...a,pilotPalm:true}:a,m),angle:a.r,isPalm:kind==='palms',pilotPalm:kind==='palms'})}}
    return best
  }
- function spawnFalling(q){let g=new THREE.Group(),assets=q.style===0&&!q.isPalm?ceibaAssetsFor(ceibaIdentity(q).variant):ensureVegetationAssets(),mats=[];for(let p of treeParts({...q,x:0,y:0,z:0},q.isPalm)){let [geo,base]=assets[p.kind],mat=base.clone();mat.color.set(p.color).multiplyScalar(p.shade);if(p.kind==='ceibaFoliage')ceibaWindShader(mat);let clone=geo.clone();if(p.kind==='ceibaBark'){ceibaBarkSlopeShader(mat);let s=ceibaIdentity(q),slope=ceibaGroundFor(q,q.x,q.z,s);bakeCeibaGround(clone,ceibaLocalSlope(slope,p.rot[1],s.sx,s.sz,q.h))}let m=new THREE.Mesh(clone,mat);if(p.kind==='ceibaFoliage')m.customDepthMaterial=getCeibaMaterials().depth;m.position.set(...p.pos);m.rotation.set(...p.rot);m.scale.set(...p.scale);m.castShadow=!touch;mats.push(mat);g.add(m)}g.position.set(q.x,q.y,q.z);g.userData.mats=mats;scene.add(g);fallingTrees.push({g,age:0})}
- function tickFalling(dt){for(let i=fallingTrees.length-1;i>=0;i--){let a=fallingTrees[i];a.age+=dt;a.g.rotation.x=-Math.PI/2*Math.min(1,(a.age/1.25)**2);if(a.age>2.8){disposePiece(a.g);fallingTrees.splice(i,1)}}}
+ function spawnFalling(q){
+   const g=makeFallingView(q);scene.add(g);fallingTrees.push({g,tree:q,age:0});
+ }
+ function releaseFalling(g){
+   if(!g.userData.illustratedFalling){disposePiece(g);return}
+   g.removeFromParent();for(const mesh of g.children)mesh.dispose();
+ }
+ function makeFallingView(q){if(paintedWorld())return illustration().falling(q);let g=new THREE.Group(),assets=q.style===0&&!q.isPalm?ceibaAssetsFor(ceibaIdentity(q).variant):ensureVegetationAssets(),mats=[];for(let p of treeParts({...q,x:0,y:0,z:0},q.isPalm)){let [geo,base]=assets[p.kind],mat=base.clone();mat.color.set(p.color).multiplyScalar(p.shade);if(p.kind==='ceibaFoliage')ceibaWindShader(mat);let clone=geo.clone();if(p.kind==='ceibaBark'){ceibaBarkSlopeShader(mat);let s=ceibaIdentity(q),slope=ceibaGroundFor(q,q.x,q.z,s);bakeCeibaGround(clone,ceibaLocalSlope(slope,p.rot[1],s.sx,s.sz,q.h))}let m=new THREE.Mesh(clone,mat);if(p.kind==='ceibaFoliage')m.customDepthMaterial=getCeibaMaterials().depth;m.position.set(...p.pos);m.rotation.set(...p.rot);m.scale.set(...p.scale);m.castShadow=!touch;mats.push(mat);g.add(m)}g.position.set(q.x,q.y,q.z);g.userData.mats=mats;return g}
+ function tickFalling(dt){for(let i=fallingTrees.length-1;i>=0;i--){let a=fallingTrees[i];a.age+=dt;a.g.rotation.x=-Math.PI/2*Math.min(1,(a.age/1.25)**2);if(a.age>2.8){releaseFalling(a.g);fallingTrees.splice(i,1)}}}
  function collectTarget(q){if(harvested.has(q.id))return false;harvested.add(q.id);let n=q.kind==='wood'?4:3;gameInventory[q.kind]+=n;if(q.kind==='fiber')gameInventory.food++;if(q.kind==='wood')spawnFalling(q);if(q.c)clearVegetationChunk(q.key,q.c);if(q.pilot){removeEnvironment(q.pilot);riverModel.collisionBins=null;addEnvironment(q.pilot)}sound.cue('hit',q.kind);notice('+'+n+' '+({wood:'madera',stone:'piedra',fiber:'fibra'}[q.kind])+(q.kind==='fiber'?' · +1 fruta':''));void savePosition(false);return true}
  function workClick(){if(!playing()||uiPanelOpen()||gestureEdit||RECIPES[activeItem()])return;if(placementAnchor){clearPlacement();notice('Ajuste cancelado');return}let tool=activeItem(),ray=aimVector();if(!ray)return;let t=constructionRay(),q=resourceTarget(ray,t?.t??ray.max),kind=q?q.kind:t?.s?'structure':t?.ground?'ground':null;if(!kind){hitWork=null;$('hitStatus').hidden=true;return}
    sound.cue('hit',kind);let id=q?q.id:t.s?'piece:'+t.s.id:'ground:'+t.point.map(Math.floor).join(','),need=hitRequirement(kind,tool);hitWork=nextHit(hitWork,id,need);hitClock=0;$('hitLabel').textContent=({wood:'Talando',stone:'Extrayendo piedra',fiber:'Recolectando',structure:'Recuperando pieza',ground:'Excavando'}[kind])+' '+hitWork.count+'/'+need;$('hitProgress').max=need;$('hitProgress').value=hitWork.count;$('hitStatus').hidden=false;if(hitWork.count<need)return;
@@ -5725,11 +5840,30 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  }
  function applyVisualStyle(id,silent=false){
   const st=VISUAL_STYLES.find(s=>s.id===id)||VISUAL_STYLES[0];
+  const hadPainted=paintedWorld();
   currentVisualStyle=st.id;
   visualStyleUniform.value=st.val;
   if(renderer&&THREE){
    renderer.toneMapping=st.id==='windwaker'?THREE.LinearToneMapping:THREE.ACESFilmicToneMapping;
    renderer.toneMappingExposure=st.id==='botw'?1.14:st.id==='windwaker'?1.06:1.05;
+  }
+  if(hadPainted!==paintedWorld()&&scene){
+   selectTraveler();
+   if(sea){
+     sea.userData.classicSurface??=sea.geometry;
+     if(paintedWorld())sea.userData.paintedSurface??=createPaintedSeaGeometry(THREE);
+     sea.geometry=paintedWorld()?sea.userData.paintedSurface:sea.userData.classicSurface;
+   }
+   for(const chunk of vegetationChunks.values())redrawPlantGroup(chunk);
+   for(const tile of groups.values()){
+     redrawPlantGroup(tile.userData.env);
+     syncRegionalStones(tile.userData.regionalStones);
+   }
+   for(const item of fallingTrees){
+     const old=item.g,rotation=old.rotation.x;
+     releaseFalling(old);item.g=makeFallingView(item.tree);item.g.rotation.x=rotation;scene.add(item.g);
+   }
+   if(playing())positionCamera();
   }
   try{localStorage.setItem('verdant-visual-style',st.id)}catch{}
   syncStyleUI();
@@ -6202,7 +6336,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
    }
    if(s.type==='wall'){for(let i=0;i<9;i++)mesh(new THREE.CylinderGeometry(.10,.12,2.25,8),wood,(i-4)*.28,1.125,0);for(let y of [.5,1.6])mesh(new THREE.CylinderGeometry(.075,.075,2.7,8),wood,0,y,.15,0,0,Math.PI/2)}
    if(s.type==='shelter'){for(let x of [-1.4,1.4])for(let z of [-1.35,1.35])mesh(new THREE.CylinderGeometry(.08,.12,2,8),wood,x,1,z);for(let x of [-.76,.76]){mesh(new THREE.BoxGeometry(1.9,.16,3.25),leaves,x,2.40,0,0,0,x>0?-.48:.48);for(let j=-5;j<=5;j++)mesh(new THREE.CylinderGeometry(.035,.035,3.24,6),wood,x+(j*.12),2.39+(.48*(x>0?-j:j)*.12),0,Math.PI/2)}mesh(new THREE.CylinderGeometry(.10,.10,3.2,8),wood,0,2.84,0,Math.PI/2)}
-   g.position.set(s.x,s.y,s.z);g.rotation.y=s.yaw;g.userData.mats=mats;return g
+   g.position.set(s.x,s.y,s.z);g.rotation.y=s.yaw;for(const m of mats)applyStylizedCel(m,'camp',true);g.userData.mats=mats;return g
  }
  function updateStructures(){if(gameDirty)invalidateConstruction();else if(!jointCenter||Math.hypot(focus.x-jointCenter.x,focus.z-jointCenter.z)>200)renderJointRegion();let keep=new Set();for(let s of structures){if(Math.hypot(s.x-focus.x,s.z-focus.z)>700)continue;keep.add(s.id);if(!structureMeshes.has(s.id)){let g=createStructure(s);scene.add(g);structureMeshes.set(s.id,g)}else structureMeshes.get(s.id).visible=true}for(let [id,g] of structureMeshes)if(!keep.has(id)){scene.remove(g);for(let m of g.children)if(!m.userData.sharedGeo)m.geometry.dispose();for(let m of g.userData.mats)m.dispose();structureMeshes.delete(id)}gameDirty=false}
  function updateAncestral(dt,elapsed=0){
@@ -6227,7 +6361,11 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
        if(nearbyResonance&&nearbyResonance.dist<65)sound.cue('whisper');
      }
    }
-   if(sea){sea.visible=true;sea.position.set(focus.x,.02,focus.z)}
+   if(sea){
+     sea.visible=true;
+     if(paintedWorld()){sea.position.set(Math.round(focus.x/4)*4,.02,Math.round(focus.z/4)*4);updatePaintedShore()}
+     else sea.position.set(focus.x,.02,focus.z);
+   }
    if(gameDirty||gameTime>1){gameTime=0;updateStructures();for(let [k,o] of groups)requestNaturalRivers(k,o)}
  }
  // Realistic Puerto Rico major river registry & regional hydrography engine.
@@ -6566,6 +6704,41 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
   const fast=clamp((sampleTerrain(c.fast,RIVER_N,1,X,Z)??0)+riverRainStage*.28,0,1);
   return {head,depth,ux,uz,speed,fast,across,river:c.river,regional:true}
  }
+ const paintHeading={value:null};
+ function paintWaterUniforms(){
+   if(!riverPlayerUniform.value)riverPlayerUniform.value=new THREE.Vector4();
+   if(!paintHeading.value)paintHeading.value=new THREE.Vector2(0,-1);
+   return {uPlayer:riverPlayerUniform,uPaintHeading:paintHeading};
+ }
+ let shoreCenter='',shoreData=[];
+ function updatePaintedShore(){
+   const u=sea.material.uniforms;
+   if(!u?.uShoreSpan)return;
+   const tx=Math.floor(focus.x/8192),tz=Math.floor(focus.z/8192),key=tx+'_'+tz;
+   const shifted=key!==shoreCenter;
+   let texture=u.uShoreHeights.value;
+   if(!texture){
+     texture=new THREE.DataTexture(new Uint8Array(769*769),769,769,THREE.RedFormat);
+     texture.minFilter=texture.magFilter=THREE.LinearFilter;texture.unpackAlignment=1;
+     u.uShoreHeights.value=texture;
+   }
+   // Heights from neighbouring tiles keep the wash continuous along tile edges.
+   // A missing tile falls back to deep water until the atlas streams it in.
+   const out=texture.image.data;
+   for(let dz=0;dz<3;dz++)for(let dx=0;dx<3;dx++){
+     const slot=dz*3+dx,data=cache.get((tx+dx-1)+'_'+(tz+dz-1));
+     if(!shifted&&shoreData[slot]===data)continue;
+     shoreData[slot]=data;
+     const cols=dx===2?257:256,rows=dz===2?257:256;
+     for(let row=0;row<rows;row++){
+       const offset=(dz*256+row)*769+dx*256;
+       if(!data){out.fill(0,offset,offset+cols);continue}
+       for(let c=0;c<cols;c++)out[offset+c]=Math.round(clamp((data[row*257+c]+16)/32,0,1)*255);
+     }
+     texture.needsUpdate=true;
+   }
+   shoreCenter=key;u.uShoreSpan.value=24576;u.uShoreOrigin.value.set((tx-1)*8192,(tz-1)*8192);
+ }
  let sharedRegionalWaterMat=null;
  function regionalWaterMaterial(){
   if(sharedRegionalWaterMat)return sharedRegionalWaterMat;
@@ -6575,7 +6748,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
    ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
    uTime:naturalWaterClock,
    uRainStage:riverRainStageUniform,
-   uPlayer:riverPlayerUniform,
+   ...paintWaterUniforms(),
    uSunDir:sh?sh.uSunDir:{value:new THREE.Vector3(.6,.6,.2).normalize()},
    uMoonDir:sh?sh.uMoonDir:{value:new THREE.Vector3(-.6,.5,-.2).normalize()},
    uDay:sh?sh.uDay:{value:1},
@@ -6609,6 +6782,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  uniform vec4 uPlayer;
  varying vec4 vRiver; varying vec3 vWorld,vLocal; varying float vAcross,vSpeed;
  #include <fog_pars_fragment>
+ ${paintedWaterGLSL}
  float wh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
  float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y);}
  float riverWave(float across,float along,float t,float s,float f,float detail){
@@ -6634,37 +6808,8 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
   float camDist=length(cameraPosition-vWorld);
   float detailFade=1.-smoothstep(55.,260.,camDist);
 
-  // Fast Pure Wind Waker cel-shaded river (early return, zero finite differences)
   if(uStyle>1.5){
-   float f1=wn(vec2(across*.58,along*.24-uTime*(.45+spd*1.45)));
-   float f2=wn(vec2(across*1.45+f1*1.1,along*.58-uTime*(.72+spd*1.95)));
-   float band=step(.72,depth+f1*.22);
-   vec3 shallowWW=mix(vec3(.20,.78,.78),vec3(.42,.56,.44),uRainStage*.55);
-   vec3 deepWW=mix(vec3(.06,.48,.76),vec3(.18,.42,.46),uRainStage*.55);
-   vec3 col=mix(shallowWW,deepWW,band);
-   col=mix(col*.24,col,clamp(.22+.78*uDay,0.,1.));
-   // Iconic crisp white Wind Waker current swirls & flowing streak arcs
-   float swirl=1.-smoothstep(.026,.048,abs(f2-.55));
-   float streak=step(.74,wn(vec2(across*2.8+sin(along*.25)*.3,along*.26-uTime*(.55+spd*1.75))));
-   float shoreFoam=step(.80,vAcross+f1*.14)*step(.02,depth);
-   float rapidWhite=step(.62,f2+.32*fast)*step(.18,fast);
-   float pWake=0.;
-   if(uPlayer.w>.05){
-    vec2 rel=vWorld.xz-uPlayer.xy;
-    float pDist=length(rel);
-    if(pDist<8.5){
-     float pAlong=dot(rel,dir), pAcross=abs(dot(rel,side));
-     float ring=step(.72,sin(pDist*7.5-uTime*(5.5+uPlayer.z*1.5)))*exp(-pDist*.55)*uPlayer.w;
-     float wW=.28+max(0.,pAlong)*.26;
-     float vLine=step(abs(pAcross-wW),.16)*step(-.15,pAlong)*step(pAlong,6.5)*(1.-pAlong/6.5)*uPlayer.w;
-     pWake=clamp(ring+vLine,0.,1.);
-    }
-   }
-   float whiteMask=clamp(swirl*step(.38,f1)*.85+streak*(1.-vAcross*.5)*.78+shoreFoam+rapidWhite+pWake,0.,1.);
-   vec3 foamCol=mix(vec3(.65,.78,.90),vec3(.98,1.,1.),clamp(.22+.78*uDay,0.,1.));
-   col=mix(col,foamCol,whiteMask*.94);
-   float alpha=smoothstep(.005,.07,depth)*clamp(.78+band*.14+whiteMask*.18,0.,.96);
-   gl_FragColor=vec4(col,alpha);
+   gl_FragColor=paintedRiver(vWorld.xz,dir,depth,spd,fast,vAcross,uDay,uRainStage,uTime,camDist,uPlayer);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
    #include <fog_fragment>
@@ -6811,7 +6956,14 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
   #include <fog_fragment>
  }`})
  }
+ function syncRegionalStones(m){
+  if(!m)return;
+  const rocks=paintedWorld()?illustration().props.rock:m.userData.original;
+  m.geometry=rocks[0];m.material=rocks[1];m.boundingSphere=null;
+ }
  function removeRegionalMeshes(o){
+  const stones=o.userData.regionalStones;
+  if(stones){[stones.geometry,stones.material]=stones.userData.original;delete o.userData.regionalStones}
   const g=o.userData.regionalGroup;if(g){o.remove(g);for(const m of g.children){m.geometry.dispose();if(m.material!==terrainMaterial&&m.material!==sharedRegionalWaterMat)m.material.dispose();m.dispose?.()}delete o.userData.regionalGroup}
  }
  function regionalMask(o,regions){
@@ -6850,7 +7002,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
    if(water.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(water,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('riverData',new THREE.Float32BufferAttribute(attrs,4));g.computeBoundingSphere();const m=new THREE.Mesh(g,regionalWaterMaterial());m.renderOrder=3;group.add(m)}
    // Small rounded cobbles and gravel, kept decorative so they do not create phantom obstacles.
    const stones=[];for(const c of cells.values())for(let j=2;j<32;j+=4)for(let i=2;i<32;i+=4){const X=c.x+i,Z=c.z+j,k=j*RIVER_N+i,wet=c.gaps[k]>.015,edge=!wet&&c.heads[k]-c.h[k]>-.16&&c.gaps[k]>-.22;if(!(wet||edge)||envRand(X,Z,851)>(wet?.20:.12))continue;const size=.07+.18*envRand(X,Z,852);stones.push({x:X-ox,z:Z-oz,y:c.h[k],size,seed:envRand(X,Z,853)})}
-   if(stones.length){const geo=new THREE.IcosahedronGeometry(1,1),mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.88}),m=new THREE.InstancedMesh(geo,mat,stones.length),d=new THREE.Object3D();for(let i=0;i<stones.length;i++){const a=stones[i];d.position.set(a.x,a.y+a.size*.14,a.z);d.rotation.set(a.seed*.35,a.seed*6.283,a.seed*.24);d.scale.set(a.size,a.size*.48,a.size*.74);d.updateMatrix();m.setMatrixAt(i,d.matrix);m.setColorAt(i,new THREE.Color(0x8b8170).multiplyScalar(.75+a.seed*.37))}m.receiveShadow=true;m.computeBoundingSphere();group.add(m)}
+   if(stones.length){const geo=new THREE.IcosahedronGeometry(1,1),mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.88}),m=new THREE.InstancedMesh(geo,mat,stones.length),d=new THREE.Object3D();for(let i=0;i<stones.length;i++){const a=stones[i];d.position.set(a.x,a.y+a.size*.14,a.z);d.rotation.set(a.seed*.35,a.seed*6.283,a.seed*.24);d.scale.set(a.size,a.size*.48,a.size*.74);d.updateMatrix();m.setMatrixAt(i,d.matrix);m.setColorAt(i,new THREE.Color(0x8b8170).multiplyScalar(.75+a.seed*.37))}m.receiveShadow=true;m.userData.original=[geo,mat];o.userData.regionalStones=m;syncRegionalStones(m);m.computeBoundingSphere();group.add(m)}
    o.add(group);o.userData.regionalGroup=group
   }
   // Recreate nearby vegetation on the actual banks, not on the former ground plane.
