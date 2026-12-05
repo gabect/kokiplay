@@ -3389,6 +3389,8 @@ if(uStyle>1.5){
  function createHuman(){
    let g=new THREE.Group(),H=PLAYER_HEIGHT,skin=applyStylizedCel(new THREE.MeshStandardMaterial({color:0xb98762,roughness:.84}),'human'),shirt=applyStylizedCel(new THREE.MeshStandardMaterial({color:0x52654c,roughness:.95}),'human'),pants=applyStylizedCel(new THREE.MeshStandardMaterial({color:0x423f39,roughness:.9}),'human'),shoe=applyStylizedCel(new THREE.MeshStandardMaterial({color:0x34312c}),'human'),hair=applyStylizedCel(new THREE.MeshStandardMaterial({color:0x32271f}),'human');
    function add(parent,geo,mat,x,y,z){let m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=!touch;m.receiveShadow=true;parent.add(m);return m}
+   // Apply swimming pitch in the avatar's local frame after setting its heading.
+   g.rotation.order='YXZ';
    let body=new THREE.Group();body.position.y=-H/2;g.add(body);
    function ell(parent,mat,x,y,z,sx,sy,sz){let q=add(parent,new THREE.SphereGeometry(1,12,8),mat,x,y,z);q.scale.set(sx,sy,sz);return q}
    ell(body,shirt,0,1.17,0,.225,.30,.125);ell(body,pants,0,.88,0,.17,.14,.115);add(body,new THREE.CylinderGeometry(.065,.075,.12,10),skin,0,1.44,0);
@@ -3411,7 +3413,7 @@ if(uStyle>1.5){
    }else splashClock=Math.min(splashClock,.15);
    if(avatar?.userData.limbs){
      avatarPhase+=dt*(swimming?(speed>.4?6.2:3.4):(speed>5?10:7));
-     avatar.rotation.x=swimming?mix(avatar.rotation.x,.55,Math.min(1,dt*6)):mix(avatar.rotation.x,0,Math.min(1,dt*8));
+     avatar.rotation.x=swimming?mix(avatar.rotation.x,-.55,Math.min(1,dt*6)):mix(avatar.rotation.x,0,Math.min(1,dt*8));
      for(let l of avatar.userData.limbs){
        if(swimming){
          const stroke=Math.sin(avatarPhase)*l.sign,kick=Math.sin(avatarPhase*1.8)*l.sign;
