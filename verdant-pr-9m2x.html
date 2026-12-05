@@ -3241,7 +3241,51 @@ function createBotanicalAssets(THREE, windUniforms) {
   const grassTex = makeGrassTexture(THREE);
   const fernTex = makeFernTexture(THREE);
 
+  function makeCactusStemGeometry(THREE) {
+    // Ribbed 7-flute columnar cactus cylinder (Pilosocereus royenii / sebucán)
+    const g = new THREE.CylinderGeometry(0.44, 0.50, 1, 14, 1);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const r = Math.hypot(x, z);
+      if (r > 0.05) {
+        const ang = Math.atan2(z, x);
+        const rib = 1 + 0.14 * Math.cos(ang * 7);
+        const dome = y > 0.45 ? 0.86 : 1;
+        p.setXYZ(i, x * rib * dome, y, z * rib * dome);
+      }
+    }
+    g.computeVertexNormals();
+    return g;
+  }
+  function makeAgaveGeometry(THREE) {
+    // Radiating rosette of pointed succulent blades (Furcraea tuberosa / maguey nativo)
+    const pos = [], idx = [];
+    const blades = 9;
+    let base = 0;
+    for (let i = 0; i < blades; i++) {
+      const a = (i / blades) * Math.PI * 2 + (i % 2) * 0.22;
+      const tilt = i < 4 ? 0.52 : 0.88;
+      const len = i < 4 ? 0.92 : 1.08;
+      const w = 0.13;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const px = -sa * w, pz = ca * w;
+      const mx = ca * len * 0.52 * Math.sin(tilt), my = len * 0.52 * Math.cos(tilt) + 0.08, mz = sa * len * 0.52 * Math.sin(tilt);
+      const tx = ca * len * Math.sin(tilt), ty = len * Math.cos(tilt) + 0.04, tz = sa * len * Math.sin(tilt);
+      pos.push(px * 0.55, 0, pz * 0.55, -px * 0.55, 0, -pz * 0.55, mx + px, my, mz + pz, mx - px, my, mz - pz, tx, ty, tz);
+      idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3, base + 2, base + 4, base + 3);
+      base += 5;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+
   const trunkMat = applyStylizedCel(new THREE.MeshStandardMaterial({ map: barkTex, color: 0xffffff, roughness: 0.90, metalness: 0 }), 'trunk');
+  const cactusMat = applyStylizedCel(new THREE.MeshStandardMaterial({ color: 0x527d4e, roughness: 0.84, metalness: 0 }), 'cactus');
+  const agaveMat = applyStylizedCel(new THREE.MeshStandardMaterial({ color: 0x6c8e58, roughness: 0.78, metalness: 0, side: THREE.DoubleSide }), 'agave');
   const crownMat = applyStylizedCel(applyWindSway(
     new THREE.MeshStandardMaterial({ map: leafTex, color: 0xffffff, alphaTest: 0.40, side: THREE.DoubleSide, roughness: 0.74, metalness: 0 }),
     windUniforms, 0.055, 1.75, 'verdant-crown-wind-v1'
@@ -3270,6 +3314,8 @@ function createBotanicalAssets(THREE, windUniforms) {
 
   return {
     trunk: [new THREE.CylinderGeometry(0.56, 1, 1, 9), trunkMat],
+    cactus: [makeCactusStemGeometry(THREE), cactusMat],
+    agave: [makeAgaveGeometry(THREE), agaveMat],
     crown: [makeCanopyClusterGeometry(THREE, 6), crownMat],
     frond: [makePalmFrondGeometry(THREE), frondMat],
     leaf: [makeYagrumoGeometry(THREE), leafMat],
@@ -3280,53 +3326,80 @@ function createBotanicalAssets(THREE, windUniforms) {
   };
 }
 
-// Populate lush biome-matched grass & tropical ferns into a vegetation chunk (zero collision, 2 draw calls)
+// Populate ecologically matched understory (grass, ferns, agave rosettes) into a chunk (zero collision)
 function addGroundCoverToChunk(THREE, chunk, {
-  a, b, span, tilePos, patch, insidePatch, localHeight, regionalWaterAt, habitat, touch
+  a, b, span, tilePos, patch, insidePatch, localHeight, regionalWaterAt, habitat, sampleEcology, touch
 }) {
   const step = touch ? 6 : 4;
   const cells = Math.floor(span / step);
   const grasses = [];
   const ferns = [];
+  const agaves = [];
   for (let j = 0; j < cells; j++) {
     for (let i = 0; i < cells; i++) {
       const u = a * cells + i;
       const v = b * cells + j;
-      if (hash2i(u, v, 601) > (touch ? 0.55 : 0.72)) continue;
       const wx = (u + 0.12 + 0.76 * hash2i(u, v, 602)) * step;
       const wz = (v + 0.12 + 0.76 * hash2i(u, v, 603)) * step;
       if (patch && insidePatch(patch, wx, wz)) continue;
       if (regionalWaterAt(wx, wz)) continue;
       const y = localHeight(wx, wz);
-      if (y === null || y < 2.2) continue;
+      if (y === null || y < 1.9) continue;
       const ex = localHeight(wx + 2, wz);
       const ez = localHeight(wx, wz + 2);
-      if (ex === null || ez === null || Math.max(Math.abs(ex - y), Math.abs(ez - y)) > 1.75) continue;
+      if (ex === null || ez === null || Math.max(Math.abs(ex - y), Math.abs(ez - y)) > 1.85) continue;
 
-      const { dry, canopy } = habitat(y, wx, wz);
-      const r1 = hash2i(u, v, 604), r2 = hash2i(u, v, 605);
-      const isFern = dry < 0.35 && canopy > 0.38 && r1 < 0.38;
+      const eco = sampleEcology ? sampleEcology(wx, wz, y) : null;
+      const comm = eco ? eco.community : 'bosque_humedo_valle';
+      if (comm === 'manglar') continue; // Inundated estuarine mudfloor: no upland grass or ferns
+
+      const { dry, canopy } = eco || habitat(y, wx, wz);
+      const coverDensity = comm === 'matorral_seco' ? 0.34
+        : comm === 'bosque_seco_interior' ? 0.42
+        : comm === 'litoral_abierto' ? 0.38
+        : comm === 'karso_cima' ? 0.48
+        : comm === 'luquillo_enano' ? 0.76
+        : (comm === 'luquillo_tabonuco' || comm === 'luquillo_colorado' || comm === 'luquillo_palma_sierra' || comm === 'karso_depresion') ? 0.84
+        : 0.68;
+      if (hash2i(u, v, 601) > coverDensity * (touch ? 0.72 : 1.0)) continue;
+
+      const r1 = hash2i(u, v, 604), r2 = hash2i(u, v, 605), r3 = hash2i(u, v, 606);
+      // Agave / maguey rosettes in Guánica dry scrub, dry forest rocky clearings & exposed dry coast
+      const agaveChance = comm === 'matorral_seco' ? 0.28 : (comm === 'bosque_seco_interior' && dry > 0.56 ? 0.08 : (comm === 'karso_cima' && dry > 0.25 ? 0.05 : 0));
+      if (agaveChance > 0 && r1 < agaveChance) {
+        agaves.push({ x: wx - tilePos.x, y: y - 0.03, z: wz - tilePos.z, s: 0.65 + r2 * 0.75, ang: r3 * 6.283, r2 });
+        continue;
+      }
+
+      const fernChance = (comm === 'luquillo_tabonuco' || comm === 'luquillo_colorado' || comm === 'luquillo_palma_sierra') ? 0.66
+        : comm === 'luquillo_enano' ? 0.58
+        : comm === 'karso_depresion' ? 0.52
+        : comm === 'bosque_humedo_valle' ? (dry < 0.30 && canopy > 0.38 ? 0.34 : 0.08)
+        : 0; // Zero ferns in dry forest, dry scrub, karst summits, or coastal strand
+      const isFern = fernChance > 0 && r1 < fernChance;
+      const scaleMult = comm === 'matorral_seco' ? 0.72 : comm === 'luquillo_enano' ? 0.78 : (comm === 'luquillo_tabonuco' || comm === 'luquillo_palma_sierra') ? 1.25 : 1.0;
       const item = {
         x: wx - tilePos.x,
         y: y - 0.04,
         z: wz - tilePos.z,
-        s: isFern ? (0.55 + r2 * 0.65) : (0.48 + r2 * 0.68),
-        ang: r1 * 6.283,
+        s: (isFern ? (0.58 + r2 * 0.72) : (0.45 + r2 * 0.66)) * scaleMult,
+        ang: r3 * 6.283,
         dry, canopy, r2
       };
       if (isFern) ferns.push(item);
       else grasses.push(item);
     }
   }
-  return { grasses, ferns };
+  return { grasses, ferns, agaves };
 }
 
-function attachGroundCoverMeshes(THREE, parent, assets, grasses, ferns) {
+function attachGroundCoverMeshes(THREE, parent, assets, grasses, ferns, agaves = []) {
   const dummy = new THREE.Object3D();
-  const cLush = new THREE.Color(0x528d3a);
-  const cShade = new THREE.Color(0x366d2c);
-  const cDry = new THREE.Color(0x9b9b49);
-  const cFern = new THREE.Color(0x3b7b30);
+  const cLush = new THREE.Color(0x4b8736);
+  const cShade = new THREE.Color(0x2d6227);
+  const cDry = new THREE.Color(0xa69e50);
+  const cFern = new THREE.Color(0x35752c);
+  const cAgave = new THREE.Color(0x6c8d5b);
   const col = new THREE.Color();
 
   if (grasses.length) {
@@ -3336,10 +3409,10 @@ function attachGroundCoverMeshes(THREE, parent, assets, grasses, ferns) {
       const g = grasses[i];
       dummy.position.set(g.x, g.y, g.z);
       dummy.rotation.set(0, g.ang, 0);
-      dummy.scale.set(g.s * 1.15, g.s * (0.85 + g.r2 * 0.4), g.s * 1.15);
+      dummy.scale.set(g.s * 1.15, g.s * (0.82 + g.r2 * 0.4), g.s * 1.15);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
-      col.copy(cLush).lerp(cShade, g.canopy * 0.55).lerp(cDry, g.dry * 0.85).multiplyScalar(0.86 + g.r2 * 0.28);
+      col.copy(cLush).lerp(cShade, g.canopy * 0.55).lerp(cDry, g.dry * 0.88).multiplyScalar(0.86 + g.r2 * 0.28);
       mesh.setColorAt(i, col);
     }
     mesh.receiveShadow = true;
@@ -3354,10 +3427,28 @@ function attachGroundCoverMeshes(THREE, parent, assets, grasses, ferns) {
       const f = ferns[i];
       dummy.position.set(f.x, f.y, f.z);
       dummy.rotation.set(0, f.ang, 0);
-      dummy.scale.set(f.s, f.s * 0.9, f.s);
+      dummy.scale.set(f.s, f.s * 0.92, f.s);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
       col.copy(cFern).multiplyScalar(0.84 + f.r2 * 0.32);
+      mesh.setColorAt(i, col);
+    }
+    mesh.receiveShadow = true;
+    mesh.computeBoundingSphere();
+    parent.add(mesh);
+  }
+
+  if (agaves && agaves.length && assets.agave) {
+    const [geo, mat] = assets.agave;
+    const mesh = new THREE.InstancedMesh(geo, mat, agaves.length);
+    for (let i = 0; i < agaves.length; i++) {
+      const a = agaves[i];
+      dummy.position.set(a.x, a.y, a.z);
+      dummy.rotation.set(0, a.ang, 0);
+      dummy.scale.set(a.s, a.s * 0.88, a.s);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      col.copy(cAgave).multiplyScalar(0.86 + a.r2 * 0.28);
       mesh.setColorAt(i, col);
     }
     mesh.receiveShadow = true;
@@ -3442,16 +3533,18 @@ function updateAtlasVegetation(){
  const x=mode==='fly'?controls.target.x:focus.x,z=mode==='fly'?controls.target.z:focus.z;
  const i=Math.floor(x/vegetationSpan),j=Math.floor(z/vegetationSpan),radius=touch?1:2;
  const wantedChunks=new Map();
+ const wantedList=[];
  if(near)for(let dz=-radius;dz<=radius;dz++)for(let dx=-radius;dx<=radius;dx++){
   const a=i+dx,b=j+dz,tile=groups.get(tileKey(a*vegetationSpan,b*vegetationSpan));
-  if(tile?.userData.stride===1)wantedChunks.set(a+'_'+b,{a,b,tile});
+  if(tile?.userData.stride===1){const key=a+'_'+b;wantedChunks.set(key,{a,b,tile});wantedList.push({key,a,b,tile,d2:dx*dx+dz*dz})}
  }
+ wantedList.sort((p,q)=>p.d2-q.d2);
  for(const [key,chunk] of vegetationChunks){
   if(wantedChunks.has(key))continue;
   chunk.removeFromParent();for(const mesh of chunk.children)mesh.dispose();
   vegetationChunks.delete(key);
  }
- for(const [key,{a,b,tile}] of wantedChunks){
+ for(const {key,a,b,tile} of wantedList){
   if(vegetationChunks.has(key))continue;
   const chunk=createVegetationChunk(a,b,tile);
   tile.add(chunk);vegetationChunks.set(key,chunk);
@@ -3837,105 +3930,651 @@ function ensureVegetationAssets(){
  if(robleModels){vegetationAssets.robleBark=robleModels[0][0];vegetationAssets.robleCanopy=robleModels[0][1]}
  return vegetationAssets
 }
-// Species selection is deterministic and affects appearance only, not tree locations or resource IDs.
-function prTreeStyle(u,h,dry){
- if(h>650)return u<.55?1:u<.82?4:3;
- if(dry>.45)return u<.12?0:u<.31?2:u<.64?3:4;
- if(h<140)return u<.13?0:u<.34?1:u<.43?2:u<.67?3:4;
- return u<.12?0:u<.47?1:u<.62?3:4;
+// =============================================================================
+// PRE-HISPANIC PUERTO RICO ECOLOGICAL VEGETATION SYSTEM
+// Architecture:
+//   1. Niche / Ecology (sampleEcology + ECOLOGICAL_COMMUNITIES): WHAT can grow
+//      here based on real DEM elevation, slope, TPI (ridge vs depression),
+//      river proximity, coastal shelter, and regional climate approximations.
+//   2. Placement (createVegetationChunk): WHERE plants sit using pure world
+//      coordinates, independent RNG salts, and multi-scale grove/clearing noise.
+//   3. Rendering (treeParts + renderStyledTrees): HOW each species is shaped
+//      (distinct crowns, trunks, roots, heights, understory).
+//
+// Documented approximations (no GIS soil/salinity/wave-energy rasters in atlas):
+//   - Rain shadow (Guánica–Lajas–Ponce), Northern Karst limestone belt, and
+//     Luquillo/Cordillera montane moisture are approximated smoothly in atlas
+//     metre coordinates with organic noise-feathered borders (no rectangular cuts).
+//   - Estuarine mangrove shelter combines flat low-elevation DEM (0.35–4.6 m,
+//     slope < 0.085, adjacent water) with bathymetric embayment shelter and
+//     major PR estuarine basins (Bahía de Jobos, Boquerón/La Parguera, Piñones/
+//     Torrecilla, Ceiba/Fajardo, Guánica estuary) so exposed beaches, rocky
+//     cliffs, and inland riverbanks are NOT turned into mangroves.
+//   - Provisional procedural silhouettes are used for species without dedicated
+//     GLB assets; Roble blanco (Tabebuia heterophylla) uses its GLB LOD0–2 kit
+//     and Ceiba (Ceiba pentandra) uses its 10-variant leaf-card LOD kit.
+// =============================================================================
+
+const PR_MANGROVE_BAYS=[
+ {name:'Bahía de Jobos',x:143000,z:83000,r:10500},
+ {name:'Boquerón / La Parguera',x:44000,z:80000,r:11000},
+ {name:'Piñones / Torrecilla',x:167500,z:30200,r:7500},
+ {name:'Ceiba / Fajardo',x:205000,z:49000,r:8500},
+ {name:'Estuario de Guánica',x:68800,z:82400,r:4200},
+ {name:'San Juan / Condado',x:156500,z:29200,r:4800}
+];
+
+function sampleHeightAny(x,z){
+ const h=localHeight(x,z);
+ return h!==null?h:overviewHeight(x,z);
 }
-function pilotAppearance(a,m){let dry=habitat(a.y,m.p.x+a.x,m.p.z+a.z).dry;return {dry,style:prTreeStyle(envRand(Math.floor(a.x),Math.floor(a.z),73),a.y,dry),ceibaSeed:ceibaSeedAt(m.p.x+a.x,m.p.z+a.z)}}
-function treeRadius(a,palm=false){return palm?(a.pilotPalm?.16:a.h*.021):a.h*(a.style===0?ceibaCollider(a).trunkRadius:a.style===1?.012:a.style===2?.026:a.style===3?.019:.027)}
+
+// Separate ecological niche evaluation: WHAT can grow at world (x, z, y)
+function sampleEcology(x,z,y){
+ const hE=sampleHeightAny(x+6,z)??y,hW=sampleHeightAny(x-6,z)??y;
+ const hS=sampleHeightAny(x,z+6)??y,hN=sampleHeightAny(x,z-6)??y;
+ const slope=Math.hypot((hE-hW)/12,(hS-hN)/12);
+
+ // Topographic Position Index (TPI): positive = summit/mogote/ridge, negative = sinkhole/ravine
+ let ringSum=0,ringN=0;
+ const r1=72,r2=180;
+ for(const [dx,dz] of [[r1,0],[-r1,0],[0,r1],[0,-r1],[r2,r2],[-r2,r2],[r2,-r2],[-r2,-r2]]){
+  const sh=sampleHeightAny(x+dx,z+dz);
+  if(sh!==null){ringSum+=sh;ringN++}
+ }
+ const tpi=ringN?(y-ringSum/ringN):0;
+
+ // Coastal proximity & embayment shelter (8-direction ocean check at 200m & 560m)
+ let waterNear=0,waterFar=0,nearChecks=0;
+ if(y<24){
+  for(let k=0;k<8;k++){
+   const ang=k*Math.PI/4,c=Math.cos(ang),s=Math.sin(ang);
+   const h1=sampleHeightAny(x+c*200,z+s*200);
+   const h2=sampleHeightAny(x+c*560,z+s*560);
+   if(h1!==null){nearChecks++;if(h1<=0.6)waterNear++}
+   if(h2!==null&&h2<=0.6)waterFar++;
+  }
+ }
+ const waterFracNear=nearChecks?waterNear/nearChecks:0;
+ const waterFracFar=waterFar/8;
+ const nearCoast=y<18&&(waterFracNear>0||waterFracFar>0.12||(y<5&&waterFracFar>0));
+
+ // Sheltered estuarine mangrove suitability (excludes open surf beaches, cliffs, inland rivers)
+ let inEstuaryBasin=false;
+ if(y>=0.35&&y<=4.6&&slope<0.095){
+  for(const bay of PR_MANGROVE_BAYS){
+   if(Math.hypot(x-bay.x,z-bay.z)<bay.r){inEstuaryBasin=true;break}
+  }
+ }
+ const mangroveSuit=(y>=0.35&&y<=4.6&&slope<0.085&&inEstuaryBasin&&(waterFracNear>0||waterFracFar>0||y<3.2))?1:0;
+
+ // Smooth organic warp to prevent any straight rectangular biome boundaries
+ const warpX=(coverNoise(x,z,4200,31)-.5)*5200;
+ const warpZ=(coverNoise(x,z,4200,37)-.5)*4400;
+ const wx=x+warpX,wz=z+warpZ;
+
+ // Regional climate & substrate fields
+ const hab=habitat(y,x,z);
+ const dryWarp=clamp(hab.dry+(coverNoise(x,z,2400,43)-.5)*.16,0,1);
+ const karstN=smooth(22500,27500,wz)*(1-smooth(39500,46500,wz));
+ const karstEW=smooth(49000,59000,wx)*(1-smooth(142000,154000,wx));
+ const karstWeight=karstN*karstEW*(1-smooth(310,450,y))*(1-smooth(.38,.58,dryWarp));
+ const luquilloProx=1-smooth(7000,26000,Math.hypot(x-189214,z-45844));
+ const montaneWeight=clamp(Math.max(smooth(360,540,y),luquilloProx*smooth(150,260,y)),0,1);
+
+ // Determine ecological community (gradual stochastic feathering at compatible borders)
+ const borderRoll=coverNoise(x,z,460,59);
+ let community='bosque_humedo_valle',biomeLabel='Bosque húmedo';
+
+ if(mangroveSuit>0.5){
+  community='manglar';biomeLabel='Manglar';
+ }else if(nearCoast&&y<14&&dryWarp<.52){
+  community='litoral_abierto';biomeLabel=y<2.2?'Litoral':'Bosque costero';
+ }else if(montaneWeight>0.48+(.5-borderRoll)*.22){
+  // Luquillo / montane rainforest: 4 distinct communities, NOT equally distributed
+  if(y>850||(y>770&&tpi>5)){
+   community='luquillo_enano';biomeLabel='Bosque enano';
+  }else if(y>400&&y<880&&(slope>0.24||tpi<-4.5)&&(coverNoise(x,z,220,71)>0.42)){
+   community='luquillo_palma_sierra';biomeLabel='Bosque de palma de sierra';
+  }else if(y>580+(.5-borderRoll)*65){
+   community='luquillo_colorado';biomeLabel='Bosque de palo colorado';
+  }else{
+   community='luquillo_tabonuco';biomeLabel='Bosque de tabonuco';
+  }
+ }else if(dryWarp>0.46+(.5-borderRoll)*.14){
+  // Southwest dry forest (Guánica): distinguish interior forest vs exposed cactus scrub
+  const exposedScrub=(y<38&&dryWarp>0.52)||(tpi>7.5&&dryWarp>0.56)||(dryWarp>0.70&&coverNoise(x,z,280,83)>0.68);
+  if(exposedScrub){
+   community='matorral_seco';biomeLabel='Matorral seco';
+  }else{
+   community='bosque_seco_interior';biomeLabel='Bosque seco';
+  }
+ }else if(karstWeight>0.42+(.5-borderRoll)*.20){
+  // Northern karst: distinguish limestone mogote summits vs humid sinkholes/depressions
+  if(tpi>3.0||slope>0.25){
+   community='karso_cima';biomeLabel='Karso húmedo';
+  }else{
+   community='karso_depresion';biomeLabel='Karso húmedo';
+  }
+ }else if(nearCoast&&y<18){
+  community='litoral_abierto';biomeLabel='Bosque costero';
+ }else{
+  community='bosque_humedo_valle';
+  biomeLabel=hab.canopy>.52?'Bosque húmedo':'Bosque de transición';
+ }
+
+ return {
+  dry:dryWarp,canopy:hab.canopy,slope,tpi,nearCoast,mangroveSuit,
+  karstWeight,montaneWeight,community,biomeLabel,y
+ };
+}
+
+// Community species tables: weighted pools + ecological bounds
+// Excluded from ALL wild communities: flamboyan (Delonix regia, introduced)
+// Ceiba (Ceiba pentandra): excluded from dry forest, mangrove, karst summit, upper cloud;
+//   rare emergent (2–3%) ONLY in humid valleys, karst depressions, and lower Tabonuco (<320m).
+const ECOLOGICAL_COMMUNITIES={
+ bosque_seco_interior:{
+  density:0.56,shrubRate:0.24,rockRate:0.16,
+  // Common: almácigo, úcar, Pisonia albida | Secondary: roble, uva_playa | Rare: cactus
+  pool:[['almacigo',32],['ucar',30],['pisonia',26],['roble',8],['cactus',4]]
+ },
+ matorral_seco:{
+  density:0.42,shrubRate:0.32,rockRate:0.24,
+  // Common: cactus columnar, Pisonia albida, almácigo | Secondary: úcar bajo, palma de sombrero
+  pool:[['cactus',36],['pisonia',30],['almacigo',22],['ucar',8],['palma_sombrero',4]]
+ },
+ karso_cima:{
+  density:0.54,shrubRate:0.24,rockRate:0.22,
+  // Limestone mogote summit: roble blanco & almácigo dominant, shorter dry-adapted companions
+  pool:[['roble',36],['almacigo',34],['pisonia',16],['ucar',8],['palma_sombrero',6]]
+ },
+ karso_depresion:{
+  density:0.78,shrubRate:0.22,rockRate:0.08,
+  // Humid sinkhole/dolina: roble, yagrumo, palma real, tabonuco; almácigo secondary; ceiba rare
+  pool:[['roble',28],['yagrumo',24],['palma_real',20],['tabonuco',16],['almacigo',9],['ceiba',3]]
+ },
+ luquillo_tabonuco:{
+  density:0.84,shrubRate:0.20,rockRate:0.09,
+  // Lower/mid Luquillo slopes: tabonuco & motillo dominant, yagrumo & palma de sierra secondary
+  pool:[['tabonuco',42],['motillo',30],['yagrumo',14],['palma_sierra',9],['roble',3],['ceiba',2]]
+ },
+ luquillo_colorado:{
+  density:0.76,shrubRate:0.24,rockRate:0.10,
+  // Upper saturated montane soils: palo colorado dominant, palma de sierra, motillo, yagrumo
+  pool:[['palo_colorado',56],['palma_sierra',22],['motillo',12],['yagrumo',10]]
+ },
+ luquillo_palma_sierra:{
+  density:0.86,shrubRate:0.22,rockRate:0.12,
+  // Steep wet ravines/gullies: dense patches of Prestoea montana (palma de sierra)
+  pool:[['palma_sierra',72],['yagrumo',14],['palo_colorado',9],['motillo',5]]
+ },
+ luquillo_enano:{
+  density:0.74,shrubRate:0.34,rockRate:0.14,
+  // Exposed cloud summits: gnarled dwarf forest + stunted sierra palms
+  pool:[['bosque_enano',78],['palma_sierra',22]]
+ },
+ manglar:{
+  density:0.78,shrubRate:0.04,rockRate:0.01,
+  // Zoned dynamically by inundation/elevation in chooseSpecies (rojo -> negro -> blanco/botón)
+  pool:[['mangle_rojo',40],['mangle_negro',30],['mangle_blanco',20],['mangle_boton',10]]
+ },
+ litoral_abierto:{
+  density:0.38,shrubRate:0.26,rockRate:0.10,
+  // Exposed sandy beach / rocky coast: uva de playa & palma de sombrero (NO mangroves)
+  pool:[['uva_playa',48],['palma_sombrero',32],['almacigo',12],['pisonia',8]]
+ },
+ bosque_humedo_valle:{
+  density:0.70,shrubRate:0.20,rockRate:0.07,
+  // Humid lowlands & transition valleys
+  pool:[['roble',28],['tabonuco',24],['yagrumo',20],['palma_real',16],['almacigo',9],['ceiba',3]]
+ }
+};
+
+const PALM_SPECIES=new Set(['palma_sierra','palma_real','palma_sombrero']);
+
+const SPECIES_META={
+ ceiba:{style:0,hMin:16,hMax:26,radius:.030},
+ yagrumo:{style:1,hMin:8,hMax:15,radius:.013},
+ roble:{style:3,hMin:7,hMax:14,radius:.019},
+ almacigo:{style:10,hMin:6,hMax:13,radius:.024},
+ ucar:{style:11,hMin:7,hMax:14,radius:.028},
+ pisonia:{style:12,hMin:4,hMax:8.5,radius:.025},
+ cactus:{style:13,hMin:2.2,hMax:5.4,radius:.052},
+ tabonuco:{style:14,hMin:14,hMax:23,radius:.026},
+ motillo:{style:15,hMin:11,hMax:18,radius:.027},
+ palo_colorado:{style:16,hMin:7,hMax:13,radius:.028},
+ bosque_enano:{style:17,hMin:2.2,hMax:4.6,radius:.032},
+ mangle_rojo:{style:18,hMin:3.5,hMax:7.2,radius:.042},
+ mangle_negro:{style:19,hMin:5,hMax:10,radius:.025},
+ mangle_blanco:{style:20,hMin:4,hMax:8.5,radius:.022},
+ mangle_boton:{style:21,hMin:3.2,hMax:6.8,radius:.024},
+ uva_playa:{style:22,hMin:2.6,hMax:5.5,radius:.026},
+ palma_sierra:{style:23,hMin:6,hMax:12.5,radius:.019},
+ palma_real:{style:24,hMin:11,hMax:18,radius:.022},
+ palma_sombrero:{style:25,hMin:5,hMax:9.5,radius:.024}
+};
+
+function chooseSpecies(eco,x,z,u,v){
+ const comm=eco.community;
+ let pool;
+ if(comm==='manglar'){
+  // Estuarine mangrove zonation by inundation / elevation & position
+  if(eco.y<1.65)pool=[['mangle_rojo',82],['mangle_negro',18]];
+  else if(eco.y<2.85)pool=[['mangle_negro',60],['mangle_rojo',24],['mangle_blanco',16]];
+  else pool=[['mangle_blanco',54],['mangle_boton',34],['mangle_negro',12]];
+ }else{
+  pool=(ECOLOGICAL_COMMUNITIES[comm]||ECOLOGICAL_COMMUNITIES.bosque_humedo_valle).pool;
+ }
+ // Local stand-level species affinity noise (makes nearby groves differ in dominance)
+ const patchA=coverNoise(x,z,95,89),patchB=coverNoise(x,z,140,97);
+ let total=0;
+ const weights=[];
+ for(let i=0;i<pool.length;i++){
+  let [sp,w]=pool[i];
+  // Never spawn ceiba above 320m or in dry forest
+  if(sp==='ceiba'&&(eco.y>320||eco.dry>0.36))w=0;
+  // Boost one species per local stand patch for natural ecological clumping
+  const affinity=0.55+0.90*smooth(0.25,0.85,((i%2===0?patchA:patchB)+(i%3===0?1-patchA:patchB))*0.5);
+  const ww=w*affinity;
+  weights.push([sp,ww]);total+=ww;
+ }
+ let r=envRand(u,v,73)*total;
+ for(const [sp,w] of weights){r-=w;if(r<=0)return sp}
+ return weights[0][0];
+}
+
+function speciesHeight(species,eco,hRoll){
+ const meta=SPECIES_META[species]||SPECIES_META.tabonuco;
+ let h=mix(meta.hMin,meta.hMax,hRoll);
+ // Ecological stunting on exposed summits, dry scrub, and karst crests
+ if(eco.community==='matorral_seco'&&species!=='cactus')h*=0.68;
+ else if(eco.community==='karso_cima')h*=0.78;
+ else if(eco.community==='luquillo_enano'&&species==='palma_sierra')h*=0.52;
+ else if(eco.slope>0.32)h*=0.85;
+ return Math.max(1.8,h);
+}
+
+function pilotAppearance(a,m){
+ const wx=m.p.x+a.x,wz=m.p.z+a.z;
+ const eco=sampleEcology(wx,wz,a.y);
+ const u=Math.floor(wx/6.5),v=Math.floor(wz/6.5);
+ const species=a.pilotPalm?(eco.y>360?'palma_sierra':'palma_real'):chooseSpecies(eco,wx,wz,u,v);
+ const meta=SPECIES_META[species]||SPECIES_META.tabonuco;
+ return {dry:eco.dry,species,style:meta.style,ceibaSeed:ceibaSeedAt(wx,wz)};
+}
+
+function treeRadius(a,palm=false){
+ if(a.species&&SPECIES_META[a.species]){
+  if(a.species==='ceiba'&&!palm)return a.h*ceibaCollider(a).trunkRadius;
+  return a.pilotPalm?.16:a.h*SPECIES_META[a.species].radius;
+ }
+ return palm?(a.pilotPalm?.16:a.h*.021):a.h*(a.style===0?ceibaCollider(a).trunkRadius:a.style===1?.012:a.style===3?.019:.026);
+}
 function ceibaCollider(a){let id=ceibaIdentity(a),m=ceibaSource(id.variant),spread=Math.max(id.sx,id.sz);return {trunkRadius:m.trunkRadius*spread/m.height,rootRadius:m.rootRadius*spread/m.height,height:m.trunkHeight/m.height,rootHeight:.65/m.height}}
 function ceibaRootCollider(a){let q=ceibaCollider(a);return {r:q.rootRadius*a.h,h:q.rootHeight*a.h}}
 function ceibaCollisionHeight(a){return a.style===0&&!a.isPalm&&!a.pilotPalm?a.h*ceibaCollider(a).height:a.h}
+
 function treeParts(a,palm=false){
- const h=a.h,angle=a.angle??a.r??0,style=a.style??Math.floor(envRand(Math.floor(a.x),Math.floor(a.z),73)*5),dry=a.dry??0,phase=(Math.sin(angle*13.7)+1)/2;
- const leaf=[0x367b3d,0x89a49a,0x498d36,0x4e9149,0x497b32][style],wood=palm?0x9b8059:[0x938474,0xa1937c,0x916842,0x705240,0x765437][style],out=[],radius=treeRadius({...a,style},palm);
+ const h=a.h,angle=a.angle??a.r??0,dry=a.dry??0;
+ const sp=a.species||(palm?'palma_real':(a.style===0?'ceiba':a.style===1?'yagrumo':a.style===3?'roble':'tabonuco'));
+ const style=a.style??(SPECIES_META[sp]?.style??14);
+ const phase=(Math.sin(angle*13.7+h*2.1)+1)/2;
+ const out=[],radius=treeRadius({...a,species:sp,style},palm||PALM_SPECIES.has(sp));
  const co=Math.cos(angle),si=Math.sin(angle);
  function xyz(x,y,z){return [h*(x*co+z*si),h*y,h*(-x*si+z*co)]}
  function put(kind,x,y,z,sx,sy,sz,color,rot=[0,angle,0],shade=1){out.push({kind,pos:[a.x+x,a.y+y,a.z+z],scale:[sx,sy,sz],rot,color,shade})}
- function blob(x,y,z,sx,sy,sz,color=leaf,shade=1,kind='crown'){put(kind,...xyz(x,y,z),h*sx,h*sy,h*sz,color,[0,angle,0],shade)}
- function branch(from,to,r,color=wood){let A=xyz(...from),B=xyz(...to),d=B.map((v,i)=>v-A[i]),L=Math.hypot(...d);if(L<.001)return;put('trunk',...A.map((v,i)=>(v+B[i])/2),h*r,L,h*r,color,[Math.atan2(d[2],d[1]),0,-Math.asin(Math.max(-1,Math.min(1,d[0]/L)))])}
+ function blob(x,y,z,sx,sy,sz,color,shade=1,kind='crown'){put(kind,...xyz(x,y,z),h*sx,h*sy,h*sz,color,[0,angle,0],shade)}
+ function branch(from,to,r,color,kind='trunk'){
+  let A=xyz(...from),B=xyz(...to),d=B.map((v,i)=>v-A[i]),L=Math.hypot(...d);if(L<.001)return;
+  put(kind,...A.map((v,i)=>(v+B[i])/2),h*r,L,h*r,color,[Math.atan2(d[2],d[1]),0,-Math.asin(Math.max(-1,Math.min(1,d[0]/L)))]);
+ }
  function radial(t,r,y){return [Math.sin(t)*r,y,Math.cos(t)*r]}
- if(palm){
-  const bend=.035+.025*phase,top=[bend,.94,0];
-  branch([0,0,0],[bend*.28,.47,0],radius/h);branch([bend*.28,.46,0],top,radius/h*.84);
-  let [tx,ty,tz]=xyz(...top),count=8+style%3;
-  for(let j=0;j<count;j++){let t=angle+j*2*Math.PI/count,len=h*(.23+.035*Math.sin(j*2.4+style));put('frond',tx,ty+(j%2)*h*.025,tz,h*.041,len,len,0x438d37,[-.08-(j%2)*.12,t,0],.86+(j%3)*.10)}
+
+ // --- PALMS (3 distinct Puerto Rican native palms) ---
+ if(palm||PALM_SPECIES.has(sp)){
+  if(sp==='palma_real'){
+   // Roystonea borinquena: tall pale smooth swollen trunk + bright green crownshaft + full plumes
+   const bend=.018+.018*phase,top=[bend,.92,0];
+   branch([0,0,0],[bend*.3,.42,0],radius/h*1.12,0xb5afa2);
+   branch([bend*.3,.41,0],[bend*.8,.82,0],radius/h*.98,0xbdb7aa);
+   branch([bend*.8,.80,0],top,radius/h*.78,0x49843b); // green crownshaft
+   let [tx,ty,tz]=xyz(...top),count=11;
+   for(let j=0;j<count;j++){let t=angle+j*2*Math.PI/count,len=h*(.20+.03*Math.sin(j*2.1));put('frond',tx,ty+(j%2)*h*.02,tz,h*.038,len,len,0x3f8836,[-.04-(j%3)*.12,t,0],.88+(j%3)*.09)}
+  }else if(sp==='palma_sombrero'){
+   // Sabal causiarum: stout tan coastal trunk + compact fan-like radiating crown
+   const top=[.02*phase,.88,0];
+   branch([0,0,0],top,radius/h*1.22,0x87755b);
+   let [tx,ty,tz]=xyz(...top),count=10;
+   for(let j=0;j<count;j++){let t=angle+j*2*Math.PI/count,len=h*(.24+.025*(j%2));put('frond',tx,ty+(j%2)*h*.03,tz,h*.055,len,len,0x558343,[-.14-(j%2)*.14,t,0],.86+(j%3)*.10)}
+  }else{
+   // Prestoea montana (Palma de sierra): slender ringed montane palm, graceful arching fronds
+   const bend=.045+.035*phase,top=[bend,.94,0];
+   branch([0,0,0],[bend*.35,.48,0],radius/h*.92,0x7e7262);
+   branch([bend*.35,.47,0],top,radius/h*.74,0x726758);
+   let [tx,ty,tz]=xyz(...top),count=9;
+   for(let j=0;j<count;j++){let t=angle+j*2*Math.PI/count,len=h*(.25+.035*Math.sin(j*2.4));put('frond',tx,ty+(j%2)*h*.022,tz,h*.036,len,len,0x377e32,[-.10-(j%2)*.14,t,0],.86+(j%3)*.10)}
+  }
   return out;
  }
- if(style===0){ // Continuous joined ceiba mesh, with separate bark and foliage materials.
-  let id=ceibaIdentity(a),rot=[0,angle+id.turn,0];put('ceibaBark',0,0,0,h*id.sx,h,h*id.sz,0xffffff,rot,1+(id.tint-1)*.45);put('ceibaFoliage',0,0,0,h*id.sx,h,h*id.sz,0xffffff,rot,id.tint);
- }else if(style===1){ // Yagrumo: slender trunk, open radial branches and silver palmate foliage.
-  branch([0,0,0],[0,.78,0],radius/h);
-  for(let j=0;j<6;j++){let t=j*2*Math.PI/6,tip=radial(t,.16,.84+(j%2)*.055);branch([0,.64,0],tip,.007);
-   let [x,y,z]=tip;blob(x,y,z,.125,.047,.115,0x7d9d7d,.95);
-   for(let k=0;k<3;k++){let q=t+k*2.094;let v=xyz(x+.045*Math.sin(q),y+.035,z+.045*Math.cos(q));put('leaf',...v,h*.075,h*.028,h*.075,k===1?0xc3cfc2:0xa2b9a5,[.15*Math.sin(q),angle+q,.18*Math.cos(q)])}
-  }blob(0,.94,0,.13,.045,.12,0xb2c6b1);
- }else if(style===2){ // Flamboyan: umbrella-like low canopy with red-orange flowering clusters.
-  branch([0,0,0],[0,.55,0],radius/h);
-  for(let j=0;j<5;j++){let t=j*2*Math.PI/5,tip=radial(t,.29,.69+(j%2)*.055);branch([0,.34,0],tip,.014);blob(...tip,.23,.105,.20,leaf,.92+(j%3)*.08);
-    if(phase>.12)for(let k=0;k<2;k++){let q=t+k*1.6;blob(tip[0]+.09*Math.sin(q),tip[1]+.075,tip[2]+.09*Math.cos(q),.095,.055,.085,k===0?0xe84c25:0xf36b29,.94+(j%2)*.08,'bloom')}
-  }blob(0,.80,0,.27,.13,.24);if(phase>.12)blob(0,.92,0,.13,.055,.12,0xe84b25,1,'bloom');
- }else if(style===3&&robleModels){ // Same detailed asset for harvest/falling trees.
-  let s=robleShape(a),rot=[0,angle+s.turn,0];put('robleBark',0,-.06,0,h*s.sx,h,h*s.sz,0xffffff,rot);put('robleCanopy',0,-.06,0,h*s.sx,h,h*s.sz,0xffffff,rot,s.tint);
- }else if(style===3){ // Original roble fallback if model assets are unavailable.
-  branch([0,0,0],[0,.72,0],radius/h);
-  for(let j=0;j<4;j++){let t=j*2*Math.PI/4,tip=radial(t,.13,.71+(j%2)*.09);branch([0,.39,0],tip,.010);blob(...tip,.145,.16,.13,leaf,.91+(j%3)*.08);
-   if(phase>.22)for(let k=0;k<2;k++){let q=t+k*2.1;blob(tip[0]+.08*Math.sin(q),tip[1]+.095+k*.04,tip[2]+.08*Math.cos(q),.087,.071,.081,k===0?0xe9a1c4:0xf3cadc,1,'bloom')}
-  }blob(0,.87,0,.14,.13,.13);if(phase>.22)blob(0,.97,0,.09,.065,.09,0xf2b6d4,1,'bloom');
- }else{ // Generic broad native-forest silhouette, based on the supplied field photographs.
-  branch([0,0,0],[0,.67,0],radius/h);
-  for(let j=0;j<4;j++){let tip=radial(j*Math.PI/2,.20,.76+(j%2)*.06);branch([0,.45,0],tip,.013);blob(...tip,.22,.16,.20,leaf,.92+(j%3)*.09)}
-  blob(0,.87,0,.24,.14,.22,dry>.48?0x7e9544:leaf,1.12)
+
+ // --- CEIBA (10-variant leaf-card LOD) ---
+ if(sp==='ceiba'||style===0){
+  let id=ceibaIdentity(a),rot=[0,angle+id.turn,0];
+  put('ceibaBark',0,0,0,h*id.sx,h,h*id.sz,0xffffff,rot,1+(id.tint-1)*.45);
+  put('ceibaFoliage',0,0,0,h*id.sx,h,h*id.sz,0xffffff,rot,id.tint);
+  return out;
  }
- return out
+
+ // --- ROBLE BLANCO (GLB LOD0–2 or procedural fallback) ---
+ if(sp==='roble'||style===3){
+  if(robleModels){
+   let s=robleShape(a),rot=[0,angle+s.turn,0];
+   put('robleBark',0,-.06,0,h*s.sx,h,h*s.sz,0xffffff,rot);
+   put('robleCanopy',0,-.06,0,h*s.sx,h,h*s.sz,0xffffff,rot,s.tint);
+   return out;
+  }
+  branch([0,0,0],[0,.70,0],radius/h,0x76604e);
+  for(let j=0;j<4;j++){let t=j*Math.PI/2+.3,tip=radial(t,.15,.73+(j%2)*.08);branch([0,.42,0],tip,.011,0x76604e);blob(...tip,.15,.15,.14,0x4d8d46,.92+(j%3)*.08);
+   if(phase>.38)blob(tip[0]+.05*Math.sin(t),tip[1]+.09,tip[2]+.05*Math.cos(t),.08,.06,.08,0xf0bfd6,1,'bloom');
+  }
+  blob(0,.87,0,.15,.13,.14,0x4d8d46,1);
+  return out;
+ }
+
+ // --- YAGRUMO (Cecropia schreberiana) ---
+ if(sp==='yagrumo'||style===1){
+  branch([0,0,0],[0,.78,0],radius/h,0xa69d8c);
+  for(let j=0;j<6;j++){let t=j*2*Math.PI/6,tip=radial(t,.17,.84+(j%2)*.055);branch([0,.64,0],tip,.007,0xa69d8c);
+   let [x,y,z]=tip;blob(x,y,z,.125,.046,.115,0x7b9b7b,.95);
+   for(let k=0;k<3;k++){let q=t+k*2.094;let v=xyz(x+.045*Math.sin(q),y+.035,z+.045*Math.cos(q));put('leaf',...v,h*.076,h*.028,h*.076,k===1?0xc5d2c4:0xa2baa5,[.15*Math.sin(q),angle+q,.18*Math.cos(q)])}
+  }
+  blob(0,.94,0,.13,.045,.12,0xb2c6b1);
+  return out;
+ }
+
+ // --- ALMÁCIGO (Bursera simaruba): coppery reddish bark, sinuous fork, airy spreading crown ---
+ if(sp==='almacigo'){
+  const lean=.06*(phase-.5);
+  branch([0,0,0],[lean,.38,lean*.5],radius/h*1.08,0x9e5b40);
+  branch([lean,.37,lean*.5],[lean*1.5,.62,-lean*.4],radius/h*.84,0xa76447);
+  for(let j=0;j<5;j++){
+   const t=j*2*Math.PI/5+phase*.9,tip=radial(t,.24+(j%2)*.05,.76+(j%2)*.06);
+   branch([lean*1.1,.52,0],tip,.012,0x9d5c42);
+   blob(tip[0],tip[1]+.03,tip[2],.19,.10,.17,0x5f853c,.90+(j%3)*.08);
+  }
+  blob(lean,.86,0,.20,.11,.18,0x6a9043,1.02);
+  return out;
+ }
+
+ // --- ÚCAR (Bucida buceras): dark bark, broad flat-topped tiered olive canopy ---
+ if(sp==='ucar'){
+  branch([0,0,0],[0,.54,0],radius/h*1.10,0x5a5045);
+  for(let j=0;j<5;j++){
+   const t=j*2*Math.PI/5+.4,tip=radial(t,.30,.68+(j%2)*.045);
+   branch([0,.42,0],tip,.015,0x5a5045);
+   blob(tip[0],tip[1]+.02,tip[2],.24,.09,.22,0x546e3b,.90+(j%3)*.07);
+  }
+  blob(0,.78,0,.29,.10,.26,0x5d7841,1.04);
+  return out;
+ }
+
+ // --- PISONIA ALBIDA (Corcho bobo): pale ash multi-stem crooked dry-forest tree ---
+ if(sp==='pisonia'){
+  for(let s=0;s<3;s++){
+   const t=s*2.094+phase*1.2,mid=radial(t,.08,.36),tip=radial(t+.25,.20,.72+(s%2)*.07);
+   branch([0,0,0],mid,.020,0xa39c8e);branch(mid,tip,.014,0xaba496);
+   blob(tip[0],tip[1]+.04,tip[2],.19,.12,.17,0x73844f,.92+s*.05);
+  }
+  blob(0,.80,0,.18,.11,.17,0x7e8e56,1.02);
+  return out;
+ }
+
+ // --- CACTUS COLUMNAR (Pilosocereus royenii / Sebucán): ribbed candelabra stems ---
+ if(sp==='cactus'){
+  const cCol=0x4b774a;
+  branch([0,0,0],[0,.96,0],radius/h,cCol,'cactus');
+  const arms=2+Math.floor(phase*3.5);
+  for(let j=0;j<arms;j++){
+   const t=j*(2*Math.PI/arms)+phase*1.4,startY=.28+(j%3)*.13,rOut=.13+.04*(j%2),topY=.68+(j%2)*.20;
+   const elbow=radial(t,rOut,startY+.07);
+   branch([0,startY,0],elbow,radius/h*.78,cCol,'cactus');
+   branch(elbow,[elbow[0],topY,elbow[2]],radius/h*.74,0x548352,'cactus');
+  }
+  return out;
+ }
+
+ // --- TABONUCO (Dacryodes excelsa): tall pale straight emergent bole + high vaulted canopy ---
+ if(sp==='tabonuco'){
+  branch([0,0,0],[0,.74,0],radius/h*1.05,0xa09d93);
+  for(let b=0;b<4;b++){let t=b*Math.PI/2+phase;branch([0,.14,0],radial(t,.07,0),.016,0x928f85)}
+  for(let j=0;j<6;j++){
+   const t=j*Math.PI/3+.2,tip=radial(t,.22,.82+(j%2)*.05);
+   branch([0,.64,0],tip,.013,0x959187);
+   blob(tip[0],tip[1]+.04,tip[2],.20,.12,.18,0x2c6833,.90+(j%3)*.07);
+  }
+  blob(0,.93,0,.23,.13,.21,0x35763a,1.06);
+  return out;
+ }
+
+ // --- MOTILLO (Sloanea berteriana): dark buttressed rainforest co-dominant, dense tiered crown ---
+ if(sp==='motillo'){
+  branch([0,0,0],[0,.68,0],radius/h*1.08,0x645244);
+  for(let b=0;b<5;b++){let t=b*2*Math.PI/5+phase;branch([0,.16,0],radial(t,.09,0),.018,0x59493c)}
+  for(let j=0;j<5;j++){
+   const t=j*2*Math.PI/5,tip=radial(t,.23,.74+(j%2)*.06);
+   branch([0,.52,0],tip,.014,0x645244);
+   blob(tip[0],tip[1]+.03,tip[2],.22,.14,.20,0x346f37,.88+(j%3)*.08);
+  }
+  blob(0,.88,0,.24,.14,.22,0x3d7c3f,1.04);
+  return out;
+ }
+
+ // --- PALO COLORADO (Cyrilla racemosa): gnarled leaning reddish trunk + mossy emerald clusters ---
+ if(sp==='palo_colorado'){
+  const lean=.11*(phase-.45);
+  branch([0,0,0],[lean,.40,lean*.4],radius/h*1.16,0x7d4531);
+  branch([lean,.38,lean*.4],[lean*1.6,.68,-lean*.5],radius/h*.92,0x844b36);
+  for(let j=0;j<5;j++){
+   const t=j*2*Math.PI/5+phase*1.1,tip=radial(t,.24,.72+(j%2)*.09);
+   branch([lean,.50,0],tip,.015,0x774330);
+   blob(tip[0],tip[1]+.03,tip[2],.18,.12,.17,0x3e6b38,.88+(j%3)*.09);
+  }
+  blob(lean*1.2,.84,0,.20,.12,.19,0x497942,1.03);
+  return out;
+ }
+
+ // --- BOSQUE ENANO (Cloud summit dwarf tree): short, gnarled, wind-sheared low canopy ---
+ if(sp==='bosque_enano'){
+  const wind=.14;
+  branch([0,0,0],[wind*.6,.45,0],radius/h*1.15,0x5c5544);
+  for(let j=0;j<4;j++){
+   const t=j*Math.PI/2+.4,tip=[wind+Math.sin(t)*.24,.66+(j%2)*.06,Math.cos(t)*.22];
+   branch([wind*.5,.40,0],tip,.018,0x554f3f);
+   blob(tip[0],tip[1]+.04,tip[2],.26,.14,.24,0x355e36,.88+(j%3)*.08);
+  }
+  blob(wind*.9,.78,0,.28,.14,.25,0x3f6b3e,1.02);
+  return out;
+ }
+
+ // --- MANGLE ROJO (Rhizophora mangle): unmistakable arching aerial prop/stilt roots ---
+ if(sp==='mangle_rojo'){
+  branch([0,.22,0],[0,.58,0],radius/h*.82,0x5c4738);
+  // 7 arching prop/stilt roots descending into estuarine water/mud
+  for(let k=0;k<7;k++){
+   const t=k*2*Math.PI/7+phase,knee=radial(t,.17,.26+(k%2)*.08),foot=radial(t,.30,-.08);
+   branch([0,.32+(k%2)*.07,0],knee,.014,0x664d3c);
+   branch(knee,foot,.013,0x523e30);
+  }
+  for(let j=0;j<5;j++){
+   const t=j*2*Math.PI/5+.3,tip=radial(t,.25,.70+(j%2)*.06);
+   branch([0,.48,0],tip,.013,0x5c4738);
+   blob(tip[0],tip[1]+.04,tip[2],.22,.13,.20,0x2a6934,.90+(j%3)*.08);
+  }
+  blob(0,.83,0,.25,.14,.23,0x33773c,1.04);
+  return out;
+ }
+
+ // --- MANGLE NEGRO (Avicennia germinans): dark bark + mid-basin gray-olive crown ---
+ if(sp==='mangle_negro'){
+  branch([0,0,0],[0,.62,0],radius/h*1.05,0x423c35);
+  for(let j=0;j<5;j++){
+   const t=j*2*Math.PI/5+phase,tip=radial(t,.22,.74+(j%2)*.06);
+   branch([0,.46,0],tip,.013,0x423c35);
+   blob(tip[0],tip[1]+.03,tip[2],.20,.13,.19,0x4a6f47,.90+(j%3)*.08);
+  }
+  blob(0,.85,0,.22,.13,.20,0x557b51,1.04);
+  return out;
+ }
+
+ // --- MANGLE BLANCO / BOTÓN (inner estuarine transition) ---
+ if(sp==='mangle_blanco'||sp==='mangle_boton'){
+  const isBtn=sp==='mangle_boton';
+  const col=isBtn?0x667c50:0x5a8046,bark=isBtn?0x6c5e4e:0x867a69;
+  for(let s=0;s<2;s++){
+   const t=s*3.14+phase,tip=radial(t,.15,.68+s*.06);
+   branch([0,0,0],tip,.017,bark);
+   blob(tip[0],tip[1]+.04,tip[2],.20,.13,.19,col,.92+s*.06);
+  }
+  for(let j=0;j<3;j++){
+   const t=j*2.094+1.0,tip=radial(t,.22,.73+(j%2)*.05);
+   branch([0,.42,0],tip,.012,bark);
+   blob(tip[0],tip[1]+.03,tip[2],.18,.12,.17,col,.90+(j%2)*.08);
+  }
+  blob(0,.82,0,.21,.12,.19,col,1.04);
+  return out;
+ }
+
+ // --- UVA DE PLAYA (Coccoloba uvifera): gnarled wind-bent low coastal tree ---
+ if(sp==='uva_playa'){
+  const lean=.12;
+  for(let s=0;s<3;s++){
+   const t=s*2.094+phase,tip=[lean+Math.sin(t)*.24,.64+(s%2)*.07,Math.cos(t)*.22];
+   branch([0,0,0],tip,.019,0x756352);
+   blob(tip[0],tip[1]+.04,tip[2],.24,.14,.22,0x4c7b3f,.92+(s%2)*.07);
+  }
+  blob(lean,.78,0,.26,.14,.24,0x588948,1.04);
+  return out;
+ }
+
+ // Fallback broad native tree (never flamboyán)
+ branch([0,0,0],[0,.67,0],radius/h,0x76583d);
+ for(let j=0;j<4;j++){let tip=radial(j*Math.PI/2,.20,.76+(j%2)*.06);branch([0,.45,0],tip,.013,0x76583d);blob(...tip,.22,.15,.20,0x487d35,.92+(j%3)*.09)}
+ blob(0,.87,0,.23,.14,.21,0x4f863b,1.08);
+ return out;
 }
+
 function renderStyledTrees(group,trees,palms,cast=false){
- const assets=ensureVegetationAssets(),dummy=new THREE.Object3D(),parts=[...trees.filter(a=>a.style!==0&&!(robleModels&&a.style===3)).flatMap(a=>treeParts(a)),...palms.flatMap(a=>treeParts(a,true))];addCeibaBatches(group,trees.filter(a=>a.style===0),cast);addRobleBatches(group,trees.filter(a=>a.style===3),cast);
- for(const kind of ['trunk','crown','root','leaf','frond','bloom']){
-   const items=parts.filter(p=>p.kind===kind);if(!items.length)continue;const [geometry,material]=assets[kind],mesh=new THREE.InstancedMesh(geometry,material,items.length);
-   for(let i=0;i<items.length;i++){let p=items[i];dummy.position.set(...p.pos);dummy.rotation.set(...p.rot);dummy.scale.set(...p.scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,new THREE.Color(p.color).multiplyScalar(p.shade))}
-   mesh.castShadow=cast&&kind!=='leaf'&&kind!=='bloom';mesh.receiveShadow=true;mesh.computeBoundingSphere();group.add(mesh)
+ const assets=ensureVegetationAssets(),dummy=new THREE.Object3D();
+ const parts=[
+  ...trees.filter(a=>a.style!==0&&!(robleModels&&a.style===3)).flatMap(a=>treeParts(a)),
+  ...palms.flatMap(a=>treeParts(a,true))
+ ];
+ addCeibaBatches(group,trees.filter(a=>a.style===0),cast);
+ addRobleBatches(group,trees.filter(a=>a.style===3),cast);
+ for(const kind of ['trunk','cactus','crown','root','leaf','frond','bloom']){
+  const items=parts.filter(p=>p.kind===kind);if(!items.length||!assets[kind])continue;
+  const [geometry,material]=assets[kind],mesh=new THREE.InstancedMesh(geometry,material,items.length);
+  for(let i=0;i<items.length;i++){
+   let p=items[i];
+   dummy.position.set(...p.pos);dummy.rotation.set(...p.rot);dummy.scale.set(...p.scale);dummy.updateMatrix();
+   mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,new THREE.Color(p.color).multiplyScalar(p.shade));
+  }
+  mesh.castShadow=cast&&kind!=='leaf'&&kind!=='bloom';mesh.receiveShadow=true;mesh.computeBoundingSphere();group.add(mesh);
  }
 }
+
+// World-coordinate, multi-scale clumped vegetation placement (zero per-parcel pattern resets)
 function createVegetationChunk(a,b,tile){
  const chunk=new THREE.Group(),trees=[],shrubs=[],palms=[],rocks=[],dummy=new THREE.Object3D();
  ensureVegetationAssets();
- const size=vegetationSpan/8,patch=tile.userData.patch;
+ const step=6.4,size=Math.round(vegetationSpan/step),patch=tile.userData.patch;
  for(let j=0;j<size;j++)for(let i=0;i<size;i++){
-  const u=a*size+i,v=b*size+j,x=(u+.15+.7*envRand(u,v,1))*8,z=(v+.15+.7*envRand(u,v,2))*8;
+  const u=a*size+i,v=b*size+j;
+  // Independent world-seeded jitter breaks grid alignment
+  const x=(u+.10+.80*envRand(u,v,1))*step,z=(v+.10+.80*envRand(u,v,2))*step;
   if(patch&&insidePatch(patch,x,z))continue;
   if(regionalWaterAt(x,z)||regionalWaterAt(x+.65,z)||regionalWaterAt(x,z+.65))continue;
   const y=localHeight(x,z),east=localHeight(x+3,z),south=localHeight(x,z+3);
-  if(y===null||east===null||south===null||y<2||Math.max(Math.abs(east-y),Math.abs(south-y))>2.6)continue;
-  const {dry,canopy}=habitat(y,x,z),biome=ancestralBiome(y,x,z),roll=envRand(u,v,3),variation=envRand(u,v,4);if(harvested.has('wood:'+u+','+v)||harvested.has('fiber:'+u+','+v))continue;
-  const rockChance=dry>.45?.17:.075;if(envRand(u,v,111)<rockChance){if(harvested.has('stone:'+u+','+v+':rock'))continue;let h=.24+envRand(u,v,112)*.8;rocks.push({x:x-tile.position.x,y,z:z-tile.position.z,h,r:h*.86,color:new THREE.Color(0x969184).multiplyScalar(.92+variation*.16),angle:variation*6.283,id:u+','+v+':rock'});continue}const growth=biome==='Bosque costero'?.58:smooth(0,1,canopy);
-  const tree=roll<growth*.86, scrub=roll<growth*.86+.23+dry*.18;
-  if(!tree&&!scrub)continue;
-  const h=tree?(biome==='Bosque nuboso'?4+variation*7:biome==='Bosque costero'?3+variation*8:mix(8+variation*13,3+variation*6,dry)):.45+variation*1.7;
-  const color=new THREE.Color(tree?0x4e9342:0x719e47).lerp(new THREE.Color(0x9aa34e),dry).multiplyScalar(.91+variation*.20);
-  (tree?((biome==='Bosque costero'&&variation<.42)||(biome==='Bosque nuboso'&&variation<.19)?palms:trees):shrubs).push({x:x-tile.position.x,y,z:z-tile.position.z,h,color,angle:variation*6.283,id:u+','+v,style:prTreeStyle(envRand(u,v,73),y,dry),dry,ceibaSeed:ceibaSeedAt(x,z)});
+  if(y===null||east===null||south===null||y<0.40)continue;
+  const localSlope=Math.max(Math.abs(east-y),Math.abs(south-y))/3;
+  if(localSlope>0.92)continue;
+
+  const eco=sampleEcology(x,z,y);
+  const commDef=ECOLOGICAL_COMMUNITIES[eco.community]||ECOLOGICAL_COMMUNITIES.bosque_humedo_valle;
+  // Non-mangrove upland flora stays above sea/beach edge (>= 1.8m)
+  if(eco.community!=='manglar'&&y<1.85)continue;
+  if(harvested.has('wood:'+u+','+v)||harvested.has('fiber:'+u+','+v))continue;
+
+  // Independent RNG channels (never couple height, angle, and species to one scalar!)
+  const presenceRoll=envRand(u,v,3);
+  const heightRoll=envRand(u,v,4);
+  const angleRoll=envRand(u,v,5);
+  const tintRoll=envRand(u,v,6);
+
+  // Rocks & karst limestone outcrops
+  if(envRand(u,v,111)<commDef.rockRate){
+   if(harvested.has('stone:'+u+','+v+':rock'))continue;
+   const rh=.24+envRand(u,v,112)*(eco.community==='karso_cima'?1.15:.78);
+   const rockBase=eco.community==='karso_cima'||eco.community==='matorral_seco'?0xb1ab9c:0x8c877c;
+   rocks.push({x:x-tile.position.x,y,z:z-tile.position.z,h:rh,r:rh*.86,color:new THREE.Color(rockBase).multiplyScalar(.90+tintRoll*.18),angle:angleRoll*6.283,id:u+','+v+':rock'});
+   continue;
+  }
+
+  // Multi-scale organic grove / clearing / micro-clump modulation
+  const macroGrove=coverNoise(x,z,340,41);
+  const midClearing=coverNoise(x,z,110,53);
+  const microClump=coverNoise(x,z,32,67);
+  // Natural clearings (claros) where midClearing dips low
+  const clearingMask=smooth(0.16,0.44,midClearing);
+  const clumpMod=mix(0.45,1.35,macroGrove*0.45+microClump*0.55)*mix(0.22,1.0,clearingMask);
+  const treeProb=clamp(commDef.density*clumpMod*0.62,0.02,0.88);
+  const shrubProb=treeProb+commDef.shrubRate*(0.65+0.7*microClump);
+
+  const isTree=presenceRoll<treeProb;
+  const isShrub=!isTree&&presenceRoll<shrubProb;
+  if(!isTree&&!isShrub)continue;
+
+  if(isTree){
+   const species=chooseSpecies(eco,x,z,u,v);
+   // Large emergent trees thin themselves slightly for realistic canopy spacing
+   if((species==='ceiba'||species==='tabonuco')&&envRand(u,v,79)<(species==='ceiba'?0.45:0.18))continue;
+   const meta=SPECIES_META[species]||SPECIES_META.tabonuco;
+   const h=speciesHeight(species,eco,heightRoll);
+   const isPalm=PALM_SPECIES.has(species);
+   const entry={
+    x:x-tile.position.x,y,z:z-tile.position.z,h,
+    angle:angleRoll*6.283,id:u+','+v,
+    species,style:meta.style,dry:eco.dry,ceibaSeed:ceibaSeedAt(x,z)
+   };
+   (isPalm?palms:trees).push(entry);
+  }else{
+   const sh=eco.community==='matorral_seco'?.38+heightRoll*1.1:eco.community==='luquillo_enano'?.55+heightRoll*1.3:.45+heightRoll*1.55;
+   const shrubBase=eco.community==='matorral_seco'||eco.community==='bosque_seco_interior'?0x7a8543:eco.community==='litoral_abierto'?0x5c8044:0x3f7833;
+   const color=new THREE.Color(shrubBase).multiplyScalar(.88+tintRoll*.24);
+   shrubs.push({x:x-tile.position.x,y,z:z-tile.position.z,h:sh,color,angle:angleRoll*6.283,id:u+','+v,dry:eco.dry});
+  }
  }
+
  function batch([geometry,material],items,part){
   if(!items.length)return;
   const mesh=new THREE.InstancedMesh(geometry,material,items.length);
   for(let i=0;i<items.length;i++){
    const {x,y,z,h,color,angle}=items[i];
-   dummy.position.set(x,y+h*(part==='trunk'?.34:part==='tree'?.76:part==='rock'?.36:.46),z);
+   dummy.position.set(x,y+h*(part==='rock'?.36:.44),z);
    dummy.rotation.set(0,angle,0);
-   if(part==='trunk')dummy.scale.set(h*.021,h*.68,h*.021);else if(part==='rock'){dummy.scale.set(h*.86,h*.64,h*.73);mesh.setColorAt(i,color)}
-   else{dummy.scale.set(h*.34,h*(part==='tree'?.28:.53),h*.29);mesh.setColorAt(i,color)}
+   if(part==='rock'){dummy.scale.set(h*.86,h*.64,h*.73);mesh.setColorAt(i,color)}
+   else{dummy.scale.set(h*.38,h*.50,h*.34);mesh.setColorAt(i,color)}
    dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
   }
   mesh.receiveShadow=true;mesh.computeBoundingSphere();chunk.add(mesh);
  }
  renderStyledTrees(chunk,trees,palms.map(a=>({...a,isPalm:true})),!touch&&Math.max(Math.abs(a-Math.floor(focus.x/vegetationSpan)),Math.abs(b-Math.floor(focus.z/vegetationSpan)))<=1);
  batch(vegetationAssets.crown,shrubs,'shrub');batch(vegetationAssets.rock,rocks,'rock');
- const gc=addGroundCoverToChunk(THREE,chunk,{a,b,span:vegetationSpan,tilePos:tile.position,patch,insidePatch,localHeight,regionalWaterAt,habitat,touch});
- attachGroundCoverMeshes(THREE,chunk,vegetationAssets,gc.grasses,gc.ferns);
- chunk.userData.resources=[...trees.map(a=>({...a,kind:'wood',isPalm:false})),...palms.map(a=>({...a,kind:'wood',isPalm:true})),...shrubs.map(a=>({...a,kind:'fiber'})),...rocks.map(a=>({...a,kind:'stone'}))];return chunk;
+ const gc=addGroundCoverToChunk(THREE,chunk,{a,b,span:vegetationSpan,tilePos:tile.position,patch,insidePatch,localHeight,regionalWaterAt,habitat,sampleEcology,touch});
+ attachGroundCoverMeshes(THREE,chunk,vegetationAssets,gc.grasses,gc.ferns,gc.agaves);
+ chunk.userData.resources=[...trees.map(a=>({...a,kind:'wood',isPalm:false})),...palms.map(a=>({...a,kind:'wood',isPalm:true})),...shrubs.map(a=>({...a,kind:'fiber'})),...rocks.map(a=>({...a,kind:'stone'}))];
+ return chunk;
 }
 
 const $=id=>document.getElementById(id),root='./verdant-pr-atlas/data/',msg=t=>$('message').textContent=t,touch=matchMedia('(pointer:coarse)').matches;
@@ -4553,7 +5192,7 @@ if(uStyle>1.5){
  function environmentLayout(m){
    let out={trees:[],palms:[],rocks:[],shrubs:[],riverRocks:m.channelRocks,gravel:[]},N=m.p.samples,S=m.p.step;
    function sample(x,z){return sampleTerrain(m.terrain,N,S,x,z)}
-   for(let z=12;z<m.p.size-12;z+=11)for(let x=12;x<m.p.size-12;x+=11){let i=Math.floor(x/11),j=Math.floor(z/11),a=envRand(i,j,1),X=x+(a-.5)*9,Z=z+(envRand(i,j,2)-.5)*9,k=Math.round(Z/S)*N+Math.round(X/S),d=m.near[k],y=sample(X,Z);if(y===null||d<17)continue;let slope=Math.max(Math.abs(sample(X+2,Z)-y),Math.abs(sample(X,Z+2)-y));if(slope>3.2)continue;if(envRand(i,j,3)<.28){let height=8+envRand(i,j,4)*14;out.trees.push({x:X,y,z:Z,h:height,r:envRand(i,j,5)*6.28})}else if(envRand(i,j,6)<.08){out.palms.push({x:X,y,z:Z,h:7+envRand(i,j,7)*9,r:a*6.28})}else if(envRand(i,j,8)<.15){out.shrubs.push({x:X,y,z:Z,h:.7+a*1.7,r:a*6.28})}}
+   for(let z=12;z<m.p.size-12;z+=11)for(let x=12;x<m.p.size-12;x+=11){let i=Math.floor((m.p.x+x)/11),j=Math.floor((m.p.z+z)/11),a=envRand(i,j,1),X=x+(a-.5)*9,Z=z+(envRand(i,j,2)-.5)*9,k=Math.round(Z/S)*N+Math.round(X/S),d=m.near[k],y=sample(X,Z);if(y===null||d<17)continue;let slope=Math.max(Math.abs(sample(X+2,Z)-y),Math.abs(sample(X,Z+2)-y));if(slope>3.2)continue;let cl=coverNoise(m.p.x+X,m.p.z+Z,90,53);if(envRand(i,j,3)<.22+.16*cl){let height=8+envRand(i,j,4)*14;out.trees.push({x:X,y,z:Z,h:height,r:envRand(i,j,5)*6.28})}else if(envRand(i,j,6)<.08){out.palms.push({x:X,y,z:Z,h:7+envRand(i,j,7)*9,r:envRand(i,j,15)*6.28})}else if(envRand(i,j,8)<.16){out.shrubs.push({x:X,y,z:Z,h:.7+envRand(i,j,16)*1.6,r:envRand(i,j,17)*6.28})}}
    for(let z=4;z<m.p.size-4;z+=4)for(let x=4;x<m.p.size-4;x+=4){let k=z/S*N+x/S,d=m.near[k],v=envRand(x,z,9);if(d<5||d>25||v>.125)continue;let X=x+(envRand(x,z,10)-.5)*3,Z=z+(envRand(x,z,11)-.5)*3,q=nearestRiver(m,X,Z);if(!q||q.d<5||q.d>25)continue;let y=sample(X,Z),h=.18+envRand(x,z,12)**2*1.2;out.rocks.push({x:X,y,z:Z,h,r:v*50})}
    // Fill the near banks rather than leaving an open lawn. Preserve the maximum wet channel.
    for(let z=5;z<m.p.size-5;z+=4)for(let x=5;x<m.p.size-5;x+=4){let X=x+(envRand(x,z,51)-.5)*3,Z=z+(envRand(x,z,52)-.5)*3,q=nearestRiver(m,X,Z);if(!q)continue;let style=channelStyle(q.s),bank=style.b/2+RIVER_SIDE*RIVER_BANK,y=sample(X,Z),v=envRand(x,z,53);if(y===null)continue;
@@ -5049,7 +5688,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  function pilotKind(k){return k==='trees'||k==='palms'?'wood':k==='shrubs'?'fiber':'stone'}
  function resourceTarget(ray,limit){if(!ray)return null;let best=null;
    function check(q){if(harvested.has(q.id)||Math.hypot(q.x-focus.x,q.z-focus.z)>ray.max+4&&!archMode)return;let hit=boxRay(resourceBox(q),ray.o,ray.d,best?best.t:limit);if(hit&&hit.t>.04&&hit.t<limit)best={...q,t:hit.t}}
-   for(let [key,c] of vegetationChunks){let p=c.parent?.position;if(!p||Math.hypot(p.x-focus.x,p.z-focus.z)>12000)continue;for(let a of c.userData.resources||[])check({id:a.kind+':'+a.id,kind:a.kind,x:p.x+a.x,z:p.z+a.z,y:a.y,h:a.h,r:a.kind==='stone'?a.r:a.kind==='wood'?Math.max(.18,treeRadius(a,a.isPalm)):a.h*.65,key,c,style:a.style,angle:a.angle,dry:a.dry,isPalm:a.isPalm,ceibaSeed:a.ceibaSeed})}
+   for(let [key,c] of vegetationChunks){let p=c.parent?.position;if(!p||Math.hypot(p.x-focus.x,p.z-focus.z)>12000)continue;for(let a of c.userData.resources||[])check({id:a.kind+':'+a.id,kind:a.kind,x:p.x+a.x,z:p.z+a.z,y:a.y,h:a.h,r:a.kind==='stone'?a.r:a.kind==='wood'?Math.max(.18,treeRadius(a,a.isPalm)):a.h*.65,key,c,species:a.species,style:a.style,angle:a.angle,dry:a.dry,isPalm:a.isPalm,ceibaSeed:a.ceibaSeed})}
    let m=riverModel,o=m&&groups.get(m.p.baseTile);if(o?.userData.env){for(let kind of ['trees','palms','shrubs','rocks','gravel'])for(let a of m.envLayout[kind]||[]){let k=pilotKind(kind);check({id:pilotResourceId(k,a),kind:k,x:m.p.x+a.x,z:m.p.z+a.z,y:a.y,h:a.h,r:kind==='palms'?.17:k==='wood'?Math.max(.18,treeRadius({...a,...pilotAppearance(a,m)})):k==='fiber'?a.h*.7:a.h*1.1,pilot:o,...pilotAppearance(a,m),angle:a.r,isPalm:kind==='palms',pilotPalm:kind==='palms'})}}
    return best
  }
@@ -5069,7 +5708,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  function wireSimplified(){refreshQuick();renderCatalog();$('mobileActions').hidden=!touch;if(touch)$('hudHint').textContent='Toca: caminar · arrastra: cámara · pellizca: zoom';$('mobileHit').onclick=()=>{cancelMobileWalk();if(directType(activeItem()))clickPiece();else workClick()};$('mobileUse').onclick=()=>{cancelMobileWalk();if(gestureEdit)finishPieceGesture();useClick()};$('mobileRun').onclick=toggleTravelRun;$('travelRun').onclick=()=>{toggleTravelRun();focusWorld()};updateTravelRun();$('mobileRotateLeft').onclick=()=>{if(grabPose)rotatePinned(1);else rotateBuild(0,-1)};$('mobileRotateRight').onclick=()=>{if(grabPose)rotatePinned(-1);else rotateBuild(0,1)};$('mobileInv').onclick=openInventory;$('inventoryClose').onclick=closeInventory;$('advancedBuild').onclick=openAdvanced;$('buildClose').onclick=closeAdvanced;$('inventoryView').onclick=()=>{toggleCamera()};$('inventoryArchitect').onclick=()=>{architectToggle()};$('buildType').onchange=()=>{quickSlots[quickIndex]=$('buildType').value;refreshQuick()};$('buildGame').onclick=()=>{buildGame();focusWorld()};$('removeGame').onclick=()=>{removeGame();focusWorld()};$('continueGame').onclick=()=>{setScreen('play');if(!travelMode)requestMouse()};wireFixedUI()}
 
  // Exploration, myths, atmosphere, audio, camps & peaceful sandbox state
- const ALL_BIOMES=['Litoral','Bosque costero','Bosque húmedo','Karso húmedo','Bosque de transición','Bosque seco','Bosque nuboso'];
+ const ALL_BIOMES=['Litoral','Manglar','Bosque costero','Bosque húmedo','Karso húmedo','Bosque de transición','Bosque seco','Matorral seco','Bosque de tabonuco','Bosque de palo colorado','Bosque de palma de sierra','Bosque enano','Bosque nuboso'];
  const sound=createSoundscape();
  let atmosphere=null,shrines=null,fireFlameMat=null,atmoState={nearFire:null,nearShelter:null,day:1,night:0,twilight:0};
  let preferredTravelMode=true,calmLevel=100,selectedOrigin='loiza',currentOriginId='loiza',resting=false;
@@ -5169,11 +5808,8 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  const gameInventory={wood:0,stone:0,fiber:0,food:0,dirt:0},harvested=new Set(),structures=[],structureMeshes=new Map();
  let waterNeed=100,gameClock=9*60,gameDirty=true,gameTime=0,sea=null,gameAmbient=null;
  function ancestralBiome(h,x,z){
-   if(h<2)return 'Litoral';if(h<18)return 'Bosque costero';
-   if(h>850||(h>650&&Math.hypot(x-189214,z-45844)<18000))return 'Bosque nuboso';
-   let a=habitat(h,x,z);if(a.dry>.48)return 'Bosque seco';
-   if(z<42000&&x<150000&&x>55000&&h<450)return 'Karso húmedo';
-   if(a.canopy>.55)return 'Bosque húmedo';return 'Bosque de transición'
+   if(h<0.35)return 'Litoral';
+   return sampleEcology(x,z,h).biomeLabel;
  }
  function canPay(inv,recipe){return Object.entries(recipe).every(([k,n])=>Number.isFinite(inv[k])&&inv[k]>=n)}
  function pay(inv,recipe){if(!canPay(inv,recipe))return false;for(let [k,n] of Object.entries(recipe))inv[k]-=n;return true}
