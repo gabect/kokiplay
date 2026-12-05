@@ -962,6 +962,20 @@ function createSoundscape() {
     } else if (name === 'camp') {
       playTone(329.6, 0.35, 0.04, 'sine', 0);
       playTone(493.9, 0.45, 0.036, 'sine', 0.1);
+    } else if (name === 'splash') {
+      const t = ctx.currentTime, dur = detail === 'swim' ? 0.26 : 0.18;
+      const buf = makeNoiseBuffer(ctx, dur + 0.05, 'white');
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const flt = ctx.createBiquadFilter(); flt.type = 'bandpass';
+      flt.frequency.setValueAtTime(detail === 'swim' ? 780 : 1250, t);
+      flt.frequency.exponentialRampToValueAtTime(340, t + dur);
+      flt.Q.value = 0.85;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(detail === 'swim' ? 0.055 : 0.038, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(flt); flt.connect(g); g.connect(master);
+      src.start(t); src.stop(t + dur + 0.02);
     }
   }
 
@@ -2772,8 +2786,8 @@ function travelSpeed(running,water){
  return base*mix(1,.46,wade);
 }
 function waterCurrentStep(water,dt){
- if(!water||!(water.depth>.22)||!(water.speed>.05)||!Number.isFinite(water.ux)||!Number.isFinite(water.uz))return null;
- const factor=water.depth>SWIM_DEPTH?.62:(.18+.34*clamp((water.depth-.22)/(SWIM_DEPTH-.22),0,1));
+ if(!water||!(water.depth>.18)||!(water.speed>.05)||!Number.isFinite(water.ux)||!Number.isFinite(water.uz))return null;
+ const factor=water.depth>SWIM_DEPTH?.78:(.24+.32*clamp((water.depth-.18)/(SWIM_DEPTH-.18),0,1));
  return {dx:water.ux*water.speed*factor*dt,dz:water.uz*water.speed*factor*dt,swimming:water.depth>SWIM_DEPTH};
 }
 function setTravelMode(on){
@@ -3214,10 +3228,33 @@ diffuseColor.rgb*=mix(.90,1.09,macro*.45+mid*.35+micro*.20);
      let arm=new THREE.Group();arm.position.set(sign*.225,1.37,0);body.add(arm);arm.rotation.z=sign*.12;add(arm,new THREE.CapsuleGeometry(.057,.17,4,8),shirt,0,-.13,0);add(arm,new THREE.CapsuleGeometry(.044,.20,4,8),skin,0,-.37,0);ell(arm,skin,0,-.51,0,.049,.072,.04);limbs.push({leg,shin,arm,sign})}
    g.userData.limbs=limbs;return g
  }
- let avatarPhase=0,prevHuman=null;
+ let avatarPhase=0,prevHuman=null,splashClock=0;
  function updateEnvironment(dt,t){
    let on=mode==='walk'||mode==='third';if(!on)scene.fog.density=mode==='fly'?.000035:0;
-   if(avatar?.userData.limbs){let speed=prevHuman&&on?Math.min(9,Math.hypot(focus.x-prevHuman.x,focus.z-prevHuman.z)/Math.max(.001,dt)):0;prevHuman={x:focus.x,z:focus.z};avatarPhase+=dt*(speed>5?10:7);for(let l of avatar.userData.limbs){let a=Math.sin(avatarPhase)*l.sign*Math.min(.65,speed*.12);l.leg.rotation.x=a;l.shin.rotation.x=Math.max(0,-a*.65);l.arm.rotation.x=-a*.7}}
+   let speed=prevHuman&&on?Math.min(9,Math.hypot(focus.x-prevHuman.x,focus.z-prevHuman.z)/Math.max(.001,dt)):0;
+   prevHuman={x:focus.x,z:focus.z};
+   const water=on?riverAt(focus.x,focus.z):null,swimming=Boolean(water&&water.depth>SWIM_DEPTH);
+   if(riverPlayerUniform?.value)riverPlayerUniform.value.set(focus.x,focus.z,speed,water&&water.depth>.10?clamp(water.depth/.55,.35,1):0);
+   if(on&&water&&water.depth>.16&&speed>.35){
+     splashClock-=dt;
+     if(splashClock<=0){sound.cue('splash',swimming?'swim':'wade');splashClock=swimming?(.58+Math.random()*.28):(.36+Math.random()*.18)}
+   }else splashClock=Math.min(splashClock,.15);
+   if(avatar?.userData.limbs){
+     avatarPhase+=dt*(swimming?(speed>.4?6.2:3.4):(speed>5?10:7));
+     avatar.rotation.x=swimming?mix(avatar.rotation.x,.55,Math.min(1,dt*6)):mix(avatar.rotation.x,0,Math.min(1,dt*8));
+     for(let l of avatar.userData.limbs){
+       if(swimming){
+         const stroke=Math.sin(avatarPhase)*l.sign,kick=Math.sin(avatarPhase*1.8)*l.sign;
+         l.arm.rotation.x=-1.15+stroke*(speed>.4?.75:.32);
+         l.arm.rotation.z=l.sign*(.55+.35*Math.cos(avatarPhase));
+         l.leg.rotation.x=.35+kick*(speed>.4?.42:.18);
+         l.shin.rotation.x=.22+Math.max(0,-kick*.28);
+       }else{
+         let a=Math.sin(avatarPhase)*l.sign*Math.min(.65,speed*.12);
+         l.leg.rotation.x=a;l.shin.rotation.x=Math.max(0,-a*.65);l.arm.rotation.x=-a*.7;l.arm.rotation.z=l.sign*.12;
+       }
+     }
+   }
    if(environmentSun&&!on){envShadowX=envShadowZ=Infinity;environmentSun.castShadow=false;environmentSun.target.position.set(0,0,0);environmentSun.position.set(-50000,80000,-40000)}
  }
 
@@ -3865,7 +3902,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
   for(const r of PR_RIVERS)if(r.match.some(m=>n===m||n.includes(m)))return r;
   return null;
  }
- const naturalPending=new Map(),naturalFail=new Map(),naturalCache=new Map(),naturalWaterClock={value:0},riverRainStageUniform={value:0};
+ const naturalPending=new Map(),naturalFail=new Map(),naturalCache=new Map(),naturalWaterClock={value:0},riverRainStageUniform={value:0},riverPlayerUniform={value:null};
  const RIVER_GRID=1,RIVER_CELL=32,RIVER_N=33,RIVER_BIN=32;
  let lastRegionalBuild=0,regionalRevision=0,riverRainStage=0;
  function regionalCellKey(x,z){return regionKey(x,z,32)}
@@ -3956,6 +3993,23 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
   }
   return out;
  }
+ // Remove flat stair-step plateaus left by isotonic regression so water flows on a continuous downhill grade.
+ function smoothMonotonicDown(values,dists){
+  const h=isotonicDown(values),n=h.length,out=h.slice();
+  let i=0;
+  while(i<n){
+   let j=i;while(j+1<n&&Math.abs(h[j+1]-h[i])<1e-6)j++;
+   if(j>i){
+    const hi=i>0?(h[i-1]+h[i])*.5:h[i];
+    const lo=j<n-1?(h[j]+h[j+1])*.5:h[j];
+    const s0=dists[i],span=Math.max(.001,dists[j]-s0);
+    if(hi>lo)for(let k=i;k<=j;k++)out[k]=mix(hi,lo,(dists[k]-s0)/span);
+   }
+   i=j+1;
+  }
+  for(let k=1;k<n;k++)if(out[k]>out[k-1])out[k]=out[k-1];
+  return out;
+ }
  function regionalIndex(features,ox,oz,height){
   const bins=new Map(),segments=[],polyBins=buildPoly460Bins(features,ox,oz),rawItems=[];
   let maxReach=36;
@@ -3993,8 +4047,8 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
     for(let i=1;i<st.length;i++){acc+=Math.hypot(st[i].x-st[i-1].x,st[i].z-st[i-1].z);st[i].s=acc}
    }
    if(!river&&Math.max(...st.map(p=>p.raw))<=0)continue;
-   // Smooth DEM elevations along the reach and enforce strictly downhill water surface.
-   const rawHeads=[],widths=[];
+   // Smooth DEM elevations along the reach and enforce a continuous downhill water surface.
+   const rawHeads=[],widths=[],dists=st.map(p=>p.s);
    for(let i=0;i<st.length;i++){
     const p=st[i],prev=st[Math.max(0,i-1)],next=st[Math.min(st.length-1,i+1)];
     let tx=next.x-prev.x,tz=next.z-prev.z,tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;
@@ -4023,18 +4077,21 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
     }
     rawHeads.push(hEst);
    }
-   const smoothHeads=isotonicDown(medianSmooth(rawHeads,river?2:1));
-   // Build per-station hydraulics (riffle/pool cycles + Manning velocity)
+   const smoothHeads=smoothMonotonicDown(medianSmooth(rawHeads,river?2:1),dists);
+   // Build per-station hydraulics (riffle/pool cycles + macro-gradient Manning velocity)
    const sections=[];
    for(let i=0;i<st.length;i++){
     const p=st[i],head=smoothHeads[i];
-    const i0=Math.max(0,i-2),i1=Math.min(st.length-1,i+2);
-    const span=Math.max(1,st[i1].s-st[i0].s);
-    const slope=clamp((smoothHeads[i0]-smoothHeads[i1])/span,.00018,.42);
+    const i0=Math.max(0,i-3),i1=Math.min(st.length-1,i+3);
+    const m0=Math.max(0,i-18),m1=Math.min(st.length-1,i+18);
+    const localSlope=(smoothHeads[i0]-smoothHeads[i1])/Math.max(1,st[i1].s-st[i0].s);
+    const macroSlope=(smoothHeads[m0]-smoothHeads[m1])/Math.max(1,st[m1].s-st[m0].s);
+    const minSlope=river?(p.raw<=1?.00018:.00065):.00035;
+    const slope=clamp(Math.max(localSlope,macroSlope*.88),minSlope,.42);
     // Natural riffle/run/pool rhythm along river distance
     const rp=.5+.5*Math.sin(p.s*(river?.024:.055)+1.3*Math.sin(p.s*.007));
     const pool=rp*rp*(3-2*rp);
-    const fastSlope=smooth(.008,.12,slope);
+    const fastSlope=smooth(.0035,.09,slope);
     let width=smoothWidths[i]*(river?(.92+.18*pool)*(1-.14*fastSlope):(1-.20*fastSlope));
     let depth;
     if(river){
@@ -4045,11 +4102,12 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
      const pNoise=coverNoise(p.x,p.z,23,841);
      depth=clamp((.12+width*.075)*(.78+.55*pNoise)*(1-.25*fastSlope),.17,1.65);
     }
-    // Manning velocity v = (1/n) * R^(2/3) * S^(1/2)
+    // Manning velocity v = (1/n) * R^(2/3) * S^(1/2) modulated by riffle/pool constriction
     const R=(width*depth*.68)/Math.max(.5,width+2*depth);
-    const n=(river?river.roughness:.048)+.028*smooth(.015,.14,slope);
-    const speed=clamp((1/n)*Math.pow(Math.max(.05,R),2/3)*Math.sqrt(slope),.14,3.4);
-    const fast=clamp(fastSlope*.72+smooth(.72,2.25,speed)*.45,0,1);
+    const n=(river?river.roughness:.048)+.026*smooth(.012,.14,slope);
+    const riffleBoost=1.24-.34*pool;
+    const speed=clamp((1/n)*Math.pow(Math.max(.05,R),2/3)*Math.sqrt(slope)*riffleBoost,.18,3.6);
+    const fast=clamp(fastSlope*.68+smooth(.65,2.15,speed)*.52,0,1);
     const extraCut=Math.max(0,p.raw-head);
     const bank=river?clamp(width*.36+1.6+extraCut*1.1,2.2,24):clamp(width*.43+.75+extraCut*.8,1.1,9);
     sections.push({width,depth,bank,head,speed,fast});
@@ -4114,13 +4172,13 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  }
  function regionalCell(data,ox,oz,x,z,win,list){
   const N2=RIVER_N*RIVER_N;
-  const h=new Float32Array(N2),heads=new Float32Array(N2),gaps=new Float32Array(N2),uxArr=new Float32Array(N2),uzArr=new Float32Array(N2),spdArr=new Float32Array(N2),fastArr=new Float32Array(N2);
+  const h=new Float32Array(N2),heads=new Float32Array(N2),gaps=new Float32Array(N2),uxArr=new Float32Array(N2),uzArr=new Float32Array(N2),spdArr=new Float32Array(N2),fastArr=new Float32Array(N2),acrArr=new Float32Array(N2);
   const positions=[],colors=[],indices=[],water=[],attrs=[],uv=[],points=[];
   let cellRiver=null;
   for(let j=0;j<RIVER_N;j++)for(let i=0;i<RIVER_N;i++){
    const X=x+i,Z=z+j,raw=sampleTerrain(data,257,32,X-ox,Z-oz);if(raw===null)return null;
    const p=regionalProfile(X,Z,raw,list,win),k=j*RIVER_N+i;
-   h[k]=p.ground;heads[k]=p.head;gaps[k]=p.gap;uxArr[k]=p.ux;uzArr[k]=p.uz;spdArr[k]=p.speed;fastArr[k]=p.fast;
+   h[k]=p.ground;heads[k]=p.head;gaps[k]=p.gap;uxArr[k]=p.ux;uzArr[k]=p.uz;spdArr[k]=p.speed;fastArr[k]=p.fast;acrArr[k]=p.across;
    if(p.river&&!cellRiver)cellRiver=p.river;
    const tone=regionalGroundColor(p.ground,X,Z,p);if(!Number.isFinite(p.ground)||!tone.every(Number.isFinite))return null;
    positions.push(X-ox,p.ground,Z-oz);colors.push(...tone);
@@ -4132,7 +4190,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
    for(let i=1;i<poly.length-1;i++)for(const p of [poly[0],poly[i],poly[i+1]]){water.push(p[0],p[1],p[2]);attrs.push(p[5],p[6],p[7],p[4]);uv.push(p[8],p[9])}
   }
   for(let j=0;j<32;j++)for(let i=0;i<32;i++){const a=j*RIVER_N+i,b=a+1,c=a+RIVER_N,d=c+1;indices.push(a,c,b,b,c,d);clip(a,c,b);clip(b,c,d)}
-  return {x,z,h,heads,gaps,ux:uxArr,uz:uzArr,speed:spdArr,fast:fastArr,river:cellRiver,positions,colors,indices,water,attrs,uv}
+  return {x,z,h,heads,gaps,ux:uxArr,uz:uzArr,speed:spdArr,fast:fastArr,across:acrArr,river:cellRiver,positions,colors,indices,water,attrs,uv}
  }
  function regionalCellAt(x,z){
   const o=groups.get(tileKey(x,z));return o?.userData.regionalCells?.get(regionalCellKey(x,z))
@@ -4146,44 +4204,166 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
   if(!(depth>.015))return null;
   let ux=sampleTerrain(c.ux,RIVER_N,1,X,Z)??0,uz=sampleTerrain(c.uz,RIVER_N,1,X,Z)??1,ul=Math.hypot(ux,uz)||1;
   ux/=ul;uz/=ul;
-  const baseSpeed=sampleTerrain(c.speed,RIVER_N,1,X,Z)??.35;
-  const speed=baseSpeed*(1+riverRainStage*.50);
+  const across=clamp(sampleTerrain(c.across,RIVER_N,1,X,Z)??.5,0,1);
+  // Real fluid-mechanics boundary layer: fastest in the deep center thalweg, gentler near banks.
+  const shear=1.10-.52*across*across;
+  const baseSpeed=sampleTerrain(c.speed,RIVER_N,1,X,Z)??.45;
+  const speed=baseSpeed*shear*(1+riverRainStage*.55);
   const fast=clamp((sampleTerrain(c.fast,RIVER_N,1,X,Z)??0)+riverRainStage*.28,0,1);
-  return {head,depth,ux,uz,speed,fast,river:c.river,regional:true}
+  return {head,depth,ux,uz,speed,fast,across,river:c.river,regional:true}
  }
  let sharedRegionalWaterMat=null;
  function regionalWaterMaterial(){
   if(sharedRegionalWaterMat)return sharedRegionalWaterMat;
-  return sharedRegionalWaterMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:true,uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),uTime:naturalWaterClock,uRainStage:riverRainStageUniform},vertexShader:`
+  if(!riverPlayerUniform.value)riverPlayerUniform.value=new THREE.Vector4(0,0,0,0);
+  const sh=atmosphere?.shared;
+  return sharedRegionalWaterMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:true,uniforms:{
+   ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+   uTime:naturalWaterClock,
+   uRainStage:riverRainStageUniform,
+   uPlayer:riverPlayerUniform,
+   uSunDir:sh?sh.uSunDir:{value:new THREE.Vector3(.6,.6,.2).normalize()},
+   uMoonDir:sh?sh.uMoonDir:{value:new THREE.Vector3(-.6,.5,-.2).normalize()},
+   uDay:sh?sh.uDay:{value:1},
+   uNight:sh?sh.uNight:{value:0},
+   uTwilight:sh?sh.uTwilight:{value:0},
+   uHorizon:sh?sh.uHorizon:{value:new THREE.Color(0xbad9df)},
+   uZenith:sh?sh.uZenith:{value:new THREE.Color(0x286999)}
+  },vertexShader:`
+ uniform float uTime,uRainStage;
  attribute vec4 riverData; varying vec4 vRiver; varying vec3 vWorld,vLocal; varying float vAcross,vSpeed;
  #include <fog_pars_vertex>
- void main(){vRiver=riverData;vLocal=position;vWorld=(modelMatrix*vec4(position,1.)).xyz;vAcross=uv.x;vSpeed=uv.y;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
- #include <fog_vertex>
+ void main(){
+  vRiver=riverData; vAcross=uv.x; vSpeed=uv.y;
+  vec3 pos=position;
+  float depth=max(0.,riverData.w), fast=clamp(riverData.z+uRainStage*.25,0.,1.);
+  vec2 fDir=normalize(riverData.xy+vec2(.00001));
+  float alongV=dot(pos.xz,fDir), acrossV=dot(pos.xz,vec2(-fDir.y,fDir.x));
+  float spdV=max(.22,vSpeed)*(1.08-.46*vAcross*vAcross)*(1.+uRainStage*.50);
+  float wAmp=smoothstep(.08,.55,depth)*(.014+fast*.028);
+  pos.y+=(sin(alongV*1.10-uTime*(1.4+spdV*2.25)+sin(acrossV*.82))*.65+cos(acrossV*1.85+alongV*.62-uTime*(1.0+spdV*1.55))*.35)*wAmp;
+  vLocal=pos;
+  vec4 wp=modelMatrix*vec4(pos,1.);
+  vWorld=wp.xyz;
+  vec4 mvPosition=viewMatrix*wp;
+  gl_Position=projectionMatrix*mvPosition;
+  #include <fog_vertex>
  }`,fragmentShader:`
- uniform float uTime,uRainStage; varying vec4 vRiver; varying vec3 vWorld,vLocal; varying float vAcross,vSpeed;
+ uniform float uTime,uRainStage,uDay,uNight,uTwilight;
+ uniform vec3 uSunDir,uMoonDir,uHorizon,uZenith;
+ uniform vec4 uPlayer;
+ varying vec4 vRiver; varying vec3 vWorld,vLocal; varying float vAcross,vSpeed;
  #include <fog_pars_fragment>
- float wh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float wh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
  float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y);}
+ float riverWave(float across,float along,float t,float s,float f,float detail){
+  float flow1=along*.92-t*(.48+s*1.52);
+  float flow2=along*2.05-t*(.88+s*2.35);
+  float n1=wn(vec2(across*1.35,flow1));
+  float w=sin(along*1.28-t*(1.15+s*2.15)+n1*2.3)*.34;
+  // Cross-current V-ripples characteristic of flowing river channels
+  w+=sin((along*1.85+across*1.45)-t*(1.45+s*2.45))*.18;
+  w+=sin((along*1.85-across*1.45)-t*(1.38+s*2.35))*.18;
+  w+=n1*.48;
+  w+=wn(vec2(across*3.4+n1*.6,flow2))*(.28+.22*f)*detail;
+  return w;
+ }
  void main(){
   vec2 dir=normalize(vRiver.xy+vec2(.00001));
-  float fast=clamp(vRiver.z+uRainStage*.25,0.,1.),depth=max(0.,vRiver.w),spd=max(.15,vSpeed)*(1.+uRainStage*.45);
-  float across=dot(vLocal.xz,vec2(-dir.y,dir.x)),along=dot(vLocal.xz,dir);
-  vec2 p1=vec2(across*1.85,along*.95-uTime*(.26+spd*1.15));
-  vec2 p2=vec2(across*3.6,along*2.1-uTime*(.45+spd*1.75));
-  float n=wn(p1)*.62+wn(p2)*.48,r=sin(p1.y*5.5+n*6.28);
-  vec3 normal=normalize(vec3((.055+fast*.055)*sin(n*6.28),1.,(.05+fast*.05)*r));
-  vec3 eye=normalize(cameraPosition-vWorld);
-  float fres=pow(1.-abs(dot(normal,eye)),3.2);
-  vec3 shallow=mix(vec3(.32,.42,.27),vec3(.38,.31,.19),uRainStage*.65);
-  vec3 deep=mix(vec3(.04,.19,.15),vec3(.16,.18,.11),uRainStage*.55);
-  vec3 col=mix(shallow,deep,smoothstep(.10,1.65,depth));
-  col=mix(col,vec3(.48,.68,.72),fres*.54);
-  float edgeFoam=smoothstep(.82,1.,vAcross)*smoothstep(.02,.18,depth)*(.28+fast*.45)*smoothstep(.48,.88,n);
-  float rapidFoam=(fast*.88+.08)*smoothstep(.64,.96,n)*smoothstep(.03,.24,depth);
-  float foam=clamp(edgeFoam+rapidFoam,0.,1.);
-  col=mix(col,vec3(.86,.92,.88),foam*.82);
-  col+=vec3(.13,.17,.15)*smoothstep(.78,1.04,n*.78+.16*r);
-  float alpha=smoothstep(.005,.09,depth)*clamp(.28+depth*.34+fres*.36+foam*.38,.0,.93);
+  vec2 side=vec2(-dir.y,dir.x);
+  float fast=clamp(vRiver.z+uRainStage*.26,0.,1.),depth=max(0.,vRiver.w);
+  // Real cross-channel velocity shear: faster in the center thalweg, calmer along banks
+  float shear=1.10-.48*vAcross*vAcross;
+  float spd=max(.22,vSpeed)*shear*(1.+uRainStage*.52);
+  float across=dot(vLocal.xz,side), along=dot(vLocal.xz,dir);
+  float camDist=length(cameraPosition-vWorld);
+  float detailFade=1.-smoothstep(55.,260.,camDist);
+
+  // Finite-difference 3D flow-advected surface normal
+  float eps=mix(.36,.13,detailFade);
+  float hc=riverWave(across,along,uTime,spd,fast,detailFade);
+  float ha=riverWave(across+eps,along,uTime,spd,fast,detailFade);
+  float hl=riverWave(across,along+eps,uTime,spd,fast,detailFade);
+  float bump=(.11+.11*fast+.04*clamp(spd,0.,2.5))*mix(.45,1.,detailFade);
+  float gx=(hc-ha)*bump/eps, gl=(hc-hl)*bump/eps;
+
+  // Interactive player ripples & downstream V-wake when wading/swimming
+  float playerFoam=0.;
+  if(uPlayer.w>.05){
+   vec2 rel=vWorld.xz-uPlayer.xy;
+   float pDist=length(rel);
+   if(pDist<9.5){
+    float pAlong=dot(rel,dir), pAcross=abs(dot(rel,side));
+    float ringEnv=exp(-pDist*.52)*smoothstep(.15,.55,pDist)*uPlayer.w;
+    float ringPhase=pDist*8.2-uTime*(5.5+uPlayer.z*1.4);
+    float ringSlope=cos(ringPhase)*ringEnv*(.18+.06*min(uPlayer.z,3.));
+    vec2 rDir=rel/max(.08,pDist);
+    gx+=dot(rDir,side)*ringSlope;
+    gl+=dot(rDir,dir)*ringSlope;
+    playerFoam+=smoothstep(.55,.98,sin(ringPhase))*ringEnv*.55;
+    if(pAlong>-.25&&pAlong<8.0){
+     float wakeW=.28+max(0.,pAlong)*.26;
+     float wakeEdge=exp(-pow((pAcross-wakeW)/(.26+max(0.,pAlong)*.10),2.))*smoothstep(-.25,.35,pAlong)*(1.-smoothstep(2.5,8.0,pAlong));
+     float wakeCore=exp(-pAcross*pAcross/(.35+max(0.,pAlong)*.28))*smoothstep(-.1,.5,pAlong)*(1.-smoothstep(1.8,6.5,pAlong));
+     playerFoam+=(wakeEdge*.72+wakeCore*.36)*uPlayer.w*clamp(.45+spd*.55,0.,1.2);
+    }
+   }
+  }
+
+  vec3 N=normalize(vec3(side.x*gx+dir.x*gl,1.,side.y*gx+dir.y*gl));
+  vec3 V=normalize(cameraPosition-vWorld);
+  float ndotv=max(0.,dot(N,V));
+  float fres=pow(1.-ndotv,3.8);
+
+  // Tropical Puerto Rico river optical absorption: sunlit amber-jade shallows -> rich emerald-teal depth
+  float absorb=1.-exp(-depth*(1.30+uRainStage*1.15));
+  vec3 shallowDay=mix(vec3(.27,.40,.28),vec3(.36,.29,.18),uRainStage*.68);
+  vec3 deepDay=mix(vec3(.032,.185,.155),vec3(.14,.17,.11),uRainStage*.58);
+  vec3 shallowCol=mix(shallowDay*.22,shallowDay,clamp(.18+.82*uDay,0.,1.));
+  vec3 deepCol=mix(deepDay*.20,deepDay,clamp(.16+.84*uDay,0.,1.));
+  vec3 col=mix(shallowCol,deepCol,absorb);
+
+  // Animated sunlit riverbed caustics visible in clear shallow water
+  float caustA=wn(vec2(across*2.8+hc*.5,along*2.2-uTime*(.55+spd*1.2)));
+  float caustB=wn(vec2(across*4.4-hc*.4,along*3.6-uTime*(.75+spd*1.6)+2.1));
+  float caustic=pow(clamp(1.-abs(caustA-caustB)*2.4,0.,1.),3.)*(1.-smoothstep(.12,1.20,depth))*uDay*(1.-uRainStage*.68)*detailFade;
+  col+=vec3(.24,.31,.20)*caustic*.85;
+
+  // Live sky reflection driven by atmosphere horizon & zenith
+  vec3 reflCol=mix(uHorizon,uZenith,clamp(ndotv*.78,0.,1.));
+  col=mix(col,reflCol,clamp(fres*.74+.05,0.,.84));
+
+  // Crisp sunlight specular glitter path & warm twilight sheen
+  vec3 L=normalize(uSunDir);
+  vec3 H=normalize(L+V);
+  float sunVis=smoothstep(-.04,.14,L.y);
+  float spec=pow(max(0.,dot(N,H)),135.)*sunVis;
+  float broadSpec=pow(max(0.,dot(N,H)),18.)*smoothstep(-.06,.18,L.y);
+  vec3 sunCol=mix(vec3(1.,.62,.34),vec3(1.,.96,.86),clamp(uDay,0.,1.));
+  col+=sunCol*(spec*1.50+broadSpec*(.12+uTwilight*.24));
+
+  // Silver moonlight shimmer at night
+  if(uNight>.08){
+   vec3 ML=normalize(uMoonDir), MH=normalize(ML+V);
+   float mSpec=pow(max(0.,dot(N,MH)),85.)*smoothstep(0.,.18,ML.y)*uNight;
+   col+=vec3(.65,.78,.95)*mSpec*.65;
+  }
+
+  // Elongated downstream current ribbons & drifting bubble streaks (primary motion cue)
+  float ribbonN1=wn(vec2(across*3.6+sin(along*.22)*.35,along*.38-uTime*(.35+spd*1.38)));
+  float ribbonN2=wn(vec2(across*7.8+ribbonN1*.7,along*1.05-uTime*(.62+spd*1.92)));
+  float flowRibbon=smoothstep(.66,.95,ribbonN1*.68+ribbonN2*.45)*smoothstep(.10,.45,depth)*(1.-vAcross*.45)*clamp(.22+spd*.34+fast*.45,0.,1.);
+
+  // Shoreline lapping foam & riffle/rapid aerated whitewater
+  float shoreWave=wn(vec2(across*5.2,along*1.9-uTime*(.45+spd*1.25)));
+  float edgeFoam=smoothstep(.76,1.,vAcross)*smoothstep(.015,.20,depth)*(.36+fast*.52)*smoothstep(.38,.82,shoreWave);
+  float rapidFoam=(fast*.95+smoothstep(.95,2.2,spd)*.35)*smoothstep(.56,.90,hc*.52+ribbonN2*.55)*smoothstep(.04,.26,depth);
+  float foam=clamp(edgeFoam+rapidFoam+flowRibbon*.52+playerFoam,0.,1.);
+  vec3 foamCol=mix(vec3(.55,.64,.66),vec3(.91,.95,.93),clamp(.22+.78*uDay,0.,1.));
+  col=mix(col,foamCol,foam*.84);
+
+  // Subtle translucent depth-based alpha: crystal clear at edge, rich opaque body in deep pools
+  float alpha=smoothstep(.005,.10,depth)*clamp(.30+absorb*.56+fres*.34+foam*.40,0.,.95);
   gl_FragColor=vec4(col,alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
