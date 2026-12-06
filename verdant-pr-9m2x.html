@@ -4757,8 +4757,9 @@ function paintMap(){
  if($('atlasUtmN'))$('atlasUtmN').textContent=Math.round(manifest.north-focus.z)+' m';
  if($('atlasMiniZoom'))$('atlasMiniZoom').textContent=miniZoom+'×';
  $('mapZoomLevel').textContent=chartZoom+'×';
- $('mapInfo').textContent=travelMapOpen?(p?'Punto: '+chartFormat(chartDistance(focus,p))+' en línea recta · '+(chartLand(p)>1?'Tierra':'Agua / sin datos'):'UTM 20N · E '+Math.round(manifest.west+focus.x)+' · N '+Math.round(manifest.north-focus.z)):'';
- $('mapTravel').disabled=!chartSelection||!(chartLand(chartSelection)>1);
+ const lh=p?chartLand(p):null;
+ $('mapInfo').textContent=travelMapOpen?(p?'Punto: '+chartFormat(chartDistance(focus,p))+' en línea recta · '+(lh>=1?'Tierra':lh>=SEA_LEVEL?'Orilla':chartReachable(p,lh)?'Agua costera':'Agua / sin datos'):'UTM 20N · E '+Math.round(manifest.west+focus.x)+' · N '+Math.round(manifest.north-focus.z)):'';
+ $('mapTravel').disabled=!chartSelection||!chartReachable(chartSelection);
  $('mapHint').textContent=travelMapOpen?'Clic: viajar · Shift+clic: medir · rueda: zoom · arrastra: mover':'Mapa de viaje [M]';$('mapHint').hidden=!travelMapOpen;$('mapOpen').textContent=travelMapOpen?'Cerrar [M]':'Mapa [M]';
 }
 function makeMap(){const {width:w,height:h,step}=manifest.overview;overviewImage=chartRaster(overviewData,w,h);chartCoastOverview=chartCoastPoints(overviewData,w,h,step);chartCoastRead=null;paintMap()}
@@ -4793,7 +4794,7 @@ const PLAYER_HEIGHT=68*0.0254,PLAYER_EYE_HEIGHT=PLAYER_HEIGHT-.11,PLAYER_RADIUS=
 // Long-distance navigation: A* on the existing 256-m atlas, plus collision-aware local steps.
 let travelMode=false,travelMapOpen=false,travelDrag=false,regionalRoute=[];
 function atlasRoute(data,w,h,step,start,goal,maxNodes=220000){
- const land=k=>k>=0&&k<data.length&&data[k]>1;
+ const land=k=>k>=0&&k<data.length&&data[k]>=0;
  function nearest(p){let x=Math.round(p.x/step),z=Math.round(p.z/step),best=-1,bd=Infinity;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){let X=x+i,Z=z+j,k=Z*w+X;if(X<0||Z<0||X>=w||Z>=h||!land(k))continue;let d=Math.hypot(X*step-p.x,Z*step-p.z);if(d<bd){bd=d;best=k}}return best}
  let s=nearest(start),g=nearest(goal);if(s<0||g<0)return null;
  const cost=new Float64Array(data.length).fill(Infinity),parent=new Int32Array(data.length).fill(-1),heap=[];
@@ -4816,7 +4817,19 @@ function atlasRoute(data,w,h,step,start,goal,maxNodes=220000){
 function updateTravelRun(){let b=$('travelRun'),m=$('mobileRun');b.hidden=touch||!travelMode;b.textContent=mobileRun?'Corriendo [Shift]':'Caminando [Shift]';b.setAttribute('aria-pressed',String(mobileRun));m.textContent=mobileRun?'Correr: sí':'Correr: no';m.setAttribute('aria-pressed',String(mobileRun));let orb=$('orbRun');if(orb){orb.classList.toggle('runOn',mobileRun);$('orbRunVal').textContent=mobileRun?'Cor':'Cam';$('orbRunFill').style.height=mobileRun?'100%':'42%'}}
 function toggleTravelRun(){mobileRun=!mobileRun;updateTravelRun();notice(mobileRun?'Carrera continua activada':'Caminata activada')}
 function runKeyAction(code,repeat,travel,coarse){return !coarse&&travel&&(code==='ShiftLeft'||code==='ShiftRight')?(repeat?'ignore':'toggle'):'normal'}
-const SWIM_DEPTH=1.05;
+const SEA_LEVEL=.02,SWIM_DEPTH=1.05,SWIM_BUOY_DEPTH=PLAYER_EYE_HEIGHT-.24;
+function seaWaterAt(x,z,ground=localHeight(x,z)){
+ if(ground===null||!(ground<SEA_LEVEL-.015))return null;
+ return {head:SEA_LEVEL,depth:SEA_LEVEL-ground,ux:0,uz:0,speed:0,fast:0,sea:true,river:null};
+}
+function waterAt(x,z,ground){
+ return riverAt(x,z)||seaWaterAt(x,z,ground);
+}
+function chartReachable(p,h=chartLand(p)){
+ if(h===null)return false;
+ if(h>=SEA_LEVEL)return true;
+ return chartDistance(focus,p)<=120&&localHeight(p.x,p.z)!==null&&h>-3;
+}
 function travelSpeed(running,water){
  let vigor=waterNeed>30&&calmLevel>35?1.06:1,base=(running?7:4.1)*vigor;
  if(!water||!(water.depth>.15))return base;
@@ -4843,7 +4856,7 @@ function setTravelMap(open){
 }
 function mapTravelClick(e){
  if(!playing()||uiPanelOpen())return;e.stopPropagation();if(chartSuppressClick){chartSuppressClick=false;return}
- const p=chartPoint(e),h=chartLand(p);if(!(h>1)){chartSelection=null;notice('Selecciona tierra firme');paintMap();return}
+ const p=chartPoint(e),h=chartLand(p);if(!chartReachable(p,h)){chartSelection=null;notice('Selecciona tierra firme o una orilla accesible');paintMap();return}
  chartSelection={...p,y:h};chartHover=null;
  // Shift-click keeps the optional distance preview; an ordinary click starts travel immediately.
  if(e.shiftKey&&travelMapOpen){paintMap();return}
@@ -4852,7 +4865,7 @@ function mapTravelClick(e){
 function startChartTravel(){
  if(!chartSelection||!playing()||uiPanelOpen())return;
  const dest=chartSelection,dist=chartDistance(focus,dest),h=localHeight(dest.x,dest.z);
- if(dist<=120&&h!==null&&h>1){if(!touch&&!travelMode)setTravelMode(true);mobileDestination(dest.x,dest.z,h);setTravelMap(false);notice('Viaje iniciado · WASD o Cancelar para detenerlo');return}
+ if(dist<=120&&h!==null&&chartReachable(dest,h)){if(!touch&&!travelMode)setTravelMode(true);mobileDestination(dest.x,dest.z,Math.max(h,SEA_LEVEL));setTravelMap(false);notice('Viaje iniciado · WASD o Cancelar para detenerlo');return}
  const route=atlasRoute(overviewData,manifest.overview.width,manifest.overview.height,manifest.overview.step,focus,dest);
  if(!route){notice('No se encontró una ruta terrestre en el atlas');return}
  const end=route.at(-1),offset=chartDistance(end,dest);if(!touch&&!travelMode)setTravelMode(true);mobileDestination(end.x,end.z,end.y);regionalRoute=route.slice(0,-1);mobileGoal.regional=true;mobileGoal.lastDistance=Infinity;setTravelMap(false);
@@ -4917,9 +4930,19 @@ function mobileTap(x,y){
  camera.updateMatrixWorld(true);ray.setFromCamera(p,camera);const o=ray.ray.origin.toArray(),d=ray.ray.direction.toArray();
  const hit=groundDigRay(o,d,150);let best=hit;
  for(const {b,ps} of nearbyBoxes(focus.x,focus.z,45)){let q=ps?polyRay(ps,o,d,best?.t??75):boxRay(b,o,d,best?.t??75);let n=q?.normal||(q?.face>=0?b.a[q.face].map(v=>v*q.sign):null);if(q&&q.t>.05&&q.t<(best?.t??75)&&n?.[1]>.55)best={t:q.t,point:o.map((v,i)=>v+d[i]*q.t)}}
+ if(d[1]<-1e-4){
+  const st=(SEA_LEVEL-o[1])/d[1];
+  if(st>.05&&st<150&&(!best||st<best.t)){
+   const sx=o[0]+d[0]*st,sz=o[2]+d[2]*st,sw=seaWaterAt(sx,sz);
+   if(sw)best={t:st,point:[sx,SEA_LEVEL,sz],water:sw};
+  }
+ }
  if(!best){cancelMobileWalk();return}
- let [X,Y,Z]=best.point,dist=Math.hypot(X-focus.x,Z-focus.z);if(dist>120){notice('Usa el mapa para destinos de más de 120 m');return}if(Y<1&&!riverAt(X,Z)){notice('Selecciona tierra firme o un río');return}
- if(dist<.28){cancelMobileWalk();return}mobileDestination(X,Z,Y)
+ let [X,Y,Z]=best.point,dist=Math.hypot(X-focus.x,Z-focus.z);if(dist>120){notice('Usa el mapa para destinos de más de 120 m');return}
+ const groundH=localHeight(X,Z);if(groundH===null){notice('Cargando terreno · intenta de nuevo');return}
+ if(dist<.28){cancelMobileWalk();return}
+ const w=best.water||waterAt(X,Z,groundH),destY=w?Math.max(Y,w.head):Y;
+ mobileDestination(X,Z,destY)
 }
 // Bounded local A* only when a direct step is blocked; no navmesh or global island scan.
 function localMobileRoute(start,goal,step,maxNodes=360){
@@ -4945,13 +4968,13 @@ function mobileWalk(dt){
  while(mobileRoute.length&&Math.hypot(mobileRoute[0].x-focus.x,mobileRoute[0].z-focus.z)<.13)mobileRoute.shift();
  let aim=mobileRoute[0]||waypoint,dx=aim.x-focus.x,dz=aim.z-focus.z,d=Math.hypot(dx,dz);if(d<.001)return false;
  let wd=Math.hypot(waypoint.x-focus.x,waypoint.z-focus.z);if(wd<goal.lastDistance-2){goal.lastDistance=wd;goal.attempts=0}
- const water=riverAt(focus.x,focus.z),speed=travelSpeed(mobileRun,water),length=Math.min(d,speed*dt),feet=playerFeet??localHeight(focus.x,focus.z);
+ const water=waterAt(focus.x,focus.z),speed=travelSpeed(mobileRun,water),length=Math.min(d,speed*dt),feet=playerFeet??localHeight(focus.x,focus.z);
  if(feet===null||length<1e-6)return false;
  const cur=waterCurrentStep(water,dt);
  const stepX=dx/d*length+(cur?cur.dx*.75:0),stepZ=dz/d*length+(cur?cur.dz*.75:0);
  let nx=focus.x+stepX,nz=focus.z+stepZ;if(localHeight(nx,nz)===null){walkStatus='Esperando sector';return false}
  let q=stepWorld(focus.x,focus.z,stepX,stepZ,feet)||(cur?stepWorld(focus.x,focus.z,dx/d*length,dz/d*length,feet):null);
- if(q){mobileHeading=Math.atan2(dx,-dz);focus.x=q.x;focus.z=q.z;playerFeet=q.h;goal.blocked=0;goal.failedPlans=0;const modeWord=water&&water.depth>SWIM_DEPTH?'Nadando':water&&water.depth>.18?'Vadeando':mobileRun?'Corriendo':'Caminando';walkStatus=modeWord+' · '+(dist>=1000?(dist/1000).toFixed(2)+' km':Math.round(dist)+' m')+' al destino';if(mobileMarker){let near=dist<120;mobileMarker.visible=near;if(near){let h=localHeight(goal.x,goal.z);if(h!==null)mobileMarker.position.y=(goal.regional?h:goal.y)+.075}}return true}
+ if(q){mobileHeading=Math.atan2(dx,-dz);focus.x=q.x;focus.z=q.z;playerFeet=q.h;goal.blocked=0;goal.failedPlans=0;const modeWord=water&&water.depth>SWIM_DEPTH?'Nadando':water&&water.depth>.18?'Vadeando':mobileRun?'Corriendo':'Caminando';walkStatus=modeWord+' · '+(dist>=1000?(dist/1000).toFixed(2)+' km':Math.round(dist)+' m')+' al destino';if(mobileMarker){let near=dist<120;mobileMarker.visible=near;if(near){let h=localHeight(goal.x,goal.z),gw=waterAt(goal.x,goal.z,h);if(h!==null)mobileMarker.position.y=Math.max(goal.regional?h:goal.y,gw?gw.head:-Infinity)+.075}}return true}
  goal.blocked+=dt;if(goal.blocked<.16)return false;
  const now=performance.now();if(now-goal.lastPlan<700)return false;goal.lastPlan=now;goal.attempts++;
  // Probe long planner edges in short steps so the same climb limits as manual movement apply.
@@ -4987,7 +5010,7 @@ function mobilePointerEnd(e,cancel=false){
 function positionCamera(){
  const h=playerFeet??localHeight(focus.x,focus.z);
  if(h===null)return;
- const water=riverAt(focus.x,focus.z),swimming=Boolean(water&&water.depth>SWIM_DEPTH);
+ const water=waterAt(focus.x,focus.z),swimming=Boolean(water&&water.depth>SWIM_DEPTH);
  const painted=paintedWorld(),bob=swimming?Math.sin(naturalWaterClock.value*2.3)*.035:0;
  const eye=swimming?Math.max(h+PLAYER_EYE_HEIGHT,water.head+.24+bob):h+PLAYER_EYE_HEIGHT;
  const dir=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
@@ -5009,7 +5032,7 @@ function positionCamera(){
  if(painted)distance=Math.max(swimming?1.35:3,distance*(swimming?.245:.73));
  const p=target.clone().addScaledVector(dir,-distance),ground=localHeight(p.x,p.z);
  if(ground!==null)p.y=Math.max(p.y,ground+.55);
- if(swimming&&painted)p.y=Math.max(p.y,water.head+.19);
+ if(swimming)p.y=Math.max(p.y,water.head+.19);
  const ray=p.clone().sub(target),length=ray.length();
  if(length>.1){
    ray.normalize();
@@ -5044,7 +5067,7 @@ async function savePosition(show=true){if(!activeSlot||!['walk','third'].include
 function move(dt){if(uiPanelOpen()||gestureEdit||travelMapOpen)return;if(grabPose){cancelMobileWalk();if(archMode)moveArchitect(0);else positionCamera();return}if(placementAnchor&&Math.hypot(focus.x-placementAnchor.x,focus.z-placementAnchor.z)>1.5)clearPlacement();if(archMode){cancelMobileWalk();moveArchitect(dt);return}let f=(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0),r=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),len=Math.hypot(f,r);if(len>1){f/=len;r/=len}
  if(mode==='fly'){let speed=keys.has('ShiftLeft')?250:45,dx=r*speed*dt,dz=-f*speed*dt,dy=((keys.has('KeyE')?1:0)-(keys.has('KeyQ')?1:0))*speed*dt;camera.position.x+=dx;camera.position.z+=dz;camera.position.y+=dy;controls.target.x+=dx;controls.target.z+=dz;controls.target.y+=dy;focus.x=clamp(controls.target.x,0,(manifest.width-1)*32-1);focus.z=clamp(controls.target.z,0,(manifest.height-1)*32-1);controls.update();return}
  if(mode==='walk'||mode==='third'){
-  const water=riverAt(focus.x,focus.z),cur=waterCurrentStep(water,dt);
+  const water=waterAt(focus.x,focus.z),cur=waterCurrentStep(water,dt);
   if(mobileGoal&&!len){mobileWalk(dt)}
   else if(len){
    cancelMobileWalk();mobileHeading=null;
@@ -5054,20 +5077,21 @@ function move(dt){if(uiPanelOpen()||gestureEdit||travelMapOpen)return;if(grabPos
    let p=walkConstruction(focus.x,focus.z,dx,dz)||(cur?walkConstruction(focus.x,focus.z,ix,iz):null);
    if(p){
     focus.x=p.x;focus.z=p.z;playerFeet=p.h;
-    const nw=riverAt(focus.x,focus.z)||water;
-    if(nw&&nw.depth>SWIM_DEPTH)walkStatus='Nadando · '+(nw.river?.name||'río')+' · corriente '+(nw.speed||0).toFixed(1)+' m/s';
-    else if(nw&&nw.depth>.18)walkStatus='Vadeando · '+(nw.river?.name||'río')+' ('+nw.depth.toFixed(1)+' m)';
+    const nw=waterAt(focus.x,focus.z)||water;
+    if(nw&&nw.depth>SWIM_DEPTH)walkStatus=nw.sea?'Nadando · Mar ('+nw.depth.toFixed(1)+' m)':'Nadando · '+(nw.river?.name||'río')+' · corriente '+(nw.speed||0).toFixed(1)+' m/s';
+    else if(nw&&nw.depth>.18)walkStatus=nw.sea?'Vadeando · Mar ('+nw.depth.toFixed(1)+' m)':'Vadeando · '+(nw.river?.name||'río')+' ('+nw.depth.toFixed(1)+' m)';
     else walkStatus='En movimiento · '+speed.toFixed(1)+' m/s';
    }else if(localHeight(focus.x+ix,focus.z+iz)===null){walkStatus='Esperando sector';msg('Cargando terreno · movimiento en espera')}
-   else if(localHeight(focus.x+ix,focus.z+iz)<1&&!riverAt(focus.x+ix,focus.z+iz))walkStatus='Costa · no se puede caminar en el mar';
    else walkStatus='Pendiente pronunciada · prueba otra dirección';
   }else if(cur){
    let p=walkConstruction(focus.x,focus.z,cur.dx,cur.dz);
    if(p){focus.x=p.x;focus.z=p.z;playerFeet=p.h}
    walkStatus=(cur.swimming?'Flotando con la corriente · ':'Corriente del río · ')+(water.river?.name||'río')+' ('+water.speed.toFixed(1)+' m/s)';
+  }else if(water&&water.depth>SWIM_DEPTH){
+   walkStatus=water.sea?'Flotando · Mar ('+water.depth.toFixed(1)+' m)':'Flotando · '+(water.river?.name||'río');
   }else walkStatus=touch?'Listo · toca el terreno':'Listo · WASD / flechas';
   let ground=digSupport(focus.x,focus.z,playerFeet??(localHeight(focus.x,focus.z)??0));
-  if(ground!==null){let feet=playerFeet??ground,top=supportAt(focus.x,focus.z,feet,ground,nearbyBoxes(focus.x,focus.z));if(top<feet)playerFeet=Math.max(top,feet-dt*4);else playerFeet=top}
+  if(ground!==null){let feet=playerFeet??ground,top=supportAt(focus.x,focus.z,feet,ground,nearbyBoxes(focus.x,focus.z)),wNow=waterAt(focus.x,focus.z);if(wNow&&wNow.depth>SWIM_DEPTH)top=Math.max(top,wNow.head-SWIM_BUOY_DEPTH);if(top<feet)playerFeet=Math.max(top,feet-dt*4);else playerFeet=top}
   positionCamera();
  }
 }
@@ -5364,7 +5388,7 @@ if(uStyle>1.5){
      if(d>.002&&d<3)paintHeading.value.set(dx/d,dz/d);
    }
    prevHuman={x:focus.x,z:focus.z};
-   const water=on?riverAt(focus.x,focus.z):null,swimming=Boolean(water&&water.depth>SWIM_DEPTH);
+   const water=on?waterAt(focus.x,focus.z):null,swimming=Boolean(water&&water.depth>SWIM_DEPTH);
    if(riverPlayerUniform?.value)riverPlayerUniform.value.set(focus.x,focus.z,speed,water&&water.depth>.10?clamp(water.depth/.55,.35,1):0);
    if(on&&water&&water.depth>.16&&speed>.35){
      splashClock-=dt;
@@ -5609,14 +5633,15 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  function bodyBlocked(x,z,feet,boxes,obstacles){let actor=actorBox(x,z,feet+.04,PLAYER_HEIGHT-.07,PLAYER_RADIUS);if(boxes.some(q=>q.ps?solidOverlap(actor,q):overlapBoxes(actor,q.b,.014)))return true;return obstacles.some(a=>Math.hypot(x-a.x,z-a.z)<a.r+PLAYER_RADIUS&&feet<a.y+a.h&&feet+PLAYER_HEIGHT>a.y)}
  function stepWorld(x,z,dx,dz,feet){
   let X=x+dx,Z=z+dz,ground=digSupport(X,Z,feet),old=digSupport(x,z,feet);
-  const wNext=riverAt(X,Z),wCur=riverAt(x,z),inWater=wNext||wCur;
-  if(ground===null||old===null||(!wNext&&ground<1)||Math.hypot(dx,dz)<1e-8)return null;
+  const wNext=waterAt(X,Z),wCur=waterAt(x,z),inWater=wNext||wCur;
+  if(ground===null||old===null||Math.hypot(dx,dz)<1e-8)return null;
   let boxes=nearbyBoxes(X,Z),h=supportAt(X,Z,feet,ground,boxes);
   const swimming=Boolean((wCur&&wCur.depth>SWIM_DEPTH)||(wNext&&wNext.depth>SWIM_DEPTH));
   if(!swimming&&!excavation.has(excKey(x,z))&&!excavation.has(excKey(X,Z))&&h===ground&&feet<=old+.05&&Math.abs(ground-old)>Math.hypot(dx,dz)*(inWater?2.4:1.2)+.04)return null;
   const climbRef=swimming?Math.max(feet,(wCur?.head??wNext?.head??feet)-.65):feet;
-  if(h-climbRef>(swimming?.62:.38)||(!swimming&&feet-h>1.35)||dugBodyBlocked(X,Z,h)||bodyBlocked(X,Z,h,boxes,naturalObstacles(X,Z)))return null;
-  return {x:X,z:Z,h}
+  const nextFeet=wNext&&wNext.depth>SWIM_DEPTH?Math.max(h,wNext.head-SWIM_BUOY_DEPTH):h;
+  if(h-climbRef>(swimming?.62:.38)||(!swimming&&feet-h>1.35)||dugBodyBlocked(X,Z,nextFeet)||bodyBlocked(X,Z,nextFeet,boxes,naturalObstacles(X,Z)))return null;
+  return {x:X,z:Z,h:nextFeet}
  }
  function walkConstruction(x,z,dx,dz){let h=playerFeet??localHeight(x,z);if(h===null)return null;return stepWorld(x,z,dx,dz,h)||stepWorld(x,z,dx,0,h)||stepWorld(x,z,0,dz,h)}
  function constructionRay(){let feet=playerFeet??localHeight(focus.x,focus.z);if(feet===null)return null;let origin=archMode?camera.position.toArray():[focus.x,feet+PLAYER_EYE_HEIGHT,focus.z],d=archMode?camera.getWorldDirection(new THREE.Vector3()).toArray():[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)],best=null,max=archMode?55:7.6;
@@ -5905,7 +5930,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
    if(!playing()||resting)return;
    const sheltered=Boolean(atmoState.nearFire||atmoState.nearShelter);
    const h=localHeight(focus.x,focus.z);
-   if(h===null||h<1.2||riverAt(focus.x,focus.z)){notice('Busca tierra firme y seca para descansar');return}
+   if(h===null||h<1.2||waterAt(focus.x,focus.z)){notice('Busca tierra firme y seca para descansar');return}
    resting=true;releaseMouse();
    let label='Contemplando la isla…';
    let nextClock=gameClock;
@@ -6258,10 +6283,10 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
 
  function updateGameHUD(){
    if(!manifest)return;refreshQuick();
-   let h=localHeight(focus.x,focus.z)??overviewHeight(focus.x,focus.z)??0,b=ancestralBiome(h,focus.x,focus.z),w=playing()?riverAt(focus.x,focus.z):null;
+   let h=localHeight(focus.x,focus.z)??overviewHeight(focus.x,focus.z)??0,b=ancestralBiome(h,focus.x,focus.z),w=playing()?waterAt(focus.x,focus.z):null;
    if(playing()){visitedBiomes.add(b);if(h>maxAltitude)maxAltitude=h}
    const hh=Math.floor(gameClock/60).toString().padStart(2,'0'),mm=Math.floor(gameClock%60).toString().padStart(2,'0'),clockStr=hh+':'+mm;
-   $('biomeLabel').textContent=w?.river?.name?w.river.name+' · '+b:b;
+   $('biomeLabel').textContent=w?.river?.name?w.river.name+' · '+b:w?.sea?'Mar · '+b:b;
    $('gameInventory').textContent='Madera '+gameInventory.wood+' · Piedra '+gameInventory.stone+' · Fibra '+gameInventory.fiber+' · Fruta '+gameInventory.food+' · Tierra '+gameInventory.dirt;
    $('digInfo').textContent='Tierra: '+gameInventory.dirt+' · Volúmenes excavados: '+digCount;
    const wv=Math.round(waterNeed),cv=Math.round(calmLevel);
@@ -6269,9 +6294,9 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
    if($('calmBar'))$('calmBar').value=calmLevel;if($('calmText'))$('calmText').textContent=cv;
    if($('orbWaterVal'))$('orbWaterVal').textContent=wv;if($('orbWaterFill'))$('orbWaterFill').style.height=clamp(waterNeed,0,100)+'%';
    if($('orbCalmVal'))$('orbCalmVal').textContent=cv;if($('orbCalmFill'))$('orbCalmFill').style.height=clamp(calmLevel,0,100)+'%';
-   if($('miniPlaqueBiome'))$('miniPlaqueBiome').textContent=w?.river?.name?w.river.name+' · '+b:b;
+   if($('miniPlaqueBiome'))$('miniPlaqueBiome').textContent=w?.river?.name?w.river.name+' · '+b:w?.sea?'Mar · '+b:b;
    if($('miniPlaqueMeta'))$('miniPlaqueMeta').textContent=clockStr+' · '+Math.round(playerFeet??h)+' m';
-   let mood=w&&w.depth>SWIM_DEPTH?'Nadando · corriente '+(w.speed||0).toFixed(1)+' m/s':w&&w.depth>.18?'Vadeando ('+w.depth.toFixed(1)+' m)':atmoState.nearFire?'Junto al fuego · [H] descansar':atmoState.nearShelter?'Bajo refugio · [H] descansar':'Exploración pacífica';
+   let mood=w&&w.depth>SWIM_DEPTH?(w.sea?'Nadando · Mar ('+w.depth.toFixed(1)+' m)':'Nadando · corriente '+(w.speed||0).toFixed(1)+' m/s'):w&&w.depth>.18?(w.sea?'Vadeando · Mar ('+w.depth.toFixed(1)+' m)':'Vadeando ('+w.depth.toFixed(1)+' m)'):atmoState.nearFire?'Junto al fuego · [H] descansar':atmoState.nearShelter?'Bajo refugio · [H] descansar':'Exploración pacífica';
    $('gameVitals').textContent='Día '+(weatherDay+1)+' · '+mood;
    for(let [id,k] of [['countWood','wood'],['countStone','stone'],['countFiber','fiber'],['countFood','food'],['countDirt','dirt']]){if($(id))$(id).textContent=gameInventory[k]}
    $('hudInfo').textContent=clockStr+(liveFps?' · '+liveFps+' FPS':'')+(mobileGoal?' · '+walkStatus:'');
@@ -6363,8 +6388,8 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
    }
    if(sea){
      sea.visible=true;
-     if(paintedWorld()){sea.position.set(Math.round(focus.x/4)*4,.02,Math.round(focus.z/4)*4);updatePaintedShore()}
-     else sea.position.set(focus.x,.02,focus.z);
+     if(paintedWorld()){sea.position.set(Math.round(focus.x/4)*4,SEA_LEVEL,Math.round(focus.z/4)*4);updatePaintedShore()}
+     else sea.position.set(focus.x,SEA_LEVEL,focus.z);
    }
    if(gameDirty||gameTime>1){gameTime=0;updateStructures();for(let [k,o] of groups)requestNaturalRivers(k,o)}
  }
