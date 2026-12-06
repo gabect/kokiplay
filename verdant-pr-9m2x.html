@@ -704,7 +704,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
       <div id="message"></div>
       <div id="cross" hidden>+</div>
       <span id="magnetStatus" hidden>ENCAJE MAGNÉTICO · SNAP</span>
-      <div id="pieceAdjust" hidden><strong id="adjustTitle">Ajuste de pieza</strong><span id="adjustValues"></span><small id="adjustHint">Izquierdo: fijar / agarrar · Derecho: colocar</small></div>
+      <div id="pieceAdjust" hidden><strong id="adjustTitle">Ajuste de pieza</strong><span id="adjustValues"></span><small id="adjustHint">Izq.: fijar / agarrar (centro = altura · extremo = inclin.) · Rueda: girar Y · Der.: colocar</small><button id="cancelPlacement" type="button" style="pointer-events:auto;padding:3px 9px;font-size:10.5px;margin-top:2px">Cancelar sin gastar [Esc]</button></div>
       <div id="hitStatus" hidden><span id="hitLabel"></span><progress id="hitProgress" value="0" max="5"></progress></div>
       <div id="touch" hidden><button class="forward" data-key="KeyW">↑</button><button data-key="KeyA">←</button><button data-key="KeyS">↓</button><button data-key="KeyD">→</button><button class="back" data-key="ShiftLeft">Run</button></div>
     </div>
@@ -862,7 +862,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
                   <button id="travelRun" type="button" hidden aria-pressed="false" title="Shift: alternar caminar y correr">Caminando [Shift]</button>
                   <button id="cancelTravel" type="button" hidden>Cancelar viaje</button>
                 </div>
-                <p id="hudHint" class="stoneMuted">WASD · P estilo · M mapa · B camp. · H descansar · G viaje · E mochila</p>
+                <p id="hudHint" class="stoneMuted">WASD mover · Flechas cámara · Ratón libre · G viaje · M mapa · E mochila</p>
               </div>
               <div class="stoneCard">
                 <h4>Acciones rápidas</h4>
@@ -993,8 +993,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
                   <button id="removeGame" type="button" disabled>Recuperar</button>
                 </div>
                 <p id="buildStatus"></p>
-                <div id="architectHint" hidden>Modo arquitecto: WASD desplaza, mouse orienta; K alterna la vista.</div>
-                <div id="buildHelp">Izq.: fija el fantasma y agarra puntos. Rueda: gira sobre eje Y. Der.: coloca.</div>
+                <div id="architectHint" hidden>Modo arquitecto: WASD desplaza, flechas orientan la cámara; K alterna la vista.</div>
+                <div id="buildHelp">Ratón libre: apunta. Izq.: fija pieza y agarra centro (altura) o extremo (inclinación). Rueda: gira eje Y. Der.: coloca. Esc: cancelar sin gastar. Flechas: cámara.</div>
               </div>
             </div>
 
@@ -1105,19 +1105,21 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
             <div class="sidePane" data-pane="controls" hidden>
               <div class="stoneCard">
                 <h4>Controles rápidos</h4>
-                <div class="keyRow"><span>Moverse</span><kbd>W A S D</kbd></div>
+                <div class="keyRow"><span>Mover personaje</span><kbd>W A S D</kbd></div>
+                <div class="keyRow"><span>Girar / inclinar cámara</span><kbd>← → ↑ ↓</kbd></div>
                 <div class="keyRow"><span>Correr / caminar</span><kbd>Shift</kbd></div>
                 <div class="keyRow"><span>Seleccionar ranura</span><kbd>1 – 9</kbd></div>
                 <div class="keyRow"><span>Modo viaje / herram.</span><kbd>G</kbd></div>
                 <div class="keyRow"><span>Atlas completo</span><kbd>M</kbd></div>
-                <div class="keyRow"><span>Mochila / soltar mouse</span><kbd>E</kbd></div>
+                <div class="keyRow"><span>Mochila</span><kbd>E</kbd></div>
                 <div class="keyRow"><span>Fijar campamento</span><kbd>B</kbd></div>
                 <div class="keyRow"><span>Descansar</span><kbd>H</kbd></div>
                 <div class="keyRow"><span>1ª / 3ª persona</span><kbd>V</kbd></div>
                 <div class="keyRow"><span>Arquitecto</span><kbd>K</kbd></div>
-                <div class="keyRow"><span>Girar pieza</span><kbd>R / T / Y</kbd></div>
+                <div class="keyRow"><span>Girar pieza fija</span><kbd>Rueda / R T Y</kbd></div>
                 <div class="keyRow"><span>Recortar / Deshacer</span><kbd>C / Z</kbd></div>
-                <div class="keyRow"><span>Sonido / Menú</span><kbd>N / Esc</kbd></div>
+                <div class="keyRow"><span>Cancelar pieza / Menú</span><kbd>Esc</kbd></div>
+                <div class="keyRow"><span>Sonido</span><kbd>N</kbd></div>
               </div>
             </div>
 
@@ -4862,10 +4864,10 @@ function waterCurrentStep(water,dt){
 }
 function setTravelMode(on){
  travelMode=!!on;preferredTravelMode=travelMode;travelDrag=false;lookLast=null;holdHit=false;
- if(on){finishPieceGesture(true);clearPlacement();if(archMode){archMode=0;$('architectHint').hidden=true;$('architectBtn').textContent='Arquitecto [K]'}if(mode!=='third'){mode='third';pitch=-.66;buttons()}else pitch=clamp(pitch,-1.28,-.22);mobileHeading=yaw;keys.clear();if(document.pointerLockElement===renderer.domElement){intentionalUnlock=true;document.exitPointerLock()}positionCamera()}
- else{cancelMobileWalk();setTravelMap(false);if(!touch)requestMouse()}
- $('travelToggle').setAttribute('aria-pressed',String(on));$('travelToggle').textContent=on?'Viaje: activo [G]':'Viaje [G]';$('cross').hidden=on||!playing();updateTravelRun();
- $('hudHint').textContent=touch?'Toca: caminar · arrastra: cámara · pellizca: zoom':on?'Mouse: mirar · clic: destino · Shift: correr · M mapa · B camp. · H descansar · G herramientas':'WASD · G viaje · M mapa · B camp. · H descansar · E mochila · Esc menú';
+ if(on){finishPieceGesture(true);clearPlacement();if(archMode){archMode=0;$('architectHint').hidden=true;$('architectBtn').textContent='Arquitecto [K]'}if(mode!=='third'){mode='third';pitch=touch?-.66:-.52;buttons()}else pitch=clamp(pitch,-1.28,touch?-.22:.35);mobileHeading=yaw;keys.clear();if(document.pointerLockElement===renderer.domElement){intentionalUnlock=true;document.exitPointerLock()}positionCamera()}
+ else{cancelMobileWalk();setTravelMap(false)}
+ $('travelToggle').setAttribute('aria-pressed',String(on));$('travelToggle').textContent=on?'Viaje: activo [G]':'Viaje [G]';$('cross').hidden=true;updateTravelRun();
+ $('hudHint').textContent=touch?'Toca: caminar · arrastra: cámara · pellizca: zoom':on?'WASD mover · Flechas cámara · Clic: caminar · G exploración · M mapa · E mochila':'WASD mover · Flechas cámara · Ratón libre: apuntar/construir · G viaje · M mapa · E mochila';
 }
 function setTravelMap(open){
  travelMapOpen=!!open;lookLast=null;$('mini').classList.toggle('travelExpanded',travelMapOpen);if($('atlasBackdrop'))$('atlasBackdrop').hidden=!travelMapOpen;$('mapClose').hidden=!travelMapOpen;$('mapTools').hidden=!travelMapOpen;$('mapInfo').hidden=!travelMapOpen;
@@ -5060,7 +5062,7 @@ function positionCamera(){
  }
  camera.position.copy(p);camera.lookAt(target);
 }
-function buttons(){let on=mode==='walk'||mode==='third';for(let id of ['gatherGame','drinkGame','buildGame','removeGame'])$(id).disabled=!on;for(let [id,v] of [['fly',mode==='fly'],['walk',mode==='walk'],['third',mode==='third']])$(id).setAttribute('aria-pressed',String(v));$('cross').hidden=!playing();$('touch').hidden=true;$('save').disabled=!on;$('resume').disabled=!saved;controls.enabled=!on;avatar.visible=mode==='third';camera.near=mode==='overview'?50:on?.08:2;camera.far=mode==='overview'?900000:45000;camera.updateProjectionMatrix()}
+function buttons(){let on=mode==='walk'||mode==='third';for(let id of ['gatherGame','drinkGame','buildGame','removeGame'])$(id).disabled=!on;for(let [id,v] of [['fly',mode==='fly'],['walk',mode==='walk'],['third',mode==='third']])$(id).setAttribute('aria-pressed',String(v));$('cross').hidden=true;$('touch').hidden=true;$('save').disabled=!on;$('resume').disabled=!saved;controls.enabled=!on;avatar.visible=mode==='third';camera.near=mode==='overview'?50:on?.08:2;camera.far=mode==='overview'?900000:45000;camera.updateProjectionMatrix()}
 function resetView(){cancelMobileWalk();mobileTouches.clear();mobileHeading=null;epoch++;wanted.clear();loadingWalk=false;walkStatus='';for(let o of groups.values())dispose(o);groups.clear();keys.clear();drag=null}
 function overview(){if(gameAmbient)gameAmbient.intensity=1.35;if(environmentSun)environmentSun.intensity=2;scene.background.set(0xa7c8d4);scene.fog.color.copy(scene.background);if(sea)sea.visible=false;for(let g of structureMeshes.values())g.visible=false;resetView();mode='overview';overviewMesh.visible=true;refreshHydro();focus={x:(manifest.width-1)*16,z:(manifest.height-1)*16};controls.target.set(focus.x,0,focus.z);camera.position.set(focus.x,135000,focus.z+110000);controls.maxDistance=400000;controls.minDistance=120;buttons();controls.update();paintMap();msg('Vista general · escala 1:1 · norte arriba en el mapa')}
 function keepCache(){if(cache.size<=40)return;for(let k of cache.keys()){if(!wanted.has(k)&&!pending.has(k)){cache.delete(k);if(cache.size<=40)break}}}
@@ -5519,7 +5521,47 @@ function fittingParts(o){let a=o.rot||0,cs=Math.cos(a),sn=Math.sin(a),door=o.typ
  }
  function needsCutMesh(s){return isFitting(s.type)||s.trimCuts?.length||((directType(s.type)||s.type==='wall')&&structures.some(o=>o!==s&&isFitting(o.type)&&Math.hypot(o.x-s.x,o.z-s.z)<4))}
  let jointCenter=null;
- function rebuildJoints(){jointSolids=[];let bins=new Map();for(let s of structures.filter(cornerEligible)){let x=Math.floor(s.x/4),y=Math.floor(s.y/4),z=Math.floor(s.z/4);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++)for(let o of bins.get([x+i,y+j,z+k].join(','))||[]){let b=angledCornerJoin(s,o)||rightCornerJoin(s,o);if(!b)continue;let p=b.faces?b.faces.map(p=>({p})):boxPolys(b);p=clipTrimPolys(p,[...(s.trimCuts||[]),...(o.trimCuts||[])],[1,1,1]);for(let poly of cutParts(p,cutMasks(s,b),[1,1,1]))if(polyVolume(poly)>1e-8)jointSolids.push({b,poly,ps:solidPlanes(poly),s})}let key=[x,y,z].join(',');if(!bins.has(key))bins.set(key,[]);bins.get(key).push(s)}
+ // Gable ends (cierre triangular automático de techo a dos aguas) recovered from Wildlands v0.9.6.
+ // Only exterior ends of a continuous roof run are filled; interior pairs between contiguous slopes cancel out.
+ function roofPair(a,b){
+   if(!cornerEligible(a)||!cornerEligible(b)||Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>4)return [];
+   let A=obb(a),B=obb(b),best=null,dist=Infinity;
+   for(let e of allPanelEdges(A))for(let q of allPanelEdges(B)){
+     if(e.n[1]<.15||q.n[1]<.15||Math.abs(e.w[1])>.002||Math.abs(q.w[1])>.002||Math.abs(dot(e.w,q.w))<.9999)continue;
+     if(Math.abs(A.a[1][1])<.15||Math.abs(B.a[1][1])<.15)continue;
+     let w=e.w.slice();if(w[0]<-1e-7||Math.abs(w[0])<1e-7&&w[2]<0)w=w.map(x=>-x);
+     w=norm([w[0],0,w[2]]);let u=norm(cross([0,1,0],w)),v=[0,1,0];
+     if(dot(e.n,u)*dot(q.n,u)>=-.01)continue;
+     let delta=sub(q.c,e.c),gap=Math.hypot(dot(delta,u),delta[1]);if(gap>.16||gap>=dist)continue;
+     let al=dot(e.c,w),bl=dot(q.c,w),lo=Math.max(al-e.len,bl-q.len),hi=Math.min(al+e.len,bl+q.len);
+     if(hi-lo<.10)continue;
+     let lowA=A.c.map((x,i)=>2*x-e.c[i]),lowB=B.c.map((x,i)=>2*x-q.c[i]),peak=e.c.map((x,i)=>(x+q.c[i])/2);
+     if(peak[1]-Math.max(lowA[1],lowB[1])<.20||Math.abs(lowA[1]-lowB[1])>.20)continue;
+     let ends=[];
+     for(let sign of [-1,1]){
+       let z=sign<0?lo:hi,za=al+sign*e.len,zb=bl+sign*q.len;
+       if(Math.abs(za-zb)>.10)continue;
+       let points=[lowA,lowB,peak].map(p=>[dot(p,u),p[1]]);
+       if(points[0][0]>points[1][0])[points[0],points[1]]=[points[1],points[0]];
+       if(points[1][0]-points[0][0]<.25)continue;
+       let h=.13,inside=z-sign*h,project=(p,k)=>[0,1,2].map(i=>u[i]*p[0]+v[i]*p[1]+w[i]*k);
+       let outer=points.map(p=>project(p,z)),inner=points.map(p=>project(p,inside)),faces=[outer,inner];
+       for(let i=0;i<3;i++)faces.push([outer[i],outer[(i+1)%3],inner[(i+1)%3],inner[i]]);
+       let us=points.map(p=>p[0]),ys=points.map(p=>p[1]),umin=Math.min(...us),umax=Math.max(...us),ymin=Math.min(...ys),ymax=Math.max(...ys);
+       let c=project([(umin+umax)/2,(ymin+ymax)/2],(z+inside)/2);
+       ends.push({c,a:[u,v,w],h:[(umax-umin)/2,(ymax-ymin)/2,h/2],faces,sourceA:a,sourceB:b,roofEnd:true,sign,z,outline:outer});
+     }
+     best=ends;dist=gap;
+   }
+   return best||[];
+ }
+ function sameRoofEnd(a,b){
+   return a.sign!==b.sign&&dot(a.a[2],b.a[2])>.9999&&Math.abs(a.z-b.z)<.10&&a.outline.every((p,i)=>Math.hypot(...sub(p,b.outline[i]))<.14);
+ }
+ function exteriorRoofEnds(ends){return ends.filter((e,i)=>!ends.some((q,j)=>i!==j&&sameRoofEnd(e,q)))}
+
+ function rebuildJoints(){jointSolids=[];let bins=new Map(),roofEnds=[];for(let s of structures.filter(cornerEligible)){let x=Math.floor(s.x/4),y=Math.floor(s.y/4),z=Math.floor(s.z/4);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++)for(let o of bins.get([x+i,y+j,z+k].join(','))||[]){let b=angledCornerJoin(s,o)||rightCornerJoin(s,o);if(b){let p=b.faces?b.faces.map(p=>({p})):boxPolys(b);p=clipTrimPolys(p,[...(s.trimCuts||[]),...(o.trimCuts||[])],[1,1,1]);for(let poly of cutParts(p,cutMasks(s,b),[1,1,1]))if(polyVolume(poly)>1e-8)jointSolids.push({b,poly,ps:solidPlanes(poly),s})}for(let re of roofPair(s,o))roofEnds.push(re)}let key=[x,y,z].join(',');if(!bins.has(key))bins.set(key,[]);bins.get(key).push(s)}
+   for(let b of exteriorRoofEnds(roofEnds)){let p=b.faces.map(f=>({p:f}));for(let poly of cutParts(p,cutMasks(b.sourceA,b),[1,1,1]))if(polyVolume(poly)>1e-8)jointSolids.push({b,poly,ps:solidPlanes(poly),s:b.sourceA,roofEnd:true})}
    renderJointRegion()
  }
  function renderJointRegion(){jointCenter={x:focus.x,z:focus.z};if(jointMesh){disposePiece(jointMesh);jointMesh=null}if(jointSolids.length){let near=jointSolids.filter(q=>Math.hypot(q.b.c[0]-focus.x,q.b.c[2]-focus.z)<700);if(near.length){jointMesh=makePolyMesh(near,[focus.x,0,focus.z],0x87603c);scene.add(jointMesh)}}
@@ -5666,19 +5708,64 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
   return {x:X,z:Z,h:nextFeet}
  }
  function walkConstruction(x,z,dx,dz){let h=playerFeet??localHeight(x,z);if(h===null)return null;return stepWorld(x,z,dx,dz,h)||stepWorld(x,z,dx,0,h)||stepWorld(x,z,0,dz,h)}
- function constructionRay(){let feet=playerFeet??localHeight(focus.x,focus.z);if(feet===null)return null;let origin=archMode?camera.position.toArray():[focus.x,feet+PLAYER_EYE_HEIGHT,focus.z],d=archMode?camera.getWorldDirection(new THREE.Vector3()).toArray():[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)],best=null,max=archMode?55:7.6;
-   for(let {s,b,ps} of nearbyBoxes(focus.x,focus.z,archMode?65:10)){let hit=ps?polyRay(ps,origin,d,best?best.t:max):boxRay(b,origin,d,best?best.t:max);let normal=hit?.normal||(hit?.face>=0?b.a[hit.face].map(v=>v*hit.sign):null);if(hit&&hit.t>.05&&normal)best={t:hit.t,s,b,normal,point:origin.map((v,i)=>v+d[i]*hit.t)}}
+ const pointerNDC={x:0,y:0,inside:false};
+ function setPointerFromEvent(e){
+   const r=renderer?.domElement?.getBoundingClientRect();
+   if(!r||!r.width||!r.height)return;
+   pointerNDC.x=((e.clientX-r.left)/r.width)*2-1;
+   pointerNDC.y=1-((e.clientY-r.top)/r.height)*2;
+   pointerNDC.inside=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+ }
+ function pointerRay(maxDist=12){
+   if(!camera)return null;
+   camera.updateMatrixWorld(true);
+   const ray=new THREE.Raycaster();
+   const pt=(!touch&&pointerNDC.inside)?new THREE.Vector2(pointerNDC.x,pointerNDC.y):new THREE.Vector2(0,0);
+   ray.setFromCamera(pt,camera);
+   return {o:ray.ray.origin.toArray(),d:ray.ray.direction.toArray(),max:maxDist};
+ }
+ function constructionRay(){
+   let feet=playerFeet??localHeight(focus.x,focus.z);if(feet===null)return null;
+   let max=archMode?55:(mode==='third'?mobileZoom+9.5:9.5);
+   let r=pointerRay(max);if(!r)return null;
+   let origin=r.o,d=r.d,best=null;
+   for(let {s,b,ps} of nearbyBoxes(focus.x,focus.z,archMode?65:12)){let hit=ps?polyRay(ps,origin,d,best?best.t:max):boxRay(b,origin,d,best?best.t:max);let normal=hit?.normal||(hit?.face>=0?b.a[hit.face].map(v=>v*hit.sign):null);if(hit&&hit.t>.05&&normal)best={t:hit.t,s,b,normal,point:origin.map((v,i)=>v+d[i]*hit.t)}}
    let ground=groundDigRay(origin,d,best?best.t:max);return ground||best
  }
 
  function snappedPosition(type,target,angles,guide){if(!target||!directType(type))return null;let p={type,x:0,y:0,z:0,rot:angles[0]*Math.PI/180,pitch:angles[1]*Math.PI/180,roll:angles[2]*Math.PI/180,yaw:0};let n=target.normal,q=target.point.slice(),extent=obbRadius(materialBox(p),n);[p.x,p.y,p.z]=q.map((v,i)=>v+n[i]*(extent+.002));return p
  }
  function magneticCandidates(p,existing){
- const reach=.18,align=.13,B=materialBox(p),out=[],seen=new Set();
+ const reach=.22,align=.15,B=materialBox(p),out=[],seen=new Set();
  for(const {s} of existing){
    if(!s||seen.has(s)||!directType(s.type)||needsCutMesh(s))continue;
    seen.add(s);const A=materialBox(s),D=sub(B.c,A.c);
-   if(Math.hypot(...D)>Math.hypot(...A.h)+Math.hypot(...B.h)+.35)continue;
+   if(Math.hypot(...D)>Math.hypot(...A.h)+Math.hypot(...B.h)+.45)continue;
+   // Wildlands v0.9.6: clean vertical stacking snap for stone blocks
+   if(p.type==='rockBlock'&&s.type==='rockBlock'){
+     const horiz=Math.hypot(D[0],D[2]);
+     if(horiz<.26){
+       const sign=D[1]>=0?1:-1,targetY=A.c[1]+sign*(A.h[1]+obbRadius(B,[0,sign,0])+.002);
+       if(Math.abs(B.c[1]-targetY)<=reach+.06){
+         out.push({p:{...p,x:A.c[0],y:targetY,z:A.c[2]},target:{s,b:A,normal:[0,sign,0]},score:Math.hypot(horiz,B.c[1]-targetY)-.30});
+       }
+     }
+   }
+   // Wildlands v0.9.6: opposing roof ridge snap for pitched gable roofs (techo a dos aguas)
+   if(cornerEligible(s)&&cornerEligible(p)&&Math.abs(A.a[1][1])>.15&&Math.abs(B.a[1][1])>.15&&Math.abs(dot(A.a[1],B.a[1]))<.985){
+     for(const e of allPanelEdges(A))for(const q of allPanelEdges(B)){
+       if(e.n[1]<.15||q.n[1]<.15||Math.abs(e.w[1])>.01||Math.abs(q.w[1])>.01||Math.abs(dot(e.w,q.w))<.998)continue;
+       const w=e.w,u=norm(cross([0,1,0],w));
+       if(dot(e.n,u)*dot(q.n,u)>=-.01)continue;
+       const delta=sub(e.c,q.c),along=dot(delta,w);
+       const shift=delta.map((x,i)=>x-(panelType(s.type)&&panelType(p.type)?0:w[i]*along));
+       const dist=Math.hypot(...shift);
+       if(dist<=.34){
+         const c=B.c.map((x,i)=>x+shift[i]);
+         out.push({p:{...p,x:c[0],y:c[1],z:c[2]},target:{s,b:A,normal:e.n},score:dist-.28});
+       }
+     }
+   }
    for(let axis=0;axis<3;axis++)for(let sign of [-1,1]){
      const n=A.a[axis].map(v=>v*sign),gap=dot(D,n)-A.h[axis]-obbRadius(B,n);
      if(Math.abs(gap)>reach||dot(D,n)<0)continue;
@@ -5703,7 +5790,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
        });
        if(over.some(x=>x<-.001)||Math.max(...over)<.008)continue;
        const shift=n.map((x,i)=>x*(-gap+.002)+A.a[tang[0]][i]*u.d+A.a[tang[1]][i]*v.d);
-       const dist=Math.hypot(...shift);if(dist>.23)continue;
+       const dist=Math.hypot(...shift);if(dist>.26)continue;
        const c=B.c.map((x,i)=>x+shift[i]);
        out.push({p:{...p,x:c[0],y:c[1],z:c[2]},target:{s,b:A,normal:n},score:dist-.14*(u.a+v.a)});
      }
@@ -5749,10 +5836,22 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  function handleWorld(p,h){let b=materialBox(p);return b.c.map((v,i)=>v+(h.axis<0?0:b.a[h.axis][i]*b.h[h.axis]*h.sign))}
  function handleOptions(p){let h=[{axis:-1,sign:0},{axis:0,sign:-1},{axis:0,sign:1}];if(panelType(p.type))h.push({axis:2,sign:-1},{axis:2,sign:1});return h}
  function aimedHandle(p){
-   if(!p)return null;camera.updateMatrixWorld(true);let origin=camera.position.toArray(),d=camera.getWorldDirection(new THREE.Vector3()).toArray(),b=materialBox(p),hit=boxRay(b,origin,d,90);
-   // Explicit screen-space handles also work on a thin board seen edge-on.
-   let best=null,dist=Infinity;for(let h of handleOptions(p)){let world=new THREE.Vector3(...handleWorld(p,h));let to=world.clone().sub(camera.position);if(to.dot(new THREE.Vector3(...d))<=0)continue;let q=world.project(camera);if(q.z<-1||q.z>1)continue;let px=q.x*renderer.domElement.clientWidth/2,py=q.y*renderer.domElement.clientHeight/2,r=Math.hypot(px,py);if(r<dist){dist=r;best=h}}
-   if(best&&dist<=24)return best;
+   if(!p)return null;
+   const r=pointerRay(90);if(!r)return null;
+   const origin=r.o,d=r.d,b=materialBox(p),hit=boxRay(b,origin,d,90);
+   const refX=(!touch&&pointerNDC.inside)?pointerNDC.x:0,refY=(!touch&&pointerNDC.inside)?pointerNDC.y:0;
+   const hw=renderer.domElement.clientWidth/2,hh=renderer.domElement.clientHeight/2;
+   // Compare projected handles against the free mouse cursor (or center on touch)
+   let best=null,dist=Infinity;
+   for(let h of handleOptions(p)){
+     let world=new THREE.Vector3(...handleWorld(p,h));
+     let to=world.clone().sub(camera.position);
+     if(to.dot(new THREE.Vector3(...d))<=0)continue;
+     let q=world.project(camera);if(q.z<-1||q.z>1)continue;
+     let px=(q.x-refX)*hw,py=(q.y-refY)*hh,rad=Math.hypot(px,py);
+     if(rad<dist){dist=rad;best=h}
+   }
+   if(best&&dist<=34)return best;
    if(hit&&hit.t>0)return handleAtPoint(p,origin.map((v,i)=>v+d[i]*hit.t));
    return null
  }
@@ -5760,9 +5859,9 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  function setBuildAngles(p){buildRotation=[p.rot,p.pitch,p.roll].map(a=>Math.round(a/angleRad*100)/100);syncBuildRotation()}
 
  function updateAdjustHUD(displayPose=null){let p=grabPose?(displayPose||grabPose):null,h=gestureEdit?.handle||(p?aimedHandle(p):null);$('pieceAdjust').hidden=!p;if(!p)return;
-   $('adjustTitle').textContent=gestureEdit?(h.axis<0?'Altura · centro':h.axis===0?'Extremo longitudinal · cuerda':'Borde transversal · cuerda'):(h?(h.axis<0?'Centro · clic para agarrar':'Extremo · clic para agarrar'):'Pieza fija · apunta a un punto');
+   $('adjustTitle').textContent=gestureEdit?(h.axis<0?'Ajustando altura (centro)':'Ajustando inclinación (extremo)'):(h?(h.axis<0?'Centro · clic izq. para ajustar altura':'Extremo · clic izq. para inclinar'):'Pieza fija · haz clic en centro o extremo');
    $('adjustValues').textContent='Altitud '+p.y.toFixed(2)+' m · Inclinación '+Math.round(p.pitch/angleRad)+'° · Giro '+Math.round(p.rot/angleRad)+'°';
-   $('adjustHint').textContent=gestureEdit?'Mouse ↑↓ ajusta · rueda: giro horizontal (Y) · izquierdo suelta':'Izquierdo agarra · rueda: giro horizontal (Y) · derecho coloca';
+   $('adjustHint').textContent=gestureEdit?'Mueve ratón ↑↓ para ajustar · Rueda: girar eje Y · Izq.: soltar · Der.: colocar · Esc: cancelar':'Izq. en centro/extremo: ajustar · Rueda: girar eje Y · Der.: colocar · Esc: cancelar';
  }
  function clearPlacement(){$('magnetStatus').hidden=true;placementAnchor=null;placementLift=0;gestureEdit=null;grabPose=null;ghostPose=null;if(handleGroup)handleGroup.visible=false;$('pieceAdjust').hidden=true}
  function pinGhost(){if(!playing()||uiPanelOpen()||!directType(activeItem()))return false;let p=preview?.visible&&ghostPose?.type===activeItem()?ghostPose:currentCandidate()?.p;if(!p){notice('Apunta a una superficie para mostrar la pieza');return false}
@@ -5777,13 +5876,13 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  }
  function rotatePinned(delta){if(!grabPose||!delta)return false;grabPose=spinWorldYaw(grabPose,-Math.sign(delta)*5*angleRad);if(!gestureEdit)setBuildAngles(grabPose);updateAdjustHUD();return true}
  function finishPieceGesture(cancel=false){if(gestureEdit){if(cancel)grabPose=gestureEdit.base;gestureEdit=null;if(grabPose)setBuildAngles(grabPose)}updateAdjustHUD()}
- function releasePinnedToAim(){if(!grabPose)return;setBuildAngles(grabPose);clearPlacement();notice('Ubicación libre')}
+ function releasePinnedToAim(){if(!grabPose)return;setBuildAngles(grabPose);clearPlacement();notice('Colocación cancelada (sin gastar material)')}
  function clickPiece(){if(!grabPose)return pinGhost();if(gestureEdit){finishPieceGesture();return true}if(beginPieceGesture())return true;releasePinnedToAim();return true}
  function updateHandleMarkers(p){if(!grabPose||!p){if(handleGroup)handleGroup.visible=false;return}if(!handleGroup){handleGroup=new THREE.Group();for(let i=0;i<5;i++){let m=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),new THREE.MeshBasicMaterial({color:0xf1db9d,depthTest:false,transparent:true,opacity:.9}));m.renderOrder=20;handleGroup.add(m)}scene.add(handleGroup)}handleGroup.visible=true;
-   let h=gestureEdit?.handle||aimedHandle(p),options=handleOptions(p);for(let i=0;i<5;i++){let m=handleGroup.children[i],a=options[i];m.visible=!!a;if(!a)continue;m.position.set(...handleWorld(p,a));let size=clamp(camera.position.distanceTo(m.position)*.012,.045,.19);m.scale.setScalar(size);m.material.color.set(h&&h.axis===a.axis&&h.sign===a.sign?0xffc256:a.axis<0?0xf4e5b4:0xd7e8d7)}
+   let h=gestureEdit?.handle||aimedHandle(p),options=handleOptions(p);for(let i=0;i<5;i++){let m=handleGroup.children[i],a=options[i];m.visible=!!a;if(!a)continue;m.position.set(...handleWorld(p,a));let size=clamp(camera.position.distanceTo(m.position)*.014,.05,.20);m.scale.setScalar(size);m.material.color.set(h&&h.axis===a.axis&&h.sign===a.sign?0xffc256:a.axis<0?0xf4e5b4:0xd7e8d7)}
  }
  function effectivePlacement(){return {angles:buildRotation,lift:placementLift}}
- function currentCandidate(){let v=effectivePlacement(),t=grabPose?null:anchorTarget(),p=grabPose?.type===$('buildType').value?copyPose(grabPose):snappedPosition($('buildType').value,t,v.angles,fiveSnap),feet=playerFeet??localHeight(focus.x,focus.z);if(!p||feet===null)return null;if(!grabPose)p.y+=v.lift;let existing=nearbyBoxes(p.x,p.z,6),actor=actorBox(focus.x,focus.z,feet,PLAYER_HEIGHT,PLAYER_RADIUS),obstacles=naturalObstacles(p.x,p.z),payable=canPay(gameInventory,RECIPES[p.type]);let valid=q=>(archMode||Math.hypot(q.x-focus.x,q.y-feet-PLAYER_EYE_HEIGHT,q.z-focus.z)<=9.5)&&candidateValid(q,(x,z)=>digSupport(x,z,q.y),existing,actor,obstacles);if(fiveSnap)for(let c of magneticCandidates(p,existing))if(valid(c.p))return {p:c.p,valid:payable,magnet:c.target};return {p,valid:valid(p)&&payable,magnet:null}}
+ function currentCandidate(){let v=effectivePlacement(),t=grabPose?null:anchorTarget(),p=grabPose?.type===$('buildType').value?copyPose(grabPose):snappedPosition($('buildType').value,t,v.angles,fiveSnap),feet=playerFeet??localHeight(focus.x,focus.z);if(!p||feet===null)return null;if(!grabPose)p.y+=v.lift;let existing=nearbyBoxes(p.x,p.z,6),actor=actorBox(focus.x,focus.z,feet,PLAYER_HEIGHT,PLAYER_RADIUS),obstacles=naturalObstacles(p.x,p.z),payable=canPay(gameInventory,RECIPES[p.type]);let valid=q=>(archMode||Math.hypot(q.x-focus.x,q.y-feet-PLAYER_EYE_HEIGHT,q.z-focus.z)<=10.5)&&candidateValid(q,(x,z)=>digSupport(x,z,q.y),existing,actor,obstacles);if(fiveSnap&&!gestureEdit&&!grabPose)for(let c of magneticCandidates(p,existing))if(valid(c.p))return {p:c.p,valid:payable,magnet:c.target};return {p,valid:valid(p)&&payable,magnet:null}}
  function pieceMesh(s,ghost=false){let group=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:ghost?0x87d89a:s.type==='rockBlock'?0x979084:0xb07e46,roughness:.69,transparent:ghost,opacity:ghost?.42:1,depthWrite:!ghost});let end=new THREE.MeshStandardMaterial({color:ghost?0x87d89a:0xd6ad70,roughness:.70,transparent:ghost,opacity:ghost?.42:1,depthWrite:!ghost});group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(...materialAxes(s).map(v=>new THREE.Vector3(...v))));group.position.set(s.x,s.y,s.z);
    let count=panelType(s.type)?5:1,kind=s.type==='logPanel'?'log':s.type==='plankPanel'?'plank':s.type;for(let i=0;i<count;i++){let h=materialSizes[kind],m;if(kind==='log'){let g=new THREE.CylinderGeometry(.19,.19,2.5,12);g.rotateZ(-Math.PI/2);m=new THREE.Mesh(g,[mat,end,end])}else m=new THREE.Mesh(new THREE.BoxGeometry(...h.map(v=>v*2)),mat);m.position.z=count===1?0:(i-2)*(kind==='log'?.36:.46);m.castShadow=!ghost;m.receiveShadow=!ghost;group.add(m)}if(!ghost)for(const m of [mat,end])applyStylizedCel(m,'construction',true);group.userData.mats=[mat,end];return group}
  function disposePiece(g){scene.remove(g);for(let m of g.children)m.geometry.dispose();for(let m of g.userData.mats)m.dispose()}
@@ -5832,12 +5931,12 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  function renderCatalog(){let host=$('itemCatalog');host.replaceChildren();for(let k of Object.keys(ITEM_INFO)){let b=document.createElement('button'),n=recipeCount(k,gameInventory);b.type='button';b.innerHTML=itemSvg(k)+'<strong>'+ITEM_INFO[k][0]+'</strong><small>'+(n===null?'Inicial':n)+'</small>';b.title=ITEM_INFO[k][0]+(n===null?' · Herramienta inicial':' · '+n+' disponibles');b.onclick=()=>{quickSlots[quickIndex]=k;selectQuick(quickIndex);renderCatalog();void savePosition(false)};host.append(b)}}
  function uiPanelOpen(){return resting}
  function releaseMouse(){cancelMobileWalk();mobileTouches.clear();finishPieceGesture(true);clearPlacement();holdHit=false;keys.clear();lookLast=null;if(document.pointerLockElement===renderer?.domElement){intentionalUnlock=true;document.exitPointerLock()}}
- function requestMouse(){if(touch||travelMode||!playing()||uiPanelOpen())return;let c=renderer.domElement;if(document.pointerLockElement===c)return;try{let p=c.requestPointerLock?.();if(!c.requestPointerLock){mouseFallback=true;return}if(p?.catch)p.catch(()=>{mouseFallback=true;notice('Mouse libre disponible; mueve el cursor dentro del juego')})}catch(e){mouseFallback=true}}
- function openInventory(){if(!playing())return;inventoryOpen=true;digMode=false;setSideTab('bag');if(!travelMode&&document.pointerLockElement===renderer?.domElement)releaseMouse();renderCatalog();refreshQuick()}
- function closeInventory(){inventoryOpen=false;focusWorld();requestMouse()}
- function openAdvanced(){if(travelMode&&!touch)setTravelMode(false);inventoryOpen=false;digMode=false;setSideTab('build');syncBuildRotation();if(document.pointerLockElement===renderer?.domElement)releaseMouse()}
- function closeAdvanced(){let k=$('buildType').value;if(RECIPES[k])quickSlots[quickIndex]=k;selectQuick(quickIndex);setSideTab('bag');focusWorld();requestMouse()}
- function aimVector(){let feet=playerFeet??localHeight(focus.x,focus.z);if(feet===null)return null;return archMode?{o:camera.position.toArray(),d:camera.getWorldDirection(new THREE.Vector3()).toArray(),max:55}:{o:[focus.x,feet+PLAYER_EYE_HEIGHT,focus.z],d:[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)],max:7.6}}
+ function requestMouse(){/* PC uses free cursor without pointer lock */}
+ function openInventory(){if(!playing())return;inventoryOpen=true;digMode=false;setSideTab('bag');renderCatalog();refreshQuick()}
+ function closeInventory(){inventoryOpen=false;focusWorld()}
+ function openAdvanced(){if(travelMode&&!touch)setTravelMode(false);inventoryOpen=false;digMode=false;setSideTab('build');syncBuildRotation()}
+ function closeAdvanced(){let k=$('buildType').value;if(RECIPES[k])quickSlots[quickIndex]=k;selectQuick(quickIndex);setSideTab('bag');focusWorld()}
+ function aimVector(){let feet=playerFeet??localHeight(focus.x,focus.z);if(feet===null)return null;if(!touch){let pr=pointerRay(archMode?55:(mode==='third'?mobileZoom+9.5:9.5));if(pr)return pr}return archMode?{o:camera.position.toArray(),d:camera.getWorldDirection(new THREE.Vector3()).toArray(),max:55}:{o:[focus.x,feet+PLAYER_EYE_HEIGHT,focus.z],d:[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)],max:7.6}}
  function resourceBox(q){return actorBox(q.x,q.z,q.y,q.kind==='wood'?(q.style===0&&!q.isPalm?ceibaCollisionHeight(q):q.h*.78):q.h,q.r)}
  function pilotResourceId(kind,a){return 'pilot:'+kind+':'+a.x+','+a.z}
  function pilotKind(k){return k==='trees'||k==='palms'?'wood':k==='shrubs'?'fiber':'stone'}
@@ -5865,9 +5964,10 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  function leftMouseMode(item){return directType(item)?'adjust':RECIPES[item]?'none':'work'}
  function leftMouseDown(){cancelMobileWalk();let action=leftMouseMode(activeItem());if(action==='adjust'){holdHit=false;clickPiece();return}if(action==='work'){holdHit=true;lastHitAt=performance.now();workClick()}}
  function rightMouseDown(){cancelMobileWalk();if(gestureEdit)finishPieceGesture();holdHit=false;useClick()}
- function lookDelta(dx,dy){if(!playing()||uiPanelOpen())return;if(gestureEdit){feedPieceGesture(dx,dy);return}if(archMode===1){arch.yaw+=dx*.003;arch.height=clamp(arch.height+dy*.04,1,35)}else if(archMode===2){arch.x=clamp(arch.x-dx*.035,focus.x-30,focus.x+30);arch.z=clamp(arch.z-dy*.035,focus.z-30,focus.z+30)}else{yaw+=dx*.003;pitch=clamp(pitch-dy*.003,-1.45,1.45)}if(grabPose){if(archMode)moveArchitect(0);else positionCamera();camera.updateMatrixWorld(true)}}
- function inputTick(dt,t){if(!uiPanelOpen()){let dx=(keys.has('ArrowRight')?1:0)-(keys.has('ArrowLeft')?1:0),dy=(keys.has('ArrowDown')?1:0)-(keys.has('ArrowUp')?1:0);if((dx||dy)&&!gestureEdit)lookDelta(dx*dt*520,dy*dt*520);if(holdHit&&!gestureEdit&&leftMouseMode(activeItem())==='work'&&t-lastHitAt>370){lastHitAt=t;workClick()}}if(!$('hitStatus').hidden){hitClock+=dt;if(hitClock>3){$('hitStatus').hidden=true;hitWork=null}}tickFalling(dt)}
- function wireSimplified(){refreshQuick();renderCatalog();$('mobileActions').hidden=!touch;if(touch)$('hudHint').textContent='Toca: caminar · arrastra: cámara · pellizca: zoom';$('mobileHit').onclick=()=>{cancelMobileWalk();if(directType(activeItem()))clickPiece();else workClick()};$('mobileUse').onclick=()=>{cancelMobileWalk();if(gestureEdit)finishPieceGesture();useClick()};$('mobileRun').onclick=toggleTravelRun;$('travelRun').onclick=()=>{toggleTravelRun();focusWorld()};updateTravelRun();$('mobileRotateLeft').onclick=()=>{if(grabPose)rotatePinned(1);else rotateBuild(0,-1)};$('mobileRotateRight').onclick=()=>{if(grabPose)rotatePinned(-1);else rotateBuild(0,1)};$('mobileInv').onclick=openInventory;$('inventoryClose').onclick=closeInventory;$('advancedBuild').onclick=openAdvanced;$('buildClose').onclick=closeAdvanced;$('inventoryView').onclick=()=>{toggleCamera()};$('inventoryArchitect').onclick=()=>{architectToggle()};$('buildType').onchange=()=>{quickSlots[quickIndex]=$('buildType').value;refreshQuick()};$('buildGame').onclick=()=>{buildGame();focusWorld()};$('removeGame').onclick=()=>{removeGame();focusWorld()};$('continueGame').onclick=()=>{setScreen('play');if(!travelMode)requestMouse()};wireFixedUI()}
+ function cameraTurn(dx,dy){if(!playing()||uiPanelOpen())return;if(archMode===1){arch.yaw+=dx*.003;arch.height=clamp(arch.height+dy*.04,1,35);moveArchitect(0)}else if(archMode===2){arch.x=clamp(arch.x-dx*.035,focus.x-30,focus.x+30);arch.z=clamp(arch.z-dy*.035,focus.z-30,focus.z+30);moveArchitect(0)}else{yaw+=dx*.003;pitch=clamp(pitch-dy*.003,-1.35,mode==='third'?.35:1.45);positionCamera()}camera.updateMatrixWorld(true)}
+ function lookDelta(dx,dy){if(!playing()||uiPanelOpen())return;if(gestureEdit){feedPieceGesture(dx,dy);return}cameraTurn(dx,dy)}
+ function inputTick(dt,t){if(!uiPanelOpen()){let dx=(keys.has('ArrowRight')?1:0)-(keys.has('ArrowLeft')?1:0),dy=(keys.has('ArrowDown')?1:0)-(keys.has('ArrowUp')?1:0);if(dx||dy)cameraTurn(dx*dt*520,dy*dt*520);if(holdHit&&!gestureEdit&&leftMouseMode(activeItem())==='work'&&t-lastHitAt>370){lastHitAt=t;workClick()}}if(!$('hitStatus').hidden){hitClock+=dt;if(hitClock>3){$('hitStatus').hidden=true;hitWork=null}}tickFalling(dt)}
+ function wireSimplified(){refreshQuick();renderCatalog();$('mobileActions').hidden=!touch;if(touch)$('hudHint').textContent='Toca: caminar · arrastra: cámara · pellizca: zoom';$('mobileHit').onclick=()=>{cancelMobileWalk();if(directType(activeItem()))clickPiece();else workClick()};$('mobileUse').onclick=()=>{cancelMobileWalk();if(gestureEdit)finishPieceGesture();useClick()};$('mobileRun').onclick=toggleTravelRun;$('travelRun').onclick=()=>{toggleTravelRun();focusWorld()};updateTravelRun();$('mobileRotateLeft').onclick=()=>{if(grabPose)rotatePinned(1);else rotateBuild(0,-1)};$('mobileRotateRight').onclick=()=>{if(grabPose)rotatePinned(-1);else rotateBuild(0,1)};$('mobileInv').onclick=openInventory;$('inventoryClose').onclick=closeInventory;$('advancedBuild').onclick=openAdvanced;$('buildClose').onclick=closeAdvanced;$('inventoryView').onclick=()=>{toggleCamera()};$('inventoryArchitect').onclick=()=>{architectToggle()};$('buildType').onchange=()=>{quickSlots[quickIndex]=$('buildType').value;refreshQuick()};$('buildGame').onclick=()=>{buildGame();focusWorld()};$('removeGame').onclick=()=>{removeGame();focusWorld()};if($('cancelPlacement'))$('cancelPlacement').onclick=e=>{e.stopPropagation();clearPlacement();notice('Colocación cancelada (sin gastar material)');focusWorld()};$('continueGame').onclick=()=>{setScreen('play')};wireFixedUI()}
 
  // Exploration, myths, atmosphere, audio, camps & peaceful sandbox state
  const ALL_BIOMES=['Litoral','Manglar','Bosque costero','Bosque húmedo','Karso húmedo','Bosque de transición','Bosque seco','Matorral seco','Bosque de tabonuco','Bosque de palo colorado','Bosque de palma de sierra','Bosque enano','Bosque nuboso'];
@@ -6350,7 +6450,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  function initGame(){for(let [id,fn] of [['gatherGame',gatherGame],['drinkGame',drinkGame]])$(id).onclick=()=>{fn();focusWorld()};const seaMat=atmosphere?createOceanMaterial(THREE,atmosphere.shared):new THREE.MeshStandardMaterial({color:0x318c99,transparent:true,opacity:.76,roughness:.30,metalness:.05,depthWrite:false,side:THREE.DoubleSide});sea=new THREE.Mesh(new THREE.PlaneGeometry(8192*5,8192*5),seaMat);sea.rotation.x=-Math.PI/2;sea.renderOrder=2;sea.visible=false;scene.add(sea);updateGameHUD()}
 
  let screenState='menu',activeSlot=0,saveSlots=[null,null,null,null],slotMode='new',confirmSlot=0,gameReady=false,detailInitPromise=null;
- function setScreen(state){cancelMobileWalk();travelDrag=false;travelMapOpen=false;$('mini').classList.remove('travelExpanded');if($('atlasBackdrop'))$('atlasBackdrop').hidden=true;$('mapClose').hidden=true;$('mapTools').hidden=true;$('mapInfo').hidden=true;chartSelection=null;chartHover=null;$('mapHint').textContent='Mapa de viaje [M]';mobileTouches.clear();clearPlacement();inventoryOpen=false;if(state!=='play'){travelMode=false;$('travelToggle').setAttribute('aria-pressed','false');$('travelToggle').textContent='Viaje [G]';updateTravelRun();releaseMouse()}if(jointMesh)jointMesh.visible=state==='play'||state==='pause';digMode=false;if(state!=='play'){archMode=0;trimTarget=null;$('architectHint').hidden=true;$('architectBtn').textContent='Arquitecto [K]'}if(buildGuide)buildGuide.visible=false;if(preview)preview.visible=false;if(rainMesh)rainMesh.visible=false;screenState=state;keys.clear();drag=null;$('mainMenu').hidden=state==='play'||state==='pause';$('pauseMenu').hidden=state!=='pause';$('worldHud').hidden=state!=='play';if($('fixedFrame'))$('fixedFrame').classList.toggle('hudActive',state==='play'||state==='pause');$('touch').hidden=true;$('cross').hidden=state!=='play';if(state==='play'){setTravelMode(touch?true:preferredTravelMode);positionCamera();lastCompassHeading=NaN;updateCompass(true);renderCatalog();updateGameHUD();focusWorld()}}
+ function setScreen(state){cancelMobileWalk();travelDrag=false;travelMapOpen=false;$('mini').classList.remove('travelExpanded');if($('atlasBackdrop'))$('atlasBackdrop').hidden=true;$('mapClose').hidden=true;$('mapTools').hidden=true;$('mapInfo').hidden=true;chartSelection=null;chartHover=null;$('mapHint').textContent='Mapa de viaje [M]';mobileTouches.clear();clearPlacement();inventoryOpen=false;if(state!=='play'){travelMode=false;$('travelToggle').setAttribute('aria-pressed','false');$('travelToggle').textContent='Viaje [G]';updateTravelRun();releaseMouse()}if(jointMesh)jointMesh.visible=state==='play'||state==='pause';digMode=false;if(state!=='play'){archMode=0;trimTarget=null;$('architectHint').hidden=true;$('architectBtn').textContent='Arquitecto [K]'}if(buildGuide)buildGuide.visible=false;if(preview)preview.visible=false;if(rainMesh)rainMesh.visible=false;screenState=state;keys.clear();drag=null;$('mainMenu').hidden=state==='play'||state==='pause';$('pauseMenu').hidden=state!=='pause';$('worldHud').hidden=state!=='play';if($('fixedFrame'))$('fixedFrame').classList.toggle('hudActive',state==='play'||state==='pause');$('touch').hidden=true;$('cross').hidden=true;if(state==='play'){setTravelMode(touch?true:preferredTravelMode);positionCamera();lastCompassHeading=NaN;updateCompass(true);renderCatalog();updateGameHUD();focusWorld()}}
  function showHome(){confirmSlot=0;$('menuHome').hidden=false;$('slotMenu').hidden=true;$('newGame').disabled=!gameReady;$('loadGame').disabled=!gameReady||!saveSlots.slice(1).some(Boolean)}
  function showSlots(kind){slotMode=kind;confirmSlot=0;$('menuHome').hidden=true;$('slotMenu').hidden=false;$('originBox').hidden=kind!=='new';$('slotTitle').textContent=kind==='new'?'Selecciona un espacio de guardado':'Selecciona una partida';renderSlots()}
  function renderSlots(){let host=$('slotList');host.replaceChildren();for(let n=1;n<=3;n++){let p=saveSlots[n],b=document.createElement('button'),title=document.createElement('strong'),info=document.createElement('small');title.textContent='Partida '+n+(p?'':' · Vacía');let extra=p?.game?.discoveries?.length?' · '+p.game.discoveries.filter(d=>!d.startsWith('echo:')).length+'/'+MYTH_SANCTUARIES.length+' mitos':'';info.textContent=p?((p.savedAt?new Date(p.savedAt).toLocaleString():'Partida guardada')+extra):'Nuevo mundo';b.append(title,info);b.disabled=slotMode==='load'&&!p;b.onclick=()=>{if(slotMode==='new'&&p&&confirmSlot!==n){confirmSlot=n;$('menuStatus').textContent='La partida '+n+' será reemplazada. Pulsa de nuevo para confirmar.';title.textContent='Confirmar reemplazo · Partida '+n;return}void launchSlot(n,slotMode==='new')};host.append(b)}}
@@ -7109,18 +7209,18 @@ async function init(){try{let r=await fetch(root+'manifest.json',{cache:'no-cach
  let canvas=renderer.domElement;canvas.tabIndex=0;
  canvas.addEventListener('contextmenu',e=>e.preventDefault());
  canvas.addEventListener('pointerdown',e=>{sound.unlock();mobilePointerDown(e,canvas)},{passive:false});
- canvas.addEventListener('mouseleave',()=>{if(travelMode)lookLast=null});
- canvas.addEventListener('mouseenter',e=>{if(travelMode&&!touch&&!travelMapOpen&&!uiPanelOpen())lookLast={x:e.clientX,y:e.clientY}});
- // Mouse events deliberately handle both buttons independently, even when held together.
- canvas.addEventListener('mousedown',e=>{sound.unlock();if(e.sourceCapabilities?.firesTouchEvents||touch)return;if(!playing()||uiPanelOpen())return;focusWorld();e.preventDefault();if(e.button!==0&&e.button!==2)return;if(travelMode){if(travelMapOpen)return;lookLast={x:e.clientX,y:e.clientY};if(e.button===0)mobileTap(e.clientX,e.clientY);return}if(document.pointerLockElement!==canvas&&!mouseFallback){requestMouse();return}if(e.button===0){lookLast={x:e.clientX,y:e.clientY};leftMouseDown()}else rightMouseDown()});
- document.addEventListener('mousemove',e=>{if(!playing()||uiPanelOpen()||travelMapOpen){lookLast=null;return}if(travelMode){if(touch||e.target!==canvas){lookLast=null;return}if(lookLast)mobileCameraDrag(e.clientX-lookLast.x,e.clientY-lookLast.y);lookLast={x:e.clientX,y:e.clientY};return}if(document.pointerLockElement===canvas){lookDelta(e.movementX||0,e.movementY||0);return}if(mouseFallback&&(e.target===canvas||gestureEdit)){if(lookLast)lookDelta(e.clientX-lookLast.x,e.clientY-lookLast.y);lookLast={x:e.clientX,y:e.clientY}}else lookLast=null});
+ canvas.addEventListener('mouseleave',()=>{pointerNDC.inside=false;if(!gestureEdit)lookLast=null});
+ canvas.addEventListener('mouseenter',e=>{if(!touch)setPointerFromEvent(e);if(gestureEdit)lookLast={x:e.clientX,y:e.clientY}});
+ // PC mouse: free cursor for aiming/building/UI; never rotates camera or locks pointer.
+ canvas.addEventListener('mousedown',e=>{sound.unlock();if(e.sourceCapabilities?.firesTouchEvents||touch)return;if(!playing()||uiPanelOpen())return;focusWorld();e.preventDefault();if(e.button!==0&&e.button!==2)return;setPointerFromEvent(e);const building=Boolean(RECIPES[activeItem()]||grabPose);if(building){if(e.button===0){lookLast={x:e.clientX,y:e.clientY};leftMouseDown()}else rightMouseDown();return}if(travelMode){if(travelMapOpen)return;if(e.button===0)mobileTap(e.clientX,e.clientY);else rightMouseDown();return}if(e.button===0){lookLast={x:e.clientX,y:e.clientY};leftMouseDown()}else rightMouseDown()});
+ document.addEventListener('mousemove',e=>{if(touch)return;if(!playing()||uiPanelOpen()||travelMapOpen){lookLast=null;return}if(e.target===canvas)setPointerFromEvent(e);if(gestureEdit){if(lookLast)feedPieceGesture(e.clientX-lookLast.x,e.clientY-lookLast.y);lookLast={x:e.clientX,y:e.clientY};return}lookLast=null});
  document.addEventListener('pointermove',mobilePointerMove);
  document.addEventListener('mouseup',e=>{if(e.button===0)holdHit=false;if(e.button===2)travelDrag=false});
  document.addEventListener('pointerup',e=>mobilePointerEnd(e));
  for(let event of ['pointercancel','lostpointercapture'])document.addEventListener(event,e=>{if(e.pointerType==='touch'){mobilePointerEnd(e,true);return}finishPieceGesture(true);drag=null;holdHit=false});
- document.addEventListener('pointerlockchange',()=>{lookLast=null;holdHit=false;keys.clear();if(document.pointerLockElement===canvas){intentionalUnlock=false;mouseFallback=false;notice('Izquierdo: trabajar o fijar/agarrar · Derecho: colocar');return}if(intentionalUnlock){intentionalUnlock=false;return}if(travelMode||mobileGoal){clearExternalInput();return}finishPieceGesture(true);clearPlacement();if(playing()&&!uiPanelOpen())pauseGame()});
- document.addEventListener('pointerlockerror',()=>{mouseFallback=true;lookLast=null});
- canvas.addEventListener('wheel',e=>{if(!playing()||uiPanelOpen())return;e.preventDefault();if(grabPose){rotatePinned(e.deltaY);return}if(travelMode){mobileZoom=clamp(mobileZoom*Math.exp(e.deltaY*.001),4,24);positionCamera();return}if(!e.deltaY)return;selectQuick(quickIndex+(e.deltaY>0?1:-1))},{passive:false});
+ document.addEventListener('pointerlockchange',()=>{lookLast=null;holdHit=false;keys.clear();intentionalUnlock=false});
+ document.addEventListener('pointerlockerror',()=>{lookLast=null});
+ canvas.addEventListener('wheel',e=>{if(!playing()||uiPanelOpen())return;e.preventDefault();if(grabPose){rotatePinned(e.deltaY);return}if(touch&&travelMode){mobileZoom=clamp(mobileZoom*Math.exp(e.deltaY*.001),4,24);positionCamera();return}if(!e.deltaY)return;selectQuick(quickIndex+(e.deltaY>0?1:-1))},{passive:false});
 
  new ResizeObserver(()=>{let vp=$('viewport'),w=vp.clientWidth,h=vp.clientHeight;if(w&&h){renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}}).observe($('viewport'));
  let last=performance.now(),tick=0,lastSave=last,frames=0,reportStart=last,cachedRiverFast=0;cachedRiverProx=0;
@@ -7128,7 +7228,7 @@ async function init(){try{let r=await fetch(root+'manifest.json',{cache:'no-cach
  }catch(e){$('menuStatus').textContent='No se pudo cargar el mundo: '+e.message;msg(e.message)}}
 wireChart();$('map').onclick=mapTravelClick;$('mapClose').onclick=()=>setTravelMap(false);$('travelToggle').onclick=()=>setTravelMode(!travelMode);$('cancelTravel').onclick=()=>{cancelMobileWalk();notice('Viaje cancelado');focusWorld()};
 $('places').onchange=()=>{let p=manifest.landmarks.find(q=>q.name===$('places').value);if(p){fly(p.x,p.z);focusWorld()}};$('overview').onclick=()=>scene&&overview();$('fly').onclick=()=>{fly();focusWorld()};$('walk').onclick=()=>enterWalk('walk');$('third').onclick=()=>enterWalk('third');$('save').onclick=()=>savePosition();$('resume').onclick=()=>{if(saved){let p=saved;fly(p.x,p.z);enterWalk(p.mode==='third'?'third':'walk',p)}};
-window.addEventListener('keydown',e=>{sound.unlock();if(e.code==='Escape'&&!e.repeat){if(e.target?.id==='chatInput'){e.target.blur();focusWorld();return}if(travelMapOpen){setTravelMap(false);return}if(screenState==='pause'){setScreen('play');if(!travelMode)requestMouse()}else if(playing()){if(digMode){digMode=false;setSideTab('bag');focusWorld();if(!travelMode)requestMouse()}else pauseGame()}return}if(!playing())return;if(['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName))return;if(!e.repeat&&/^F[1-7]$/.test(e.code)){e.preventDefault();const ft=['actions','status','myths','bag','build','dig','camps'][Number(e.code.slice(1))-1];if(ft==='dig'){if(activeSideTab!=='dig')toggleDig()}else{if(digMode)digMode=false;setSideTab(ft)}return}if(!e.repeat&&e.code==='Enter'&&$('chatInput')){e.preventDefault();if(document.pointerLockElement)releaseMouse();$('chatInput').focus();return}if(!e.repeat&&e.code==='KeyE'&&(!archMode||uiPanelOpen())){e.preventDefault();if(!travelMode&&document.pointerLockElement===renderer.domElement)openInventory();else if(activeSideTab==='bag'&&!travelMode)closeInventory();else if(activeSideTab==='build')closeAdvanced();else openInventory();return}if(!e.repeat&&/^Digit[1-9]$/.test(e.code)){e.preventDefault();selectQuick(Number(e.code.at(-1))-1);return}if(uiPanelOpen())return;let runAction=runKeyAction(e.code,e.repeat,travelMode,touch);if(runAction!=='normal'){e.preventDefault();keys.delete(e.code);if(runAction==='toggle')toggleTravelRun();return}if(!e.repeat&&e.code==='KeyM'){e.preventDefault();setTravelMap(!travelMapOpen);return}if(!e.repeat&&e.code==='KeyP'){e.preventDefault();cycleVisualStyle();return}if(!e.repeat&&e.code==='KeyG'&&!touch){e.preventDefault();setTravelMode(!travelMode);return}if(!e.repeat&&e.code==='KeyB'){e.preventDefault();setCampHere('',true);return}if(!e.repeat&&e.code==='KeyH'){e.preventDefault();restAction();return}if(!e.repeat&&e.code==='KeyN'){e.preventDefault();toggleAudio();return}if(!e.repeat&&e.code==='Space'){e.preventDefault();climbStep();return}if(!e.repeat&&e.code==='KeyV'){toggleCamera();return}if(!e.repeat&&e.code==='KeyK'){architectToggle();return}if(!e.repeat&&e.code==='KeyC'&&RECIPES[activeItem()]&&!gestureEdit){trimMaterial();return}if(!e.repeat&&e.code==='KeyZ'){if(grabPose){if(gestureEdit)finishPieceGesture(true);else releasePinnedToAim();return}if(!undoDig())undoConstruction();return}if(!e.repeat&&RECIPES[activeItem()]&&['KeyR','KeyT','KeyY'].includes(e.code)){rotateBuild(['KeyR','KeyT','KeyY'].indexOf(e.code),e.shiftKey?-1:1);return}if(!acceptsMovement(e.code,e.target?.tagName,mode))return;e.preventDefault();keys.add(e.code)});window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',clearExternalInput);document.addEventListener('visibilitychange',externalVisibilityChanged);window.addEventListener('pageshow',syncBackgroundTravel);
+window.addEventListener('keydown',e=>{sound.unlock();if(e.code==='Escape'&&!e.repeat){if(e.target?.id==='chatInput'){e.target.blur();focusWorld();return}if(travelMapOpen){setTravelMap(false);return}if(screenState==='pause'){setScreen('play');return}if(playing()){if(gestureEdit){finishPieceGesture(true);notice('Ajuste cancelado');return}if(grabPose){clearPlacement();notice('Colocación cancelada (sin gastar material)');return}if(digMode){digMode=false;setSideTab('bag');focusWorld();return}pauseGame()}return}if(!playing())return;if(['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName))return;if(!e.repeat&&/^F[1-7]$/.test(e.code)){e.preventDefault();const ft=['actions','status','myths','bag','build','dig','camps'][Number(e.code.slice(1))-1];if(ft==='dig'){if(activeSideTab!=='dig')toggleDig()}else{if(digMode)digMode=false;setSideTab(ft)}return}if(!e.repeat&&e.code==='Enter'&&$('chatInput')){e.preventDefault();$('chatInput').focus();return}if(!e.repeat&&e.code==='KeyE'&&(!archMode||uiPanelOpen())){e.preventDefault();if(activeSideTab==='bag'&&inventoryOpen)closeInventory();else if(activeSideTab==='build')closeAdvanced();else openInventory();return}if(!e.repeat&&/^Digit[1-9]$/.test(e.code)){e.preventDefault();selectQuick(Number(e.code.at(-1))-1);return}if(uiPanelOpen())return;let runAction=runKeyAction(e.code,e.repeat,travelMode,touch);if(runAction!=='normal'){e.preventDefault();keys.delete(e.code);if(runAction==='toggle')toggleTravelRun();return}if(!e.repeat&&e.code==='KeyM'){e.preventDefault();setTravelMap(!travelMapOpen);return}if(!e.repeat&&e.code==='KeyP'){e.preventDefault();cycleVisualStyle();return}if(!e.repeat&&e.code==='KeyG'&&!touch){e.preventDefault();setTravelMode(!travelMode);return}if(!e.repeat&&e.code==='KeyB'){e.preventDefault();setCampHere('',true);return}if(!e.repeat&&e.code==='KeyH'){e.preventDefault();restAction();return}if(!e.repeat&&e.code==='KeyN'){e.preventDefault();toggleAudio();return}if(!e.repeat&&e.code==='Space'){e.preventDefault();climbStep();return}if(!e.repeat&&e.code==='KeyV'){toggleCamera();return}if(!e.repeat&&e.code==='KeyK'){architectToggle();return}if(!e.repeat&&e.code==='KeyC'&&RECIPES[activeItem()]&&!gestureEdit){trimMaterial();return}if(!e.repeat&&e.code==='KeyZ'){if(grabPose){if(gestureEdit)finishPieceGesture(true);else releasePinnedToAim();return}if(!undoDig())undoConstruction();return}if(!e.repeat&&RECIPES[activeItem()]&&['KeyR','KeyT','KeyY'].includes(e.code)){rotateBuild(['KeyR','KeyT','KeyY'].indexOf(e.code),e.shiftKey?-1:1);return}if(!acceptsMovement(e.code,e.target?.tagName,mode))return;e.preventDefault();keys.add(e.code)});window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',clearExternalInput);document.addEventListener('visibilitychange',externalVisibilityChanged);window.addEventListener('pageshow',syncBackgroundTravel);
 for(let b of document.querySelectorAll('#touch [data-key]')){b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)});for(let event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>keys.delete(b.dataset.key))}
 init();
 </script></body></html>
