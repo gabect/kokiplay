@@ -4176,7 +4176,7 @@ const SPECIES_META={
  almacigo:{style:10,hMin:6,hMax:13,radius:.024},
  ucar:{style:11,hMin:7,hMax:14,radius:.028},
  pisonia:{style:12,hMin:4,hMax:8.5,radius:.025},
- cactus:{style:13,hMin:2.2,hMax:5.4,radius:.027},
+ cactus:{style:13,hMin:2.2,hMax:5.4,radius:.045},
  tabonuco:{style:14,hMin:14,hMax:23,radius:.026},
  motillo:{style:15,hMin:11,hMax:18,radius:.027},
  palo_colorado:{style:16,hMin:7,hMax:13,radius:.028},
@@ -5589,18 +5589,20 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
   if(a.style!==0||palm)return {parts:[{x,z,y:a.y,h:palm?a.h:a.h*.78,r:Math.max(.06,treeRadius(a,palm))}],complete:true};
   const id=ceibaIdentity(a),m=ceibaSource(id.variant),angle=(a.angle??a.r??0)+id.turn;
   const co=Math.cos(angle),si=Math.sin(angle),k=a.h/m.height,sx=k*m.rootSpread*id.sx,sz=k*m.rootSpread*id.sz;
-  const g=ceibaGroundFor(a,x,z,id),parts=[{x,z,y:a.y-g.bury,h:ceibaCollisionHeight(a)+g.bury,r:treeRadius(a)*.78}];
+  const g=ceibaGroundFor(a,x,z,id),parts=[{x,z,y:a.y-g.bury,h:ceibaCollisionHeight(a)+g.bury,r:treeRadius(a)}];
   for(const q of m.rootProfiles){
-   const n=Math.max(5,Math.ceil(q.length*Math.max(sx,sz)/.32));
+   const n=Math.max(6,Math.ceil(q.length*Math.max(sx,sz)/.28));
    for(let i=0;i<=n;i++){
     const t=i/n,d=.78+q.length*t,heading=q.a+q.curve*Math.sin(t*Math.PI)+.06*Math.sin(t*5);
     const dx=Math.cos(heading)*d*sx,dz=Math.sin(heading)*d*sz,wx=x+co*dx+si*dz,wz=z-si*dx+co*dz;
-    // Match rootMesh vertical sink (-0.055) and only block non-steppable ridges (> 0.38m above ground)
-    const top=(q.ridge*Math.pow(1-t,2.35)+.025-.055)*k,ground=localHeight(wx,wz)??a.y;
-    const base=a.y+g.gx*(wx-x)+g.gz*(wz-z)-g.bury,visibleTop=base+top,y=Math.max(ground,base);
-    if(visibleTop-ground<=.38)continue;
-    const width=(.46*Math.pow(1-t,.8)+.045)*q.width*Math.min(sx,sz)*.78;
-    parts.push({x:wx,z:wz,y,h:Math.max(.01,visibleTop-y),r:Math.max(.05,width)})
+    // Match visible buttress height across Realista & Borikén Ilustrado; only block non-steppable ridges (> 0.32m)
+    const top=(q.ridge*Math.pow(1-t,2.35)+.025)*k,ground=localHeight(wx,wz)??a.y;
+    const base=a.y+g.gx*(wx-x)+g.gz*(wz-z)-g.bury,visibleTop=base+top,above=visibleTop-ground,y=Math.max(ground,base);
+    if(above<=.32)continue;
+    // Triangular buttress cross-section: wide near the trunk where tall, slim toward the low tapering tip
+    const visFrac=clamp(1-.22/Math.max(.26,above),.32,.95);
+    const width=(.46*Math.pow(1-t,.8)+.045)*q.width*Math.max(sx,sz)*visFrac;
+    parts.push({x:wx,z:wz,y,h:Math.max(.01,visibleTop-y),r:Math.max(.06,width)})
    }
   }
   return {parts,complete:g.complete}
