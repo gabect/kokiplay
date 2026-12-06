@@ -4176,12 +4176,12 @@ const SPECIES_META={
  almacigo:{style:10,hMin:6,hMax:13,radius:.024},
  ucar:{style:11,hMin:7,hMax:14,radius:.028},
  pisonia:{style:12,hMin:4,hMax:8.5,radius:.025},
- cactus:{style:13,hMin:2.2,hMax:5.4,radius:.052},
+ cactus:{style:13,hMin:2.2,hMax:5.4,radius:.027},
  tabonuco:{style:14,hMin:14,hMax:23,radius:.026},
  motillo:{style:15,hMin:11,hMax:18,radius:.027},
  palo_colorado:{style:16,hMin:7,hMax:13,radius:.028},
- bosque_enano:{style:17,hMin:2.2,hMax:4.6,radius:.032},
- mangle_rojo:{style:18,hMin:3.5,hMax:7.2,radius:.042},
+ bosque_enano:{style:17,hMin:2.2,hMax:4.6,radius:.026},
+ mangle_rojo:{style:18,hMin:3.5,hMax:7.2,radius:.032},
  mangle_negro:{style:19,hMin:5,hMax:10,radius:.025},
  mangle_blanco:{style:20,hMin:4,hMax:8.5,radius:.022},
  mangle_boton:{style:21,hMin:3.2,hMax:6.8,radius:.024},
@@ -4368,14 +4368,14 @@ function treeParts(a,palm=false){
 
  // --- CACTUS COLUMNAR (Pilosocereus royenii / Sebucán): ribbed candelabra stems ---
  if(sp==='cactus'){
-  const cCol=0x4b774a;
-  branch([0,0,0],[0,.96,0],radius/h,cCol,'cactus');
+  const cCol=0x4b774a,cr=radius/h*1.9;
+  branch([0,0,0],[0,.96,0],cr,cCol,'cactus');
   const arms=2+Math.floor(phase*3.5);
   for(let j=0;j<arms;j++){
    const t=j*(2*Math.PI/arms)+phase*1.4,startY=.28+(j%3)*.13,rOut=.13+.04*(j%2),topY=.68+(j%2)*.20;
    const elbow=radial(t,rOut,startY+.07);
-   branch([0,startY,0],elbow,radius/h*.78,cCol,'cactus');
-   branch(elbow,[elbow[0],topY,elbow[2]],radius/h*.74,0x548352,'cactus');
+   branch([0,startY,0],elbow,cr*.78,cCol,'cactus');
+   branch(elbow,[elbow[0],topY,elbow[2]],cr*.74,0x548352,'cactus');
   }
   return out;
  }
@@ -4974,6 +4974,7 @@ function mobileWalk(dt){
  const stepX=dx/d*length+(cur?cur.dx*.75:0),stepZ=dz/d*length+(cur?cur.dz*.75:0);
  let nx=focus.x+stepX,nz=focus.z+stepZ;if(localHeight(nx,nz)===null){walkStatus='Esperando sector';return false}
  let q=stepWorld(focus.x,focus.z,stepX,stepZ,feet)||(cur?stepWorld(focus.x,focus.z,dx/d*length,dz/d*length,feet):null);
+ if(!q&&!mobileRoute.length){const c=.82,s=.57;q=stepWorld(focus.x,focus.z,stepX*c-stepZ*s,stepX*s+stepZ*c,feet)||stepWorld(focus.x,focus.z,stepX*c+stepZ*s,-stepX*s+stepZ*c,feet)}
  if(q){mobileHeading=Math.atan2(dx,-dz);focus.x=q.x;focus.z=q.z;playerFeet=q.h;goal.blocked=0;goal.failedPlans=0;const modeWord=water&&water.depth>SWIM_DEPTH?'Nadando':water&&water.depth>.18?'Vadeando':mobileRun?'Corriendo':'Caminando';walkStatus=modeWord+' · '+(dist>=1000?(dist/1000).toFixed(2)+' km':Math.round(dist)+' m')+' al destino';if(mobileMarker){let near=dist<120;mobileMarker.visible=near;if(near){let h=localHeight(goal.x,goal.z),gw=waterAt(goal.x,goal.z,h);if(h!==null)mobileMarker.position.y=Math.max(goal.regional?h:goal.y,gw?gw.head:-Infinity)+.075}}return true}
  goal.blocked+=dt;if(goal.blocked<.16)return false;
  const now=performance.now();if(now-goal.lastPlan<700)return false;goal.lastPlan=now;goal.attempts++;
@@ -5585,25 +5586,26 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
  const ceibaCollisionCache=new WeakMap();
  function treeCollisionParts(a,x,z){
   const palm=a.isPalm||a.pilotPalm;
-  if(a.style!==0||palm)return [{x,z,y:a.y,h:palm?a.h:a.h*.78,r:Math.max(.06,treeRadius(a,palm))}];
+  if(a.style!==0||palm)return {parts:[{x,z,y:a.y,h:palm?a.h:a.h*.78,r:Math.max(.06,treeRadius(a,palm))}],complete:true};
   const id=ceibaIdentity(a),m=ceibaSource(id.variant),angle=(a.angle??a.r??0)+id.turn;
   const co=Math.cos(angle),si=Math.sin(angle),k=a.h/m.height,sx=k*m.rootSpread*id.sx,sz=k*m.rootSpread*id.sz;
-  const g=ceibaGroundFor(a,x,z,id),parts=[{x,z,y:a.y-g.bury,h:ceibaCollisionHeight(a)+g.bury,r:treeRadius(a)*.94}];
+  const g=ceibaGroundFor(a,x,z,id),parts=[{x,z,y:a.y-g.bury,h:ceibaCollisionHeight(a)+g.bury,r:treeRadius(a)*.78}];
   for(const q of m.rootProfiles){
-   const n=Math.max(5,Math.ceil(q.length*Math.max(sx,sz)/.30));
+   const n=Math.max(5,Math.ceil(q.length*Math.max(sx,sz)/.32));
    for(let i=0;i<=n;i++){
     const t=i/n,d=.78+q.length*t,heading=q.a+q.curve*Math.sin(t*Math.PI)+.06*Math.sin(t*5);
     const dx=Math.cos(heading)*d*sx,dz=Math.sin(heading)*d*sz,wx=x+co*dx+si*dz,wz=z-si*dx+co*dz;
-    const top=(q.ridge*Math.pow(1-t,2.35)+.025)*k,ground=localHeight(wx,wz)??a.y;
+    // Match rootMesh vertical sink (-0.055) and only block non-steppable ridges (> 0.38m above ground)
+    const top=(q.ridge*Math.pow(1-t,2.35)+.025-.055)*k,ground=localHeight(wx,wz)??a.y;
     const base=a.y+g.gx*(wx-x)+g.gz*(wz-z)-g.bury,visibleTop=base+top,y=Math.max(ground,base);
-    if(visibleTop-ground<=.20)continue;
-    const width=(.46*Math.pow(1-t,.8)+.045)*q.width*Math.max(sx,sz);
-    parts.push({x:wx,z:wz,y,h:Math.max(.01,visibleTop-y),r:Math.max(.055,width)+.035})
+    if(visibleTop-ground<=.38)continue;
+    const width=(.46*Math.pow(1-t,.8)+.045)*q.width*Math.min(sx,sz)*.78;
+    parts.push({x:wx,z:wz,y,h:Math.max(.01,visibleTop-y),r:Math.max(.05,width)})
    }
   }
-  return parts
+  return {parts,complete:g.complete}
  }
- function cachedTreeCollision(a,x,z){let q=ceibaCollisionCache.get(a);if(!q){q=treeCollisionParts(a,x,z);ceibaCollisionCache.set(a,q)}return q}
+ function cachedTreeCollision(a,x,z){let q=ceibaCollisionCache.get(a);if(!q||!q.complete){q=treeCollisionParts(a,x,z);if(q.complete)ceibaCollisionCache.set(a,q)}return q.parts}
  function naturalObstacles(x,z){let out=[],i=Math.floor(x/vegetationSpan),j=Math.floor(z/vegetationSpan);
   for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
    const c=vegetationChunks.get((i+dx)+'_'+(j+dz)),p=c?.parent?.position;if(!p)continue;
@@ -5621,7 +5623,7 @@ function subtractBands(lo,hi,bands){let spans=[[lo,hi]];for(let [a,b] of bands)s
      if(!['trees','palms','rocks','riverRocks'].includes(kind))continue;
      for(const a of items){
       if(kind!=='riverRocks'&&harvested.has(pilotResourceId(pilotKind(kind),a)))continue;
-      const X=m.p.x+a.x,Z=m.p.z+a.z,parts=kind==='trees'||kind==='palms'?treeCollisionParts({...a,...pilotAppearance(a,m),pilotPalm:kind==='palms'},X,Z):[{x:X,z:Z,y:a.y,h:a.h,r:kind==='riverRocks'?a.r:a.h*.86}];
+      const X=m.p.x+a.x,Z=m.p.z+a.z,parts=kind==='trees'||kind==='palms'?treeCollisionParts({...a,...pilotAppearance(a,m),pilotPalm:kind==='palms'},X,Z).parts:[{x:X,z:Z,y:a.y,h:a.h,r:kind==='riverRocks'?a.r:a.h*.86}];
       for(const q of parts){const k=Math.floor(q.x/8)+','+Math.floor(q.z/8);if(!m.collisionBins.has(k))m.collisionBins.set(k,[]);m.collisionBins.get(k).push(q)}
      }
     }
