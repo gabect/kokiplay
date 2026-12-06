@@ -1589,7 +1589,23 @@ function createAtmosphere(THREE, scene, { touch = false } = {}) {
       }
       ${paintedCloudsGLSL}
       float fbm(vec2 p) {
-        return noise2(p) * 0.56 + noise2(p * 2.13 + vec2(4.1, 1.7)) * 0.29 + noise2(p * 4.45 - vec2(2.3, 6.2)) * 0.15;
+        const mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+        float v = 0.0, a = 0.52;
+        for (int i = 0; i < 4; i++) {
+          v += a * noise2(p);
+          p = rot * p * 2.04 + vec2(17.1, 31.7);
+          a *= 0.50;
+        }
+        return v;
+      }
+      float fbmSoft(vec2 p) {
+        const mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+        float v = noise2(p) * 0.58;
+        p = rot * p * 2.08 + vec2(11.3, 23.7);
+        v += noise2(p) * 0.28;
+        p = rot * p * 2.11 + vec2(5.9, 14.2);
+        v += noise2(p) * 0.14;
+        return v;
       }
 
       void main() {
@@ -1635,16 +1651,18 @@ function createAtmosphere(THREE, scene, { touch = false } = {}) {
         col += mix(uSunset, vec3(1.0, 0.93, 0.76), uDay) * (sunHalo * 0.26 + mie * 0.42) * sunVis;
         col += vec3(1.0, 0.98, 0.90) * smoothstep(0.9986, 0.99945, sunDot) * 1.45 * sunVis;
 
-        // Sunlit Caribbean trade-wind clouds with directional shadow offset
+        // Sunlit Caribbean trade-wind clouds with rotated-octave FBM & organic domain warp
         if (d.y > 0.015) {
-          vec2 uv = d.xz / (d.y + 0.22) * 1.35 + vec2(uTime * 0.007, uTime * 0.0025);
-          float c = uStyle > 0.5 ? (noise2(uv) * 0.65 + noise2(uv * 2.2 + vec2(4.1, 1.7)) * 0.35) : fbm(uv);
-          float cLit = uStyle > 0.5 ? (noise2(uv + sDir.xz * 0.14) * 0.65 + noise2((uv + sDir.xz * 0.14) * 2.2 + vec2(4.1, 1.7)) * 0.35) : fbm(uv + sDir.xz * 0.12);
+          vec2 uv = d.xz / (d.y + 0.24) * 1.45 + vec2(uTime * 0.007, uTime * 0.0025);
+          vec2 warp = vec2(noise2(uv * 0.75 + vec2(7.3, 2.1)), noise2(uv * 0.75 + vec2(19.4, 11.8))) - 0.5;
+          vec2 wuv = uv + warp * 0.55;
+          float c = uStyle > 0.5 ? fbmSoft(wuv) : fbm(wuv);
+          float cLit = uStyle > 0.5 ? fbmSoft(wuv + sDir.xz * 0.14) : fbm(wuv + sDir.xz * 0.12);
           float cover = uStyle > 0.5
-            ? smoothstep(0.56 - uCloud * 0.30, 0.68 - uCloud * 0.22, c)
-            : smoothstep(0.58 - uCloud * 0.34, 0.88 - uCloud * 0.18, c);
-          float shade = clamp(0.55 + (c - cLit) * 2.4, 0.18, 1.0);
-          if (uStyle > 0.5) shade = smoothstep(0.28, 0.72, shade);
+            ? smoothstep(0.52 - uCloud * 0.28, 0.66 - uCloud * 0.20, c)
+            : smoothstep(0.52 - uCloud * 0.30, 0.82 - uCloud * 0.18, c);
+          float shade = clamp(0.56 + (c - cLit) * 2.5, 0.18, 1.0);
+          if (uStyle > 0.5) shade = smoothstep(0.26, 0.74, shade);
           vec3 cloudBright = mix(vec3(0.99, 0.98, 0.94), uSunset * 1.12, uTwilight * 0.72);
           vec3 cloudDark = uStyle > 0.5
             ? mix(vec3(0.68, 0.78, 0.88), vec3(0.48, 0.56, 0.68), uCloud)
@@ -1652,7 +1670,7 @@ function createAtmosphere(THREE, scene, { touch = false } = {}) {
           vec3 cloudCol = mix(cloudDark, cloudBright, shade);
           cloudCol = mix(cloudCol, vec3(0.08, 0.12, 0.18), uNight * 0.90);
           float cloudFade = smoothstep(0.015, 0.18, d.y);
-          col = mix(col, cloudCol, cover * cloudFade * (uStyle > 0.5 ? (0.48 + uCloud * 0.42) : (0.34 + uCloud * 0.50)));
+          col = mix(col, cloudCol, cover * cloudFade * (uStyle > 0.5 ? (0.48 + uCloud * 0.42) : (0.36 + uCloud * 0.50)));
         }
 
         // Moon & subtle multi-magnitude starfield at night
