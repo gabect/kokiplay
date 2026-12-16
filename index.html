@@ -64,21 +64,20 @@ h2{font-size:clamp(1.8rem,4vw,2.75rem);line-height:1.08;letter-spacing:-.04em;ma
 .dev-notice strong{color:var(--deep)}
 .games{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
 .game-card{background:var(--paper);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 8px 25px #15343a0b;display:flex;flex-direction:column;min-height:100%}
-.game-art{position:relative;height:185px;overflow:hidden;background:#8ab5bd}
+.game-art{position:relative;aspect-ratio:16/9;overflow:hidden;background:#1a363c}
 .game-art img{width:100%;height:100%;object-fit:cover;display:block}
-.game-art.run:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#11313900 35%,#11313970)}
-.game-icon{position:absolute;z-index:1;left:18px;bottom:15px;width:48px;height:48px;border-radius:15px;background:#fff8e9;display:grid;place-items:center;font-size:1.55rem;box-shadow:0 5px 14px #142d3033}
 .card-body{padding:20px;display:flex;flex-direction:column;flex:1}
 .status{width:max-content;border-radius:999px;padding:4px 9px;background:#e4eddf;color:#416c58;text-transform:uppercase;font-size:.68rem;font-weight:900;letter-spacing:.08em}
-.status.soon{background:#f1e8d8;color:#7c6844}
+.status.status-demo{background:#f1e8d8;color:#7c5828}
+.status.status-beta{background:#ece6f8;color:#523482}
 h3{font-size:1.22rem;line-height:1.2;margin:13px 0 8px}
 .card-body p{color:var(--muted);margin:0 0 19px}
 .card-link{margin-top:auto;width:max-content;text-decoration:none;font-weight:900;color:var(--orange)}
 .card-link:hover{text-decoration:underline}
 .card-link span{padding-left:5px}
-.soon-card .game-art{background:linear-gradient(140deg,#c4d9ce,#9ab9a3 60%,#6a8c73);display:grid;place-items:center}
-.mini-art{font-size:4rem;filter:drop-shadow(0 8px 8px #173c3030)}
-.soon-card:last-child .game-art{background:linear-gradient(145deg,#efc98d,#d8895a 55%,#a74c3c)}
+.about{padding:0 0 56px}
+.about-panel{background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:clamp(24px,4vw,40px);box-shadow:0 8px 25px #15343a08}
+.about-panel p{color:var(--muted);max-width:720px;margin:12px 0 0}
 .support{padding:0 0 78px}
 .support-panel{position:relative;overflow:hidden;border-radius:26px;background:#e9a344;padding:clamp(28px,5vw,52px);display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center}
 .support-panel:after{content:"☕";font-size:8rem;line-height:1;position:absolute;right:8%;bottom:-22px;opacity:.13;transform:rotate(-14deg);pointer-events:none}
@@ -112,16 +111,15 @@ footer{background:var(--deep);color:#c7d5ce;padding:27px 0;font-size:.88rem}
  .actions .btn{width:100%;min-height:48px;text-align:center}
  section{padding:40px 0}
  .games{grid-template-columns:minmax(0,1fr)}
- .game-art{height:auto;aspect-ratio:16/9}
- .game-art img{height:100%;position:absolute;inset:0}
+ .game-art{aspect-ratio:16/9}
  .section-head{gap:14px;margin-bottom:20px}
  .section-head p{margin-top:0}
  h2{font-size:1.9rem;line-height:1.15}
  .dev-notice{padding:14px;font-size:.9rem;line-height:1.6}
  .card-body{padding:20px}
  a.card-link{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:10px 14px;background:var(--deep);color:var(--paper);border-radius:12px}
- .soon-card .game-art{height:100px;aspect-ratio:auto}
- .soon-card .mini-art{font-size:2.6rem}
+ .about{padding-bottom:36px}
+ .about-panel{padding:22px 20px;border-radius:20px}
  .support-panel{grid-template-columns:minmax(0,1fr);gap:22px;padding:24px 20px;border-radius:22px}
  .support-action{width:100%;white-space:normal;text-align:center}
  .support{padding-bottom:40px}
@@ -155,13 +153,13 @@ footer{background:var(--deep);color:#c7d5ce;padding:27px 0;font-size:.88rem}
       "@type": "WebPage",
       "@id": "https://kokiplay.site/#webpage",
       "url": "https://kokiplay.site/",
-      "name": "Koki Play — Tropical Run, DracoGotchi & Mango Catcher",
-      "description": "Play Mango Catcher, skate through the Caribbean hills in Tropical Run, or raise a pocket dragon in DracoGotchi. All three games are free.",
+      "name": "Koki Play — Mango Catcher, Tropical Run & DracoGotchi",
+      "description": "Catch mangoes and beat your best score in 60 seconds, skate through the Caribbean hills in Tropical Run, or raise a pocket dragon in DracoGotchi. All three games are free.",
       "isPartOf": {
         "@id": "https://kokiplay.site/#website"
       },
       "about": {
-        "@id": "https://kokiplay.site/tropical-runner.html#game"
+        "@id": "https://kokiplay.site/mango-catcher.html#game"
       },
       "inLanguage": "en",
       "publisher": {
@@ -176,10 +174,10 @@ footer{background:var(--deep);color:#c7d5ce;padding:27px 0;font-size:.88rem}
     },
     {
       "@type": "VideoGame",
-      "@id": "https://kokiplay.site/tropical-runner.html#game",
-      "name": "Tropical Run",
-      "url": "https://kokiplay.site/tropical-runner.html",
-      "description": "An early playable browser game prototype set along winding roads in a Caribbean countryside. Skate, jump, and explore with keyboard or touch controls.",
+      "@id": "https://kokiplay.site/mango-catcher.html#game",
+      "name": "Mango Catcher",
+      "url": "https://kokiplay.site/mango-catcher.html",
+      "description": "Catch mangoes and beat your best score in 60 seconds in this free browser arcade game.",
       "gamePlatform": "Web browser",
       "operatingSystem": "Any",
       "isAccessibleForFree": true,
@@ -193,33 +191,40 @@ footer{background:var(--deep);color:#c7d5ce;padding:27px 0;font-size:.88rem}
 <body>
 <header class="wrap topbar">
 <a class="brand" href="/" aria-label="Koki Play, home"><span class="brand-icon"><img src="assets/koki-play-logo-v3.jpg" alt="" width="768" height="768" decoding="async"></span><span>KOKI PLAY</span></a>
-<nav class="nav" aria-label="Main navigation"><a href="#juegos">Games</a><a href="mango-catcher.html">Mango Catcher</a><a class="nav-cta" href="#apoyo">Support</a></nav>
+<nav class="nav" aria-label="Main navigation"><a href="#juegos">Games</a><a href="#about">About</a><a class="nav-cta" href="#apoyo">Support</a></nav>
 </header>
 <main>
 <section class="wrap hero" id="sobre">
 <div class="hero-copy">
 <div class="kicker">Independent browser games</div>
 <h1>Koki Play:<br><em>pick a game and play.</em></h1>
-<p>Koki Play is an independent game studio creating original games with AI, one prompt at a time. Catch falling fruit in Mango Catcher, explore the countryside in Tropical Run, or care for a pocket dragon in DracoGotchi. No download required.</p>
-<div class="actions"><a class="btn btn-primary" href="tropical-runner.html">Play Tropical Run <span aria-hidden="true">→</span></a><a class="btn btn-quiet" href="dracogotchi.html">Play DracoGotchi <span aria-hidden="true">→</span></a></div>
+<p>Catch mangoes and beat your best score in 60 seconds. Play free in your browser on desktop or mobile—no download required.</p>
+<div class="actions"><a class="btn btn-primary" href="mango-catcher.html">Play Mango Catcher <span aria-hidden="true">→</span></a><a class="btn btn-quiet" href="#juegos">Browse all games <span aria-hidden="true">→</span></a></div>
 </div>
 <div class="hero-art"><div class="logo-card"><img src="assets/koki-play-logo-v3.jpg" alt="Koki Play logo featuring an orange coquí frog in a navy seal" width="768" height="768" fetchpriority="high" decoding="async"></div></div>
 </section>
 <section class="wrap" id="juegos">
 <div class="section-head"><div><p class="eyebrow">Choose a game</p><h2>Games to play</h2></div><p>Choose a game for desktop or mobile.</p></div>
 <div class="games">
-<article class="game-card">
-<div class="game-art run"><img src="rural/campo-pixel-v2.webp" alt="Caribbean countryside artwork for Tropical Run, with mountains and hillside homes" width="1472" height="512" loading="lazy" decoding="async"><span class="game-icon" aria-hidden="true">🏃🏽</span></div>
-<div class="card-body"><span class="status">Prototype</span><h3>Tropical Run</h3><p>Try an early movement prototype. Skate and jump along winding roads in the Caribbean countryside.</p><a class="card-link" href="tropical-runner.html">Play Tropical Run <span aria-hidden="true">→</span></a></div>
-</article>
-<article class="game-card">
-<div class="game-art" aria-hidden="true" style="background:radial-gradient(ellipse,#a78bfa,#5b21b6)"><span class="mini-art">🐉</span></div>
-<div class="card-body"><span class="status">Virtual pet · English</span><h3>DracoGotchi</h3><p>Hatch Ignis, train its fire breath, and return each day to watch your pocket dragon grow.</p><a class="card-link" href="dracogotchi.html">Play DracoGotchi <span aria-hidden="true">→</span></a></div>
-</article>
 <article class="game-card" id="next">
-<div class="game-art" aria-hidden="true"><span class="mini-art">🥭</span></div>
-<div class="card-body"><span class="status">Arcade</span><h3>Mango Catcher</h3><p>Slide your basket under ripe mangoes and dodge falling coconuts. How much can you harvest in 60 seconds?</p><a class="card-link" href="mango-catcher.html">Play Mango Catcher <span aria-hidden="true">→</span></a></div>
+<div class="game-art"><img src="assets/card-mango-catcher.webp" alt="Mango Catcher gameplay showing ripe mangoes falling toward a woven basket in a tropical hillside orchard" width="640" height="360" loading="lazy" decoding="async"></div>
+<div class="card-body"><span class="status">Arcade · 60s</span><h3>Mango Catcher</h3><p>Catch mangoes and beat your best score in 60 seconds. Grab golden mangoes for +5 points and dodge falling coconuts.</p><a class="card-link" href="mango-catcher.html">Play Mango Catcher <span aria-hidden="true">→</span></a></div>
 </article>
+<article class="game-card">
+<div class="game-art"><img src="assets/card-tropical-run.webp" alt="Tropical Run gameplay showing a skater on a grassy hillside overlooking Caribbean mountains and countryside homes" width="640" height="360" loading="lazy" decoding="async"></div>
+<div class="card-body"><span class="status status-demo">Playable Demo</span><h3>Tropical Run</h3><p>Try an early movement demo. Skate and jump along winding roads in the Caribbean countryside.</p><a class="card-link" href="tropical-runner.html">Play Tropical Run <span aria-hidden="true">→</span></a></div>
+</article>
+<article class="game-card">
+<div class="game-art"><img src="assets/card-dracogotchi.webp" alt="DracoGotchi retro purple handheld screen displaying a pixel-art dragon egg waiting to hatch" width="640" height="360" loading="lazy" decoding="async"></div>
+<div class="card-body"><span class="status status-beta">Beta</span><h3>DracoGotchi</h3><p>Hatch Ignis, train its fire breath, and return each day to watch your pocket dragon grow.</p><a class="card-link" href="dracogotchi.html">Play DracoGotchi <span aria-hidden="true">→</span></a></div>
+</article>
+</div>
+</section>
+<section class="wrap about" id="about">
+<div class="about-panel">
+<p class="eyebrow">About</p>
+<h2>About Koki Play</h2>
+<p>Koki Play is an independent game studio creating original browser games with AI, one iteration at a time. Every game runs directly in your browser on desktop or mobile—free to play, with no download or account required.</p>
 </div>
 </section>
 <section class="wrap support" id="apoyo">
